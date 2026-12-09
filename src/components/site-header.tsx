@@ -118,10 +118,9 @@ export function SiteHeader() {
         Skip to main content
       </a>
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md transition-colors">
-        {/* px cap: a saved text-size preference must not stretch the page shell. */}
         <div
           ref={rowRef}
-          className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"
+          className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:flex-nowrap sm:gap-5 sm:px-6 lg:px-8"
         >
           {/* Left: Brand Identity */}
           <div ref={brandRef} className="flex items-center gap-6 min-w-0 shrink-0">
@@ -165,7 +164,7 @@ export function SiteHeader() {
           <nav
             ref={navRef}
             aria-label="Main navigation"
-            className={navCollapsed ? "hidden" : "hidden lg:flex items-center gap-1 shrink-0"}
+            className={navCollapsed ? "hidden" : "hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1"}
           >
             {PRIMARY_NAV.map((item) => (
               <Link

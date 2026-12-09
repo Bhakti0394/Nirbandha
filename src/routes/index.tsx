@@ -123,7 +123,7 @@ function Landing() {
   return (
     <>
       {/* Hero Section — Editorial Ink Landscape */}
-      <section className="relative overflow-hidden border-b border-border bg-background py-14 lg:py-20">
+      <section className="relative overflow-hidden border-b border-border bg-background py-10 sm:py-14 xl:py-20">
         {/* Decorative Ink Landscape in Background */}
         <div className="absolute inset-0 pointer-events-none opacity-45 dark:opacity-20 select-none overflow-hidden">
           <svg
@@ -187,8 +187,7 @@ function Landing() {
           </svg>
         </div>
 
-        {/* px cap keeps the hero centred even when a larger text size is saved. */}
-        <div className="relative mx-auto grid max-w-[1152px] gap-10 px-4 lg:grid-cols-[1.2fr_1fr] items-center">
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 xl:grid-cols-[1.2fr_1fr] xl:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-[#191716]/60 bg-white/70 dark:bg-stone-900/70 px-3.5 py-1 text-xs font-serif italic text-stone-700 dark:text-stone-300 mb-4 backdrop-blur-sm">
               <Accessibility
@@ -198,7 +197,7 @@ function Landing() {
               <span>Built for People with Disabilities • Team Arka</span>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-normal leading-[1.1] tracking-tight text-foreground">
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-normal leading-[1.1] tracking-tight text-foreground">
               A career roadmap <br className="hidden sm:inline" />
               for <span className="italic">everyone</span>.
             </h1>

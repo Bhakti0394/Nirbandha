@@ -102,7 +102,7 @@ function JobDetails() {
   const applied = hasApplied(job.id);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Link
         to="/jobs"
         search={{ q: "" }}
