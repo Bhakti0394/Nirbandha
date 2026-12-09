@@ -72,7 +72,7 @@ const DISABILITY_PILLARS = [
   {
     icon: Hand,
     title: "Motor & Physical",
-    body: "Voice-controlled navigation, switch device support, extended click targets, and filters for wheelchair-accessible workplaces.",
+    body: "Voice-controlled navigation, full keyboard operation, extended click targets, and filters for wheelchair-accessible workplaces.",
     features: ["Voice control", "Large targets", "Keyboard navigation", "Wheelchair filter"],
   },
   {
@@ -123,7 +123,7 @@ function Landing() {
   return (
     <>
       {/* Hero Section — Editorial Ink Landscape */}
-      <section className="relative overflow-hidden border-b border-border bg-background py-10 sm:py-14 xl:py-20">
+      <section className="relative overflow-hidden border-b border-border bg-background py-5 lg:py-6">
         {/* Decorative Ink Landscape in Background */}
         <div className="absolute inset-0 pointer-events-none opacity-45 dark:opacity-20 select-none overflow-hidden">
           <svg
@@ -187,9 +187,9 @@ function Landing() {
           </svg>
         </div>
 
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 xl:grid-cols-[1.2fr_1fr] xl:items-center">
+        <div className="relative mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-8">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#191716]/60 bg-white/70 dark:bg-stone-900/70 px-3.5 py-1 text-xs font-serif italic text-stone-700 dark:text-stone-300 mb-4 backdrop-blur-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#191716]/60 bg-white/70 dark:bg-stone-900/70 px-3 py-0.5 text-xs font-serif italic text-stone-700 dark:text-stone-300 mb-3 backdrop-blur-sm">
               <Accessibility
                 aria-hidden="true"
                 className="size-3.5 text-stone-700 dark:text-stone-300"
@@ -197,18 +197,18 @@ function Landing() {
               <span>Built for People with Disabilities • Team Arka</span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-normal leading-[1.1] tracking-tight text-foreground">
+            <h1 className="font-serif text-[1.75rem] sm:text-[2.05rem] lg:text-[2.35rem] font-normal leading-[1.08] tracking-tight text-foreground">
               A career roadmap <br className="hidden sm:inline" />
               for <span className="italic">everyone</span>.
             </h1>
 
-            <p className="mt-4 max-w-xl text-base sm:text-lg text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
+            <p className="mt-2.5 max-w-xl text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
               Your career is a journey. Take it with confidence. Ableo matches your skills to
               employers that state their disability accommodations — transparently and with zero
               guesswork.
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-sans text-stone-600 dark:text-stone-400">
+            <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-sans text-stone-600 dark:text-stone-400">
               <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3 py-1">
                 ♿ Screen-reader accessible
               </span>
@@ -223,61 +223,61 @@ function Landing() {
               </span>
             </div>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-3.5 flex flex-wrap gap-2">
               <Link
                 to="/jobs"
                 search={{ q: "" }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-6 py-3 text-sm font-semibold text-[#141817] shadow-[2px_2px_0px_#141817] hover:bg-[#6ec2b1] hover:-translate-y-0.5 active:translate-y-0 transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-5 py-2 text-sm font-semibold text-[#141817] shadow-[2px_2px_0px_#141817] hover:bg-[#6ec2b1] hover:-translate-y-0.5 active:translate-y-0 transition-all"
               >
                 Find Accessible Jobs
                 <ArrowRight className="size-4" />
               </Link>
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-2 rounded-full border border-stone-800 dark:border-stone-400 bg-card px-5 py-3 text-sm font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] hover:bg-secondary hover:-translate-y-0.5 transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-stone-800 dark:border-stone-400 bg-card px-4 py-2 text-sm font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] hover:bg-secondary hover:-translate-y-0.5 transition-all"
               >
                 <HeartHandshake className="size-4 text-stone-700 dark:text-stone-300" />
                 Configure My Access Needs
               </Link>
               <Link
                 to="/employer"
-                className="inline-flex items-center gap-2 rounded-full border border-stone-800 dark:border-stone-400 bg-card px-5 py-3 text-sm font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] hover:bg-secondary hover:-translate-y-0.5 transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-stone-800 dark:border-stone-400 bg-card px-4 py-2 text-sm font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] hover:bg-secondary hover:-translate-y-0.5 transition-all"
               >
                 <Building2 className="size-4 text-stone-700 dark:text-stone-300" />
                 Post a job
               </Link>
             </div>
 
-            <dl className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div className="p-3.5 rounded-2xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+            <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
                   Accessible roles
                 </dt>
-                <dd className="font-serif text-2xl font-normal text-foreground mt-0.5">
+                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
                   {JOBS.length}
                 </dd>
               </div>
-              <div className="p-3.5 rounded-2xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
                   Employers
                 </dt>
-                <dd className="font-serif text-2xl font-normal text-foreground mt-0.5">
+                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
                   {new Set(JOBS.map((j) => j.company)).size}
                 </dd>
               </div>
-              <div className="p-3.5 rounded-2xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
                   Remote-friendly
                 </dt>
-                <dd className="font-serif text-2xl font-normal text-foreground mt-0.5">
+                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
                   {JOBS.filter((j) => j.workMode === "Remote").length}
                 </dd>
               </div>
-              <div className="p-3.5 rounded-2xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
                 <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
                   Vision ready
                 </dt>
-                <dd className="font-serif text-2xl font-normal text-foreground mt-0.5">
+                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
                   {JOBS.filter((j) => j.access.includes("screen_reader")).length}
                 </dd>
               </div>
@@ -285,27 +285,20 @@ function Landing() {
           </div>
 
           {/* Search Box Card */}
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.03)] self-start">
-            <h2 className="font-serif text-xl font-normal flex items-center gap-2 text-foreground">
-              <span className="flex size-8 items-center justify-center rounded-full border border-border bg-secondary text-stone-700 dark:text-stone-300">
-                <Mic className="size-4" />
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] self-start">
+            <h2 className="font-serif text-base font-normal flex items-center gap-2 text-foreground">
+              <span className="flex size-7 items-center justify-center rounded-full border border-border bg-secondary text-stone-700 dark:text-stone-300">
+                <Mic className="size-3.5" />
               </span>
               Search by typing, voice, or screen reader
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
-              Search by job title, specific accommodation (e.g. "Screen reader", "Captions",
-              "Wheelchair"), or city.
+            <p className="mt-1.5 text-xs text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
+              Job title, accommodation (screen reader, captions, wheelchair), or city.
             </p>
-            <div className="mt-5">
-              <JobSearchBar
-                value={q}
-                onChange={setQ}
-                onSubmit={search}
-                id="hero-search"
-                showHint={false}
-              />
+            <div className="mt-3">
+              <JobSearchBar value={q} onChange={setQ} onSubmit={search} id="hero-search" compact />
             </div>
-            <h3 className="mt-6 text-xs uppercase tracking-wider font-serif text-stone-500">
+            <h3 className="mt-4 text-xs uppercase tracking-wider font-serif text-stone-500">
               Quick accessibility filters
             </h3>
             <ul className="mt-2.5 flex flex-wrap gap-1.5">
@@ -326,14 +319,14 @@ function Landing() {
       </section>
 
       {/* Disability-Centric Accessibility Pillars */}
-      <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="disability-heading">
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-labelledby="disability-heading">
         <div className="text-center max-w-3xl mx-auto">
           <span className="inline-block rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3.5 py-1 text-xs font-serif italic text-stone-600 dark:text-stone-400 mb-3">
             Disability-First Architecture
           </span>
           <h2
             id="disability-heading"
-            className="font-serif text-3xl sm:text-4xl font-normal text-foreground"
+            className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
           >
             Every Disability. Every Barrier. Addressed.
           </h2>
@@ -344,16 +337,16 @@ function Landing() {
           </p>
         </div>
 
-        <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {DISABILITY_PILLARS.map((p) => (
             <li
               key={p.title}
-              className="rounded-2xl border border-border bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:border-[#191716]/40 transition-all"
+              className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:border-[#191716]/40 transition-all"
             >
               <span className="flex size-11 items-center justify-center rounded-full border border-stone-300 dark:border-stone-700 bg-secondary text-stone-800 dark:text-stone-200">
                 <p.icon aria-hidden="true" className="size-5" />
               </span>
-              <h3 className="mt-4 font-serif text-xl font-normal text-foreground">{p.title}</h3>
+              <h3 className="mt-3 font-serif text-lg font-normal text-foreground">{p.title}</h3>
               <p className="mt-2 text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
                 {p.body}
               </p>
@@ -375,17 +368,17 @@ function Landing() {
 
       {/* How It Works — PwD Journey */}
       <section
-        className="border-y border-border bg-secondary/30 py-16"
+        className="border-y border-border bg-secondary/30 py-8"
         aria-labelledby="how-heading"
       >
-        <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="text-center max-w-2xl mx-auto">
             <span className="text-xs font-serif uppercase tracking-widest text-stone-500">
               How It Works
             </span>
             <h2
               id="how-heading"
-              className="font-serif text-3xl sm:text-4xl font-normal text-foreground mt-2"
+              className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground mt-2"
             >
               Designed for Every Ability
             </h2>
@@ -394,16 +387,16 @@ function Landing() {
               adapts seamlessly at each stage of your search.
             </p>
           </div>
-          <ol className="mt-12 grid gap-6 sm:grid-cols-3">
+          <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {HOW_IT_WORKS.map((step) => (
               <li
                 key={step.step}
-                className="rounded-2xl border border-border bg-card p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
+                className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
               >
                 <span className="flex size-9 items-center justify-center rounded-full border border-[#191716] bg-[#7BD3C2] text-[#141817] font-serif font-bold text-sm shadow-[1px_1px_0px_#141817]">
                   {step.step}
                 </span>
-                <h3 className="mt-4 font-serif text-xl font-normal text-foreground">
+                <h3 className="mt-3 font-serif text-lg font-normal text-foreground">
                   {step.title}
                 </h3>
                 <p className="mt-2 text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
@@ -416,8 +409,11 @@ function Landing() {
       </section>
 
       {/* Multi-Modal Access Features */}
-      <section className="mx-auto max-w-6xl px-4 py-16" aria-labelledby="multimodal-heading">
-        <h2 id="multimodal-heading" className="font-serif text-3xl font-normal text-foreground">
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-labelledby="multimodal-heading">
+        <h2
+          id="multimodal-heading"
+          className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
+        >
           Multi-Modal Accessible Interaction
         </h2>
         <p className="mt-2 max-w-2xl text-sm sm:text-base text-stone-600 dark:text-stone-400 font-sans">
@@ -444,7 +440,7 @@ function Landing() {
             {
               icon: Keyboard,
               title: "Keyboard & Switch",
-              body: "100% keyboard-navigable. Built for switch devices and sip-and-puff inputs.",
+              body: "Every page is operable with a standard keyboard. External switch devices that emulate a keyboard work through the same focus order.",
             },
           ].map((p) => (
             <div
@@ -464,14 +460,17 @@ function Landing() {
       </section>
 
       {/* Featured Jobs */}
-      <section className="mx-auto max-w-6xl px-4 pb-16" aria-labelledby="featured-heading">
+      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6" aria-labelledby="featured-heading">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
           <div>
-            <h2 id="featured-heading" className="font-serif text-3xl font-normal text-foreground">
+            <h2
+              id="featured-heading"
+              className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
+            >
               Featured Accessible Roles
             </h2>
             <p className="mt-1 text-sm text-stone-600 dark:text-stone-400 font-sans">
-              Every listing includes verified disability accommodation transparency
+              Every listing labels its accessibility details as employer-provided
             </p>
           </div>
           <Link

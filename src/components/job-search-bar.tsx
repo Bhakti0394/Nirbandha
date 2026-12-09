@@ -12,8 +12,7 @@ export function JobSearchBar({
   onSubmit,
   onVoiceParse,
   id = "job-search",
-  stacked = false,
-  showHint = true,
+  compact = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -21,10 +20,8 @@ export function JobSearchBar({
   /** When provided, spoken queries become structured filters instead of plain text. */
   onVoiceParse?: (result: { filters: Filters; chips: QueryChip[]; heard: string }) => void;
   id?: string;
-  /** Put the submit button under the input. Use it in narrow cards. */
-  stacked?: boolean;
-  /** Show the spoken-query example hint below the input. */
-  showHint?: boolean;
+  /** Hide the visible label and hint so a surrounding card can stay short. */
+  compact?: boolean;
 }) {
   const [status, setStatus] = useState("");
   const { supported, listening, start, stop } = useVoiceSearch((text) => {
@@ -45,33 +42,29 @@ export function JobSearchBar({
   return (
     <form
       role="search"
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-2 sm:flex-row"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit?.(value);
       }}
     >
-      <label htmlFor={id} className="block text-sm font-medium">
-        Search by job title, skill, company or location
-      </label>
-      <div
-        className={
-          stacked ? "flex flex-col gap-3" : "flex flex-col gap-2 sm:flex-row sm:items-center"
-        }
-      >
-        <div className="flex min-w-0 flex-1 gap-1.5">
+      <div className="flex-1">
+        <label htmlFor={id} className={compact ? "sr-only" : "mb-1 block text-sm font-medium"}>
+          Search by job title, skill, company or location
+        </label>
+        <div className="flex gap-2">
           <Input
             id={id}
             type="search"
             value={value}
             placeholder="e.g. Data Analyst, React, Chennai"
             onChange={(e) => onChange(e.target.value)}
-            className="h-10 min-w-0 text-sm"
+            className={compact ? "h-9" : "h-10"}
           />
           <Button
             type="button"
             variant={listening ? "default" : "outline"}
-            className="h-10 w-10 shrink-0 p-0"
+            className={compact ? "h-9 min-w-9" : "h-10 min-w-10"}
             aria-pressed={listening}
             aria-label={
               supported
@@ -86,19 +79,21 @@ export function JobSearchBar({
             {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
           </Button>
         </div>
+        {supported && !compact ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Try: “Find remote frontend developer jobs with accessible interviews.”
+          </p>
+        ) : null}
+      </div>
+      <div className="flex items-end">
         <Button
           type="submit"
-          className={stacked ? "h-10 w-full" : "h-10 w-full shrink-0 px-3 text-sm sm:w-auto"}
+          className={compact ? "h-9 w-full sm:w-auto" : "h-10 w-full sm:w-auto"}
         >
           <Search aria-hidden="true" />
           Find jobs
         </Button>
       </div>
-      {supported && showHint ? (
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          Try: “Find remote frontend developer jobs with accessible interviews.”
-        </p>
-      ) : null}
       <p aria-live="polite" className="sr-only">
         {listening
           ? "Listening. Say something like: remote software developer jobs in Chennai."
