@@ -12,8 +12,8 @@ describe("Resume Parser", () => {
 
   it("extracts email, skills, and experience band from unstructured text", () => {
     const sampleText = `
-      Atharva Chaudhari
-      Email: atharva@example.com
+      Asha Verma
+      Email: asha.verma@example.com
       Frontend Engineer with 3 years of experience in building accessible interfaces.
       Skills: React, TypeScript, Tailwind CSS, Accessibility, WCAG.
       Education: B.Tech in Computer Science from Pune University.
@@ -21,7 +21,7 @@ describe("Resume Parser", () => {
     `;
 
     const parsed = parseResumeText(sampleText);
-    expect(parsed.email).toBe("atharva@example.com");
+    expect(parsed.email).toBe("asha.verma@example.com");
     expect(parsed.skills).toContain("React");
     expect(parsed.skills).toContain("TypeScript");
     expect(parsed.skills).toContain("Accessibility");

@@ -532,7 +532,7 @@ function LoginPage() {
                   required
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Employer accounts are reviewed by an Ableo administrator. You can prepare job
+                  Employer accounts are reviewed by an Nirbandha administrator. You can prepare job
                   drafts, but nothing is published until your company is approved.
                 </p>
               </div>
@@ -630,7 +630,7 @@ function LoginPage() {
                 )}
                 <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
                   <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-                  Your device verifies your identity locally; Ableo never receives the biometric
+                  Your device verifies your identity locally; Nirbandha never receives the biometric
                   data.
                 </p>
               </fieldset>

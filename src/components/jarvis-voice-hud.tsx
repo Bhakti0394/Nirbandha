@@ -300,7 +300,8 @@ export function JarvisVoiceHud() {
                 Voice log
               </summary>
               <p className="mt-1 text-[10px] text-muted-foreground">
-                Ableo does not record or store audio. Your browser's speech service may process it.
+                Nirbandha does not record or store audio. Your browser's speech service may process
+                it.
               </p>
               <textarea
                 readOnly
@@ -440,13 +441,13 @@ export function JarvisVoiceHud() {
 
           <p className="text-xs text-muted-foreground">
             Janvi gives people with zero motor function (no hands) complete, hands-free mastery over
-            Ableo. Speak normally. Plain commands work when voice is on. Questions need “Hey Janvi”
-            first, and actions that send or delete information ask for a clear yes. If a word comes
-            back wrong, Janvi checks near-misses and asks before it acts.
+            Nirbandha. Speak normally. Plain commands work when voice is on. Questions need “Hey
+            Janvi” first, and actions that send or delete information ask for a clear yes. If a word
+            comes back wrong, Janvi checks near-misses and asks before it acts.
           </p>
 
           <p className="rounded-lg border border-border bg-muted/50 p-2 text-[11px] text-muted-foreground">
-            Ableo does not record or store audio. Your browser's speech service may process it.
+            Nirbandha does not record or store audio. Your browser's speech service may process it.
           </p>
 
           <div className="flex flex-wrap gap-1.5 pt-1">

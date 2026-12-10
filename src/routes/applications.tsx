@@ -28,13 +28,13 @@ import type { StoredApplication } from "@/lib/jobs.server";
 export const Route = createFileRoute("/applications")({
   head: () => ({
     meta: [
-      { title: "My Applications — Ableo" },
+      { title: "My Applications — Nirbandha" },
       {
         name: "description",
         content:
-          "Track your job applications on Ableo, including employer status updates, interview links, and any accommodations you chose to share.",
+          "Track your job applications on Nirbandha, including employer status updates, interview links, and any accommodations you chose to share.",
       },
-      { property: "og:title", content: "My Applications — Ableo" },
+      { property: "og:title", content: "My Applications — Nirbandha" },
       {
         property: "og:description",
         content:
@@ -146,7 +146,7 @@ function ApplicationsPage() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">My Applications</h1>
           <p className="mt-1 text-muted-foreground" aria-live="polite">
             {applications.length} {applications.length === 1 ? "application" : "applications"}{" "}
-            tracked on Ableo.
+            tracked on Nirbandha.
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
@@ -193,7 +193,7 @@ function ApplicationsPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {applications.length
               ? "No applications with this status filter."
-              : "Apply to a job using Ableo's Accessible Application Assistant and it will appear here."}
+              : "Apply to a job using Nirbandha's Accessible Application Assistant and it will appear here."}
           </p>
           <Button asChild className="mt-4">
             <Link to="/jobs" search={{ q: "" }}>

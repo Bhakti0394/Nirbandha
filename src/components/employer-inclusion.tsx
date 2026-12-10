@@ -114,7 +114,7 @@ export function EmployerInclusionCard({ job }: { job: Job }) {
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {job.category} • {job.city} • {listings.length || 1} live{" "}
-        {listings.length === 1 ? "listing" : "listings"} on Ableo
+        {listings.length === 1 ? "listing" : "listings"} on Nirbandha
       </p>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -175,7 +175,7 @@ export function EmployerInclusionCard({ job }: { job: Job }) {
                   level={levelOfAccess("accessible_interview")}
                 />
                 <LabelledRow label="Flexible work" level={levelOfAccess("flexible_work")} />
-                {/* These three are never invented: Ableo does not collect them per listing. */}
+                {/* These three are never invented: Nirbandha does not collect them per listing. */}
                 <LabelledRow label="Preferred name support" level="unspecified" />
                 <LabelledRow label="Pronoun support" level="unspecified" />
                 <LabelledRow label="Accessibility contact" level="unspecified" />
@@ -206,8 +206,8 @@ export function EmployerInclusionCard({ job }: { job: Job }) {
               </p>
             ) : null}
             <p className="mt-2 text-xs text-muted-foreground">
-              Based on {shared.responses} anonymous candidate feedback submissions shared on Ableo.
-              Individual submissions are never shown.
+              Based on {shared.responses} anonymous candidate feedback submissions shared on
+              Nirbandha. Individual submissions are never shown.
             </p>
           </>
         ) : (
@@ -218,7 +218,7 @@ export function EmployerInclusionCard({ job }: { job: Job }) {
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Ableo does not describe an employer as inclusive. We only show what the employer stated.
+        Nirbandha does not describe an employer as inclusive. We only show what the employer stated.
       </p>
     </section>
   );

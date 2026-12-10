@@ -403,7 +403,7 @@ export function ApplicationWizard({ job }: { job: Job }) {
                 ) : (
                   <>
                     <Lock aria-hidden="true" className="size-4 text-success" />
-                    Kept private on Ableo
+                    Kept private on Nirbandha
                   </>
                 )}
               </dd>
@@ -710,7 +710,7 @@ export function ApplicationWizard({ job }: { job: Job }) {
             <label htmlFor="w-share-req" className="text-sm">
               Share this request with the employer
               <span className="block text-muted-foreground">
-                Off by default. If off, it stays private on Ableo.
+                Off by default. If off, it stays private on Nirbandha.
               </span>
             </label>
           </div>
@@ -750,8 +750,8 @@ export function ApplicationWizard({ job }: { job: Job }) {
               placeholder="Private until required"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Ableo keeps this private until you choose to share it — typically only needed after an
-              offer for payroll or background checks.
+              Nirbandha keeps this private until you choose to share it — typically only needed
+              after an offer for payroll or background checks.
             </p>
           </div>
           <div>
@@ -776,21 +776,21 @@ export function ApplicationWizard({ job }: { job: Job }) {
                   data.shareDisplayName,
                   (v: boolean) => set("shareDisplayName", v),
                   "Share preferred name",
-                  "Ableo-controlled: shown on your application where supported.",
+                  "Nirbandha-controlled: shown on your application where supported.",
                 ],
                 [
                   "w-share-pronouns",
                   data.sharePronouns,
                   (v: boolean) => set("sharePronouns", v),
                   "Share pronouns",
-                  "Ableo-controlled: off by default.",
+                  "Nirbandha-controlled: off by default.",
                 ],
                 [
                   "w-share-legal",
                   data.shareLegalName,
                   (v: boolean) => set("shareLegalName", v),
                   "Share legal name",
-                  "Ableo-controlled: off by default until required.",
+                  "Nirbandha-controlled: off by default until required.",
                 ],
               ] as const
             ).map(([id, value, setter, label, help]) => (
@@ -808,8 +808,8 @@ export function ApplicationWizard({ job }: { job: Job }) {
           </fieldset>
 
           <p className="rounded-md border border-border bg-background p-3 text-xs text-muted-foreground">
-            Ableo controls how your names appear inside this application. External employers control
-            their own systems, so we cannot guarantee they will honour these preferences
+            Nirbandha controls how your names appear inside this application. External employers
+            control their own systems, so we cannot guarantee they will honour these preferences
             automatically — you can raise it directly with them at any stage.
           </p>
         </section>
@@ -968,7 +968,8 @@ export function ApplicationWizard({ job }: { job: Job }) {
                 : "No accommodations requested."}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Will be {data.shareRequests ? "shared with the employer" : "kept private on Ableo"}.
+              Will be{" "}
+              {data.shareRequests ? "shared with the employer" : "kept private on Nirbandha"}.
             </p>
           </section>
 

@@ -61,8 +61,8 @@ export function AccessibilityTransparencyCard({ job }: { job: Job }) {
         Accessibility &amp; Inclusion
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Shown exactly as the employer supplied it. Ableo does not independently verify these claims
-        and never adds accessibility claims on an employer's behalf.
+        Shown exactly as the employer supplied it. Nirbandha does not independently verify these
+        claims and never adds accessibility claims on an employer's behalf.
       </p>
       <TransparencyLegend />
       <p className="mt-3 text-xs text-muted-foreground">

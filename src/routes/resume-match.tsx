@@ -31,13 +31,13 @@ import { AccessibleResumeExportModal } from "@/components/accessible-resume-expo
 export const Route = createFileRoute("/resume-match")({
   head: () => ({
     meta: [
-      { title: "Resume to Job Match — Ableo" },
+      { title: "Resume to Job Match — Nirbandha" },
       {
         name: "description",
         content:
-          "Upload your resume (PDF, DOCX, TXT) and Ableo will analyze skill coverage, accommodation compatibility, and suggest improvements — fully accessible for screen readers and voice input.",
+          "Upload your resume (PDF, DOCX, TXT) and Nirbandha will analyze skill coverage, accommodation compatibility, and suggest improvements — fully accessible for screen readers and voice input.",
       },
-      { property: "og:title", content: "Resume to Job Match — Ableo" },
+      { property: "og:title", content: "Resume to Job Match — Nirbandha" },
       {
         property: "og:description",
         content:
@@ -70,7 +70,7 @@ function ResumeMatchPage() {
             Resume to Job Match
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Ableo AI analyzes your resume against target job requirements, identifying matched
+            Nirbandha AI analyzes your resume against target job requirements, identifying matched
             skills, missing criteria, and ATS recommendations.
           </p>
         </div>
@@ -212,7 +212,7 @@ function ResumeMatchPage() {
           <section aria-labelledby="analysis-heading" className="surface-card p-5">
             <h2 id="analysis-heading" className="flex items-center gap-2 text-xl font-semibold">
               <Sparkles aria-hidden="true" className="size-5 text-brand" />
-              Ableo Match Analysis
+              Nirbandha Match Analysis
             </h2>
             {!result || !job ? (
               <p className="mt-2 text-sm text-muted-foreground">
@@ -322,7 +322,7 @@ function ResumeMatchPage() {
                   </Link>
                   <Button asChild size="sm" className="gap-1 bg-brand text-brand-foreground">
                     <Link to="/apply/$jobId" params={{ jobId: job.id }}>
-                      Apply with Ableo
+                      Apply with Nirbandha
                       <ArrowRight className="size-3" />
                     </Link>
                   </Button>

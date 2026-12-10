@@ -16,7 +16,7 @@ export function LiveCaptions() {
       <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand">
           <Subtitles className="size-4 animate-pulse" aria-hidden="true" />
-          <span>Ableo Live Subtitles &amp; Captions</span>
+          <span>Nirbandha Live Subtitles &amp; Captions</span>
         </div>
         <div className="flex items-center gap-1.5">
           {captionText ? (

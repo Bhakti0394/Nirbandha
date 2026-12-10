@@ -1,5 +1,20 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "nirbandha",
+  "description": "Nirbandha is an accessible job platform. Work, without barriers. Know before you apply: every job shows an Accessibility Passport with met, not met and unknown needs, plus source and date.",
+  "keywords": [
+    "accessibility",
+    "jobs",
+    "disability",
+    "accommodations",
+    "tanstack-start",
+    "react",
+    "typescript"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bhakti0394/nirbandha.git"
+  },
   "private": true,
   "sideEffects": false,
   "type": "module",

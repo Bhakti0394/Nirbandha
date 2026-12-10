@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import {
   Sun,
   Moon,
-  Accessibility,
   Building2,
   User,
   Menu,
@@ -14,6 +13,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { AccessibilitySheetTrigger } from "./accessibility-toolbar";
+import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
 import { useAppState } from "@/lib/app-state";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -64,22 +64,22 @@ export function SiteHeader() {
             <Link
               to="/"
               className="flex items-center gap-3 group min-w-0"
-              aria-label="Ableo home: Where Ability Meets Opportunity"
+              aria-label="Nirbandha home: Work, without barriers."
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/80 bg-foreground text-background text-sm font-serif font-bold transition-transform group-hover:scale-105 shadow-xs">
-                Ab
+                Nb
               </span>
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-serif text-xl font-bold tracking-tight text-foreground leading-none">
-                    Ableo
+                    Nirbandha
                   </span>
                   <span className="hidden 2xl:inline-block rounded-full bg-[#7BD3C2]/30 px-2 py-0.5 text-[10px] font-semibold text-foreground border border-[#7BD3C2]/50">
                     Disability-First
                   </span>
                 </div>
                 <span className="hidden 2xl:inline-block text-[11px] text-muted-foreground font-sans leading-none mt-1.5 truncate">
-                  Where Ability Meets Opportunity
+                  Work, without barriers.
                 </span>
               </div>
             </Link>
@@ -315,9 +315,9 @@ export function SiteHeader() {
                   <SheetHeader className="text-left border-b border-border pb-3">
                     <SheetTitle className="font-serif text-lg font-bold flex items-center gap-2">
                       <span className="flex size-7 items-center justify-center rounded-full bg-foreground text-background text-xs font-serif font-bold">
-                        Ab
+                        Nb
                       </span>
-                      Ableo Navigation
+                      Nirbandha Navigation
                     </SheetTitle>
                   </SheetHeader>
 
@@ -401,7 +401,7 @@ export function SiteHeader() {
                             to="/login"
                             className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary mt-2"
                           >
-                            Sign in to Ableo
+                            Sign in to Nirbandha
                           </Link>
                         </SheetClose>
                       )}
@@ -420,69 +420,44 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-10 border-t border-border bg-secondary/40">
-      <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-muted-foreground">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Accessibility className="size-4 text-brand" />
-              <span className="font-display text-base font-bold text-foreground">Ableo</span>
-              <span className="text-xs text-muted-foreground">
-                — The Disability-First Job Platform
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground max-w-xl">
-              Built for People with Disabilities (PwD). XIE – CSI Student Chapter • Repo Forge •
-              Team Arka! (Atharva Chaudhari, Allan Fernandes, Saanvi Chamoli, Bhakti Nimaj). Problem
-              Statement #3: Accessible Job Application Assistant.
-            </p>
-          </div>
-          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
-            <span>♿ WCAG 2.2 AA</span>
-            <span>🔊 Multi-Modal Accessible</span>
-            <span>🔒 Zero Disability Data Inferred</span>
-            <span>🧠 Neurodivergent-Friendly</span>
-            <Link to="/privacy" hash="rights" className="text-brand hover:underline font-medium">
-              🇮🇳 India RPwD Rights Guide
-            </Link>
-          </div>
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-6 text-sm sm:px-6 md:flex-row md:justify-between lg:px-8">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="flex size-8 items-center justify-center rounded-full border border-foreground/80 bg-foreground font-serif text-xs font-bold text-background"
+          >
+            Nb
+          </span>
+          <span className="font-display text-base font-bold text-foreground">Nirbandha</span>
+          <span className="text-xs text-muted-foreground">— Work, without barriers.</span>
         </div>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs border-t border-border/50 pt-3 text-muted-foreground">
-          <span className="font-semibold text-foreground">Disability Resources & Portals:</span>
-          <Link to="/privacy" hash="rights" className="hover:text-foreground underline">
-            RPwD Act 2016 Basics
+
+        <nav
+          aria-label="Footer"
+          className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 text-xs font-medium"
+        >
+          <Link
+            to="/jobs"
+            className="rounded-md px-2 py-1 text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Jobs
           </Link>
-          <a
-            href="https://www.swavlambancard.gov.in"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="hover:text-foreground underline"
+          <Link
+            to="/privacy"
+            className="rounded-md px-2 py-1 text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            UDID Swavlamban Card
-          </a>
-          <a
-            href="https://ncpedp.org"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="hover:text-foreground underline"
+            Privacy
+          </Link>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(ACCESSIBILITY_OPEN_EVENT))}
+            className="rounded-md px-2 py-1 text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            NCPEDP (Employment Advocacy)
-          </a>
-          <a
-            href="https://nhfdc.nic.in"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="hover:text-foreground underline"
-          >
-            NHFDC (Skill Loans & Aids)
-          </a>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Ableo is designed for blind users, Deaf users, wheelchair users, neurodivergent people,
-          and anyone with a disability. Accommodation details are employer-provided. We never infer
-          disability, never add accommodation claims without consent, and all disability information
-          stays private by default. Information on legal rights is general and does not constitute
-          formal legal advice.
-        </p>
+            Accessibility settings
+          </button>
+        </nav>
+
+        <p className="text-xs text-muted-foreground">© 2026 Nirbandha</p>
       </div>
     </footer>
   );

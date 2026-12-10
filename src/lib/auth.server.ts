@@ -97,7 +97,7 @@ export async function getDatabase(): Promise<SqliteDatabase> {
         );
 
         -- Passkeys contain only public WebAuthn credentials. Biometric templates
-        -- never leave the user's authenticator or get stored by Ableo.
+        -- never leave the user's authenticator or get stored by Nirbandha.
         CREATE TABLE IF NOT EXISTS passkeys (
           credential_id TEXT PRIMARY KEY,
           email TEXT NOT NULL COLLATE NOCASE,
@@ -384,7 +384,7 @@ export async function beginPasskeyRegistrationHandler() {
 
   const rp = webAuthnRp();
   const options = await generateRegistrationOptions({
-    rpName: "Ableo",
+    rpName: "Nirbandha",
     rpID: rp.rpID,
     timeout: 120_000,
     userName: session.user.email,
@@ -1346,7 +1346,7 @@ export async function verifyEmailHandler(data: { email: string; code: string }) 
 
         return {
           ok: true as const,
-          message: "Email successfully verified! Welcome to Ableo.",
+          message: "Email successfully verified! Welcome to Nirbandha.",
           user: userPayload,
           token,
         };
@@ -1381,7 +1381,7 @@ export async function verifyEmailHandler(data: { email: string; code: string }) 
 
   return {
     ok: true as const,
-    message: "Email successfully verified! Welcome to Ableo.",
+    message: "Email successfully verified! Welcome to Nirbandha.",
     user: userPayload,
     token,
   };
@@ -1394,7 +1394,8 @@ export async function verifyAiAuthAndRateLimit(): Promise<
   if (!token) {
     return {
       ok: false,
-      error: "Authentication required: Please sign in to your Ableo account to access AI features.",
+      error:
+        "Authentication required: Please sign in to your Nirbandha account to access AI features.",
     };
   }
 
@@ -1696,7 +1697,7 @@ export async function saveUserProfileHandler(data: {
       return { ok: true, profile: profilePayload, storage: "mongodb" as const };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      // Atlas is optional in Ableo. Keep a profile save usable when an Atlas
+      // Atlas is optional in Nirbandha. Keep a profile save usable when an Atlas
       // TLS handshake or network outage occurs, just as the other auth paths
       // already do. The SQLite copy also makes the profile available to this
       // deployment until Atlas recovers.

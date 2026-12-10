@@ -1,5 +1,5 @@
 /**
- * Geographic coordinates and mapping utilities for Ableo.
+ * Geographic coordinates and mapping utilities for Nirbandha.
  * Supports job locations across India and candidate distribution.
  */
 

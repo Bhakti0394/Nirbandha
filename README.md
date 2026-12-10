@@ -1,168 +1,409 @@
 <div align="center">
 
-# Ableo
+<img src="docs/banner.svg" alt="Nirbandha — Work, without barriers." width="100%" />
 
-### A job platform built for people with disabilities
+# Nirbandha
 
-**Find a role. State your access needs once. See what a workplace really offers — before you apply.**
+**Work, without barriers.**
+
+*Know before you apply.*
+
+[![CI](https://github.com/Bhakti0394/nirbandha/actions/workflows/ci.yml/badge.svg)](https://github.com/Bhakti0394/nirbandha/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f5e.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)
+![React](https://img.shields.io/badge/React-19-149eca.svg)
+![TanStack Start](https://img.shields.io/badge/TanStack-Start-ff4154.svg)
 
 </div>
 
----
+Nirbandha (निर्बन्ध) means "unbound, free of restrictions". It is a job platform for disabled
+job seekers. A candidate writes their access needs once. Every job then shows which of those needs
+the employer meets, which are not met, and which nobody has answered yet — with a source and a
+date — before the candidate applies.
 
-## What Ableo is
+## The problem
 
-Ableo is an accessibility-first job platform. A candidate writes their access needs one time in an
-**Accessibility Passport**. Ableo then shows, for each role, which of those needs the employer has
-answered, which are not met, and which are still unknown. Nothing is guessed and nothing is
-presented as confirmed unless the employer said it.
+A disabled job seeker usually learns what a workplace is really like after the interview, or after
+the first week. Job boards list a role and a location. They do not say whether the assessment works
+with a screen reader, whether meetings are captioned, or whether the building is step-free. The
+candidate has to apply blind, then ask, then hope.
 
-The product is built so that the same task works with a keyboard, a screen reader, the voice
-assistant, hand gestures, or eye gaze.
+The scale of the gap in India is large. The Tribune reported in February 2022 that India has about
+21 million persons with disabilities, and that about 70% of them are unemployed or underemployed
+([The Tribune, 4 February 2022](https://www.tribuneindia.com/news/jobscareers/indias-first-ai-based-job-platform-for-persons-with-disabilities-366971/)).
+The same article describes an IIT Hyderabad platform that suggests training and jobs for disabled
+candidates. Training helps a candidate get ready. It does not tell them what a specific employer
+will provide on the first day.
 
----
+## What makes Nirbandha different
 
-## Main features
+Some platforms make the website accessible. Some match a candidate to a disability category.
+Nirbandha does a different job: it makes the **job** transparent.
 
-### 1. Accessibility Passport
-
-The centre of the product. A candidate records the support they need — for example a screen reader,
-captions, flexible hours, a step-free workplace, or extra time in an interview.
-
-- The Passport is private by default. The candidate chooses what an employer sees.
-- Each job page has a Passport section: needs met, needs not met, and unknown.
-- Fit, transparency and workplace compass details sit inside the same section, in one place.
-- The candidate can read the Passport aloud with the **Listen** button.
-
-### 2. Honest job listings
-
-- A job card shows the title, company, city, work mode, how many access needs are answered, and one
-  small trust label.
-- Each job page shows **Before You Apply** and **About the role**, plus two collapsed sections:
-  **Why this match** and **More**.
-- Ableo does not run its own accessibility audit. A listing is either **employer stated** or
-  **demo data**. Demo roles are labelled "Demo" and their access details are marked as not
-  confirmed.
-
-### 3. Janvi voice control
-
-Speak a command and Ableo acts on it.
-
-- Wake phrase **"Hey Janvi"**, plus standby, help, and a numbered click-target overlay.
-- Commands: open jobs, open job, open first job, open job 2, save job, go back, search, scroll,
-  read the page, and the accessibility toggles.
-- The browser speech engine often returns near-misses. Ableo asks for five alternatives, tests each
-  one, and compares the heard words with known phrases. A close match runs; a weak match asks
-  **"Did you mean …?"** first.
-- The voice panel has a live transcript toggle, a copyable voice log, and phrase hints.
-- **Ableo does not record or store audio. Your browser's speech service may process it.**
-
-### 4. Hands-free input
-
-- **Hand gestures** with the camera (`@mediapipe/tasks-vision`, local WebAssembly): pinch, open
-  palm, fist, thumbs up and swipes.
-- **Eye gaze** with a calibrated on-screen pointer.
-- Both are opt-in and run on this device only. Keyboard and voice equivalents exist for every
-  action.
-
-### 5. Ally accessibility settings
-
-One drawer for the display and reading options: high contrast, dark mode, dyslexia-friendly font,
-reading ruler, live captions, distraction-free mode, and text size. Assistive profile presets sit at
-the top of the drawer.
-
-### 6. Applications, saved jobs and resume help
-
-- A step-by-step application form with a review step, and a "Need a resume? Build an accessible
-  one." link inside the form.
-- Resume Builder and Resume Match open from the account menu under one **Resume** entry.
-- Saved jobs and an application tracker on the dashboard.
-
-### 7. Employer portal
-
-Employers post roles and answer the access needs they support. When an employer answers a need, the
-candidate sees that answer on the job page, marked as stated by the employer. Employers cannot open
-candidate-only pages.
-
----
-
-## Pages
-
-| Page | What it is |
+| Typical job board | Nirbandha |
 | --- | --- |
-| `/` | Landing page |
-| `/dashboard` | Welcome, access needs card, next step, role cards, recent applications, saved jobs |
-| `/jobs` | Job search and filters |
-| `/jobs/:jobId` | Job page with the Accessibility Passport |
-| `/applications` | Submitted applications |
-| `/saved` | Saved jobs |
-| `/profile` | Profile and Passport |
-| `/resume-builder`, `/resume-match` | Resume tools, linked from the account menu |
-| `/employer` | Employer portal |
-| `/privacy` | Privacy and India RPwD rights guide |
+| Accommodations are unknown until you ask | Accessibility Passport lists each need as **met**, **not met** or **unknown**, with a source and a date |
+| Employer claims are unchecked | Trust level is earned from evidence: employer claim, employer statement, candidate confirmations, basic page checks |
+| An answer to one candidate stays private | An employer answer is saved and shown to every candidate who looks at that job |
+| You apply, then find out | You read the Passport first, then apply with the accommodations you need |
+| Disability data can leak into ranking | The match score never uses disability, and access needs are shared only with your consent |
 
----
+## Feature highlights
 
-## Tech stack
+| Feature | What it does |
+| --- | --- |
+| **Accessibility Passport** | Your stated needs checked against one job: met, not met, unknown, with source and date. |
+| **Ask the employer** | Ask about an unknown need. The answer is saved with its date and shared with everyone. |
+| **Trust levels with candidate confirmations** | Candidates who applied can confirm or dispute an employer answer. |
+| **Before You Apply** | A short briefing and a suggested question, built from real listing data only. |
+| **Apply with an accommodation request** | Choose the support you need per application and decide what the employer sees. |
+| **Search with accessibility filters and read-aloud** | Filter by need, work mode and city; listen to any job page. |
+| **Hands-free control** | Hand gestures, eye gaze or voice — one input at a time. |
+| **Adaptive accessibility settings** | Text size, spacing, contrast, dyslexia font, distraction-free mode, reading ruler, captions. |
+| **Resume builder and resume match** | Build an accessible resume, or import one and see skill coverage per job. |
+| **Employer portal with company approval** | Employers state accommodations honestly, answer questions and review applicants. |
 
-- React 19, TypeScript, Vite, TanStack Start and Router
-- Tailwind CSS 4 and Radix UI
-- MongoDB Atlas, with a local SQLite fallback
-- Google Gemini for match explanations and accommodation drafts (optional)
-- Web Speech API for voice input and read-aloud
-- `@mediapipe/tasks-vision` for local hand tracking
-- Vitest for tests
+## How it works
 
----
+```mermaid
+flowchart LR
+  C[Candidate] -->|states access needs once| P[Accessibility Passport]
+  J[Job listing] -->|employer states support| P
+  P -->|met / not met / unknown + source + date| C
+  C -->|asks about an unknown need| E[Employer answer]
+  E -->|saved with date, shown to all| P
+  C -->|applies, then confirms or disputes| T[Trust level]
+  E --> T
+  T -->|badge with evidence| J
+```
 
-## Setup
+## How to run it
+
+### Prerequisites
+
+- **Node.js 22.x** (the CI workflow uses Node 22).
+- **npm** (the repository has a `package-lock.json`; CI runs `npm ci`).
+- A modern **Chrome or Edge** if you want to try Hand mode, Eye mode or voice. Camera and microphone
+  access need `localhost` or HTTPS.
+- No external account and no API key are needed to start.
+
+### Steps
 
 ```bash
-npm install
-cp .env.example .env
+git clone https://github.com/Bhakti0394/nirbandha.git
+cd nirbandha
+npm ci
 npm run dev
 ```
 
-The dev server prints its address. `APP_URL` in `.env` defaults to `http://localhost:8080`.
+Vite prints the address, for example:
+
+```
+  ➜  Local:   http://localhost:8080/
+```
+
+Open that address. If port 8080 is already in use, Vite picks the next free port and prints it, for
+example `http://localhost:8082/`. Use the address that Vite prints.
+
+The first run creates a local SQLite database in `data/` and adds demo employer listings. No `.env`
+file is required. Copy `.env.example` to `.env` only when you want to change something.
 
 ### Environment variables
 
-| Name | Needed | Purpose |
-| --- | --- | --- |
-| `MONGODB_URI` | No | Atlas connection string. Empty means local SQLite at `data/ableo.db`. |
-| `GEMINI_API_KEY` | No | Match explanations and accommodation drafts. Without it, Ableo uses local rules. |
-| `RESEND_API_KEY` | No | Email delivery. Without it, email text is written to the server console. |
-| `ADMIN_EMAILS` | No | Comma-separated emails with access to both portals. |
-| `REQUIRE_EMAIL_VERIFICATION` | No | `true` blocks sign-in until the email is confirmed. |
+| Key | Needed | What it unlocks | Without it |
+| --- | --- | --- | --- |
+| `MONGODB_URI` | No | Stores users, jobs and Passport answers in MongoDB Atlas. | The app uses a local SQLite file (`data/ableo-auth.sqlite`). |
+| `GEMINI_API_KEY` | No | Gemini 2.5 Flash writes the match explanation, the Before You Apply briefing and the accommodation draft. | The app uses built-in rules; every feature still works. |
+| `RESEND_API_KEY` | No | Sends password reset and verification emails through Resend. | Emails are printed to the server console. |
+| `EMAIL_FROM` | No | Sender name and address. Default: `Nirbandha <no-reply@example.com>`. | The example address is used, and Resend rejects it. Set a real sender before you send mail. |
+| `APP_URL` | No | Base URL used in email links. Default `http://localhost:8080`. | Default value. |
+| `ADMIN_EMAILS` | No | Comma-separated accounts that get admin access and can approve employers. | Nobody can approve a company, so an employer cannot publish a job. |
+| `ALLOWED_HOSTS` | No | Extra host names the dev server answers to, comma-separated (for example a tunnel host). | Only `localhost` and the local IP work. |
+| `ABLEO_SEED_DEMO` | No | Set to `false` to stop demo listing seeding. | Demo employers and demo jobs are seeded on first run. |
+| `REQUIRE_EMAIL_VERIFICATION` | No | `true` requires a 6-digit code before sign-in. | Verification codes are optional. |
 
-Never commit `.env`.
+`ABLEO_SEED_DEMO` and the other `ABLEO_*` names are internal identifiers. The public name is
+Nirbandha, but the code keeps the old prefix so existing databases and settings keep working.
 
-### Scripts
+### Commands
 
-| Command | Use |
+```bash
+npm run dev        # dev server
+npm run build      # production build
+npm run preview    # serve the production build
+npm test           # Vitest, 337 tests in 25 files
+npm run typecheck  # tsc --noEmit
+npm run lint       # eslint
+npm run format     # prettier --write .
+```
+
+### Troubleshooting
+
+| Problem | What to do |
 | --- | --- |
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build |
-| `npm run preview` | Preview the build |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest |
+| `Port 8080 is in use` | Vite prints another port. Open the printed address, or stop the other process. |
+| Camera permission denied | Use the browser's site settings to allow the camera for this address, then reload. The page says "Camera starting or blocked" until it has access. |
+| Voice does nothing | Use Chrome or Edge, open the app on `localhost` or HTTPS, and check the microphone permission. The speech service also needs a supported language; the default is Indian English. |
+| Blank page or hydration error | Run `npm run build` and read the first error. Clear the browser cache for `localhost`, then reload. |
+| Passport says unknown for every need | That is correct until the employer answers. Unknown is not a "no". Some listings are demo rows with no employer account behind them. |
+| Demo data missing | Stop the server, delete `data/ableo-auth.sqlite`, then run `npm run dev` again. Demo listings seed on the next start. |
+| Want a clean database | Stop the server, delete `data/ableo-auth.sqlite`, then run `npm run dev`. This deletes local accounts, applications and listings. |
 
----
+### Another device
 
-## Demo notes
+Camera, microphone and the browser speech service need a secure context. `http://localhost` counts
+as secure. A phone that opens `http://<your-computer-ip>:8080` does **not**, so Hand mode, Eye mode
+and voice stay blocked there. To test on a phone, put the app behind HTTPS (a tunnel with
+`ALLOWED_HOSTS` set to the tunnel host works). Reading, search, the Passport and applications work
+on a phone over plain HTTP; the camera modes do not.
 
-- Seeded sample jobs are demo data. They are labelled "Demo", and their access details are not
-  confirmed.
-- Ableo shows what an employer stated. It does not certify a workplace.
-- Voice needs a Chromium-based browser (Chrome or Edge) and microphone permission. Hand gestures
-  need camera permission. Both are opt-in and can be turned off at any time.
+## Try the demo
 
----
+Demo data seeds itself on the first run, unless `ABLEO_SEED_DEMO=false`.
 
-## Privacy
+- Nine demo employers with published listings, plus one demo candidate account.
+- Demo accounts have no usable password on purpose. Create your own account to sign in, apply and
+  ask a question.
+- An employer account starts as `pending`. An admin must approve the company before the employer can
+  publish a job. Set `ADMIN_EMAILS` to your own email before you register, then open **Employer
+  portal**: the admin sees an **Employer approvals** section with **Approve** and **Reject**.
 
-- Disability details, pronouns and gender identity are never required to search or apply.
-- The candidate decides what the employer sees in an application.
-- Camera frames and audio are not sent to a server by Ableo. Hand tracking runs in the browser.
-- **Ableo does not record or store audio. Your browser's speech service may process it.**
+### Three-minute walkthrough
+
+1. Open `/`, then choose **Find Accessible Jobs**.
+2. On `/jobs`, type a role or pick an accessibility filter such as "Screen reader friendly".
+3. Open a job. Read the **Accessibility Passport**: met, not met and unknown, each with source and
+   date.
+4. Press **Ask this employer** on an unknown need. Sign in as a candidate first.
+5. Sign in as the approved employer, open **Employer portal**, and answer the question under
+   **Candidate questions**. Choose **We provide this** or **We do not provide this**, then **Save
+   answer**.
+6. Return to the job as the candidate. The answer now appears for everyone, with its date and the
+   number of candidate confirmations.
+7. Choose **Apply now**, add an accommodation request in the **Accessibility & Accommodation** step,
+   and submit. The application appears under **Applications**.
+
+## How to use each feature
+
+The full step-by-step version, with the exact labels and limits, is in
+[docs/USER-GUIDE.md](docs/USER-GUIDE.md).
+
+### Accessibility Passport
+
+- **What it is:** your needs checked against one job, as met, not met or unknown.
+- **Who uses it:** candidates, before they apply.
+- **Where:** every job page, first card below the title.
+- **What you see:** "N met • N not met • N unknown", a badge per need, and a **Source** line with a
+  date when the employer or a candidate provided it.
+- **Limits:** it repeats what the employer stated. It is not an audit of the workplace.
+
+### Ask the employer
+
+- **What it is:** one question per unknown need, answered in public.
+- **Who uses it:** a signed-in candidate asks; the employer answers in the employer portal.
+- **Where:** **Ask this employer** under an unknown need on the job page.
+- **What you see:** "Question sent", then the employer's statement with its date.
+- **Limits:** one question per need per candidate. Demo listings have no employer behind them.
+
+### Trust levels
+
+| Level | Label | What it means |
+| --- | --- | --- |
+| 0 | No accessibility information | The employer stated nothing for this role. |
+| 1 | Employer claim | Support is listed by the employer. Not checked by anyone else. |
+| 2 | Employer statement | The employer answered a candidate's question. Still an employer statement. |
+| 3 | Confirmed by candidates | Candidates who applied confirmed the process accessibility. |
+| 4 | Basic checks passed | A basic automated check of the application page found no critical HTML failures. Not a full audit. |
+
+### Before You Apply
+
+- **What it is:** a short briefing and a suggested question, built from the listing only.
+- **Who uses it:** candidates.
+- **Where:** **Before You Apply** on the job page.
+- **What you see:** your matched skills, the skills the role asks for, the access details the
+  employer did not provide, and one question you can send.
+- **Limits:** it never invents an employer claim. Without `GEMINI_API_KEY` it uses fixed rules.
+
+### Applying with an accommodation request
+
+- **What it is:** a five-step application with a support request step.
+- **Who uses it:** signed-in candidates.
+- **Where:** **Apply now** on the job page.
+- **Steps:** Personal Information → Accessibility & Accommodation → Identity & Name Preferences →
+  Application Questions → Review & Submit.
+- **What you see:** "Application submitted." and the role under **Applications**.
+- **Limits:** the employer sees an accommodation request only if you choose to share it.
+
+### Resume builder and resume match
+
+- **What it is:** build or import a resume, then compare it with a job.
+- **Who uses it:** candidates.
+- **Where:** account menu → **Resume** → **Build a resume** or **Match a resume**.
+- **What you see:** a match score with matched and missing skills.
+- **Limits:** the score uses skills, experience and preferences. It never uses disability.
+
+### Hands-free control
+
+- **What it is:** one pointing input at a time: Hand, Eye or Voice.
+- **Who uses it:** anyone who cannot use a mouse or a keyboard comfortably.
+- **Where:** the **Hands-free** button at the bottom of the screen, or `Alt + H`.
+- **What you see:** a status line such as "Hand mode is on. Point with one finger."
+- **Limits:** webcam based; light, camera position and distance change the result. Not a medical
+  device. Only one mode runs at a time.
+
+### Employer portal
+
+- **What it is:** the place to register a company, post a job and answer candidate questions.
+- **Who uses it:** employers and admins.
+- **Where:** **Post a job** in the header, or the account menu → **Employer Portal**.
+- **What you see:** **Post a job**, **Your posted jobs**, **Applicants**, and for admins **Employer
+  approvals**.
+- **Limits:** a company must be approved before it can publish. A listing states only what the
+  employer selected.
+
+## Hands-free limits
+
+- Only one pointing mode runs at a time. Turn Hand mode off before you start Eye mode, and the same
+  the other way round.
+- Hand and Eye modes use the webcam on this device. The video stays in the browser; nothing is
+  uploaded.
+- Results depend on light, camera height, distance and background. A dim room or a shaky camera gives
+  worse pointing.
+- The modes are a convenience for using this website. They are not a medical device, not an assistive
+  technology you can rely on for safety, and they are not a substitute for a screen reader.
+- This project has no accuracy benchmark. Do not read a number into it.
+
+## Privacy and responsible AI
+
+- **In the browser:** your access needs, visual settings and saved jobs are stored in `localStorage`
+  on this device.
+- **On the server:** your account, applications, Passport answers and candidate confirmations are
+  stored in SQLite or MongoDB.
+- **Employers see** your professional profile, your application answers, and an accommodation
+  request only if you choose to share it. They never see disability category, gender identity or
+  your legal name unless you share it.
+- **Camera processing happens on this device.** Hand and eye tracking run in the browser with
+  MediaPipe.
+- **Voice recognition may use the browser's speech service.** Chrome and Edge send audio to their
+  speech service to make a transcript. **Nirbandha does not record or store audio.**
+- **AI text** (match explanation, briefing, accommodation draft) is optional and only runs when
+  `GEMINI_API_KEY` is set. Prompts carry the role, skills and accessibility details, never your name
+  or your disability.
+- **Match score:** skills, experience and work preference only. Disability is never an input.
+
+## Accessibility
+
+Designed with WCAG 2.2 AA in mind. This project does not claim conformance.
+
+What the code does today:
+
+- Semantic landmarks, one `h1` per page, a skip link, and a visible focus ring.
+- Full keyboard operation, including `Alt + H` for the hands-free menu and per-action shortcuts.
+- Live regions for hands-free status and toast messages.
+- Text size, line spacing, contrast, dyslexia font, distraction-free mode and a reading ruler.
+- Read-aloud on job pages and on the Passport, with captions for spoken output.
+- Dark mode and a high-contrast theme.
+
+What was tested, and how:
+
+- `npm run typecheck`, `npm run lint`, `npm test` (337 tests) and `npm run build` pass.
+- The home page, job list, job page and privacy page were loaded and read in this repository's dev
+  server.
+- Automated tests cover focus order in the hands-free bar, gaze target filtering, calibration
+  validation and voice parsing.
+
+Known gaps:
+
+- No audit with disabled users has been run for this submission.
+- Hand and Eye modes were not measured for accuracy.
+- The employer page and admin approval flow were not clicked through end to end.
+
+## FAQ
+
+**Who pays for it?** Nobody, in this project. It runs locally with no paid service. A deployment
+would need a database and, optionally, a Gemini key.
+
+**How are employers approved?** A new employer account is `pending`. An account listed in
+`ADMIN_EMAILS` opens **Employer portal** and uses **Employer approvals** to approve or reject the
+company. Only approved companies can publish.
+
+**What does the camera do with video?** Hand and eye tracking run in the browser. Frames are not
+uploaded and not saved.
+
+**What can the page scan not detect?** It checks HTML basics: language, title, headings, image alt
+text, form labels and accessible names. It cannot see keyboard traps, colour contrast, motion, or
+how a real screen reader reads the page.
+
+**Why does the match score ignore disability?** So a disability can never lower a score or rank a
+candidate. Fit with your access needs is shown separately, as the Passport.
+
+**Can I delete my data?** Your saved jobs and settings are in `localStorage`; clear site data to
+remove them. Server records live in the local database file you control.
+
+## Tech stack
+
+- **Framework:** TanStack Start with TanStack Router, React 19, TypeScript.
+- **Build:** Vite 8, Tailwind CSS 4, Radix UI primitives, lucide icons.
+- **Data:** better-sqlite3 by default, MongoDB Atlas optional.
+- **Auth:** email and password with scrypt hashing, optional WebAuthn passkeys.
+- **Devices:** MediaPipe Tasks Vision for hand and face landmarks, Web Speech API for voice.
+- **AI (optional):** Gemini 2.5 Flash through a server function.
+- **Tests:** Vitest with jsdom.
+
+## Project structure
+
+```
+.
+├── .github/workflows/ci.yml     Lint, typecheck, test and build on Node 22
+├── docs/
+│   ├── banner.svg               README banner
+│   ├── USER-GUIDE.md            Full feature guide and 5-minute tour
+│   └── GITHUB-SETUP.md          Repository "About" text, topics, social preview
+├── data/                        Local SQLite database (ableo-auth.sqlite, created on first run)
+├── public/                      favicon and robots.txt
+├── scripts/build.sh             Build helper
+├── src/
+│   ├── components/              UI: passport, job card, hands-free, resume, employer
+│   ├── hooks/                   Browser hooks
+│   ├── lib/
+│   │   ├── gestures/            Hand tracking and dwell click
+│   │   ├── eye-tracking/        Gaze estimation, calibration, scroll bands
+│   │   ├── hands-free/          Shared actions and keyboard shortcuts
+│   │   ├── voice/               Command parser, fuzzy match, speech hook
+│   │   └── *.server.ts          Database, auth, mailer, Passport server logic
+│   ├── routes/                  File-based routes
+│   ├── styles.css               Tailwind theme and base styles
+│   └── server.ts                SSR entry
+├── tests/                       Vitest suites
+├── package.json
+└── vite.config.ts
+```
+
+Routes: `/`, `/dashboard`, `/jobs`, `/jobs/:jobId`, `/apply/:jobId`, `/applications`, `/saved`,
+`/profile`, `/resume-builder`, `/resume-match`, `/employer`, `/privacy`, `/login`.
+
+## Testing
+
+```bash
+npm test
+```
+
+Last run in this repository: **25 test files, 337 tests, all passing** (about 21 seconds). The
+suites cover the Passport, trust levels, matching, search, commute scoring, auth, route access, the
+resume parser, the voice parser with misheard phrases, hand gestures, eye gaze and hands-free focus.
+
+## What's next
+
+- Regional-language support for search, the Passport and voice commands.
+- An audit with disabled users, and published results.
+- Accuracy measurement for Hand and Eye modes on a fixed set of laptops and webcams.
+- Employer verification beyond a manual approval step.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Keep the behaviour of the Passport, trust levels and voice
+parser covered by tests.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

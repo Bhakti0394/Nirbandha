@@ -86,7 +86,7 @@ describe("Search Engine (filterJobs)", () => {
       ...JOBS[0]!,
       source: "employer",
       access: ["screen_reader", "captioned_meetings"],
-      accessSource: "Verified by Ableo",
+      accessSource: "Verified by Nirbandha",
     };
 
     expect(jobListingSource(job)).toBe("Employer-posted listing");
@@ -198,7 +198,7 @@ describe("Accessibility Fit Scoring (accessibilityFit)", () => {
       salary: "₹18-24 LPA",
       posted: "1d ago",
       transparencyLevel: "verified",
-      accessSource: "Verified by Ableo",
+      accessSource: "Verified by Nirbandha",
       access: ["screen_reader", "flexible_hours", "quiet_workspace"],
       inclusion: ["pwd_friendly"],
       requiredSkills: ["Accessibility", "WCAG"],

@@ -165,7 +165,7 @@ export function WorkplaceCompass({ job }: { job: Job }) {
 
 /**
  * Neutral pre-application summary. The candidate decides what to do next —
- * Ableo never tells users whether they should apply.
+ * Nirbandha never tells users whether they should apply.
  */
 export function DecisionCard({
   jobId,

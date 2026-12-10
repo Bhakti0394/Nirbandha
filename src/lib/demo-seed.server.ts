@@ -35,7 +35,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "meridian-backend",
     employerName: "Ananya Rao",
-    email: "demo.meridian@ableo.example",
+    email: "demo.meridian@nirbandha.example",
     company: "Meridian Systems",
     title: "Backend Engineer (Node.js)",
     city: "Pune",
@@ -66,7 +66,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "kaveri-analyst",
     employerName: "Rohit Menon",
-    email: "demo.kaveri@ableo.example",
+    email: "demo.kaveri@nirbandha.example",
     company: "Kaveri Analytics",
     title: "Data Analyst",
     city: "Chennai",
@@ -92,7 +92,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "bluepeak-success",
     employerName: "Farah Khan",
-    email: "demo.bluepeak@ableo.example",
+    email: "demo.bluepeak@nirbandha.example",
     company: "BluePeak SaaS",
     title: "Customer Success Executive",
     city: "Mumbai",
@@ -116,7 +116,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "nimbus-support",
     employerName: "Vikram Shetty",
-    email: "demo.nimbus@ableo.example",
+    email: "demo.nimbus@nirbandha.example",
     company: "Nimbus Telecom Services",
     title: "Customer Support Associate",
     city: "Coimbatore",
@@ -133,7 +133,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "pixelmint-designer",
     employerName: "Meera Iyer",
-    email: "demo.pixelmint@ableo.example",
+    email: "demo.pixelmint@nirbandha.example",
     company: "Pixelmint Design",
     title: "UI/UX Designer",
     city: "Bengaluru",
@@ -164,7 +164,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "saffron-operations",
     employerName: "Karthik Subramanian",
-    email: "demo.saffron@ableo.example",
+    email: "demo.saffron@nirbandha.example",
     company: "Saffron Logistics",
     title: "Operations Associate",
     city: "Chennai",
@@ -181,7 +181,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "lantern-writer",
     employerName: "Sneha Kulkarni",
-    email: "demo.lantern@ableo.example",
+    email: "demo.lantern@nirbandha.example",
     company: "Lantern Content Studio",
     title: "Content Writer",
     city: "Remote (India)",
@@ -198,7 +198,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "deccan-accounts",
     employerName: "Arjun Nair",
-    email: "demo.deccan@ableo.example",
+    email: "demo.deccan@nirbandha.example",
     company: "Deccan Finserv",
     title: "Accounts Executive",
     city: "Hyderabad",
@@ -215,7 +215,7 @@ const DEMO_JOBS: DemoJob[] = [
   {
     key: "vistara-talent",
     employerName: "Priyanka Das",
-    email: "demo.vistara@ableo.example",
+    email: "demo.vistara@nirbandha.example",
     company: "Vistara Talent Partners",
     title: "Talent Acquisition Specialist",
     city: "Remote (India)",
@@ -240,7 +240,7 @@ const DEMO_JOBS: DemoJob[] = [
 
 const DEMO_CANDIDATE = {
   name: "Demo Candidate",
-  email: "demo.candidate@ableo.example",
+  email: "demo.candidate@nirbandha.example",
 };
 
 let seeding: Promise<void> | null = null;

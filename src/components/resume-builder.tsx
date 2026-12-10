@@ -233,7 +233,7 @@ export function ResumeBuilder() {
     setDraft(finalProfile);
     saveProfile(finalProfile);
     setSaved(true);
-    toast.success("Your resume draft has been saved to your Ableo profile.");
+    toast.success("Your resume draft has been saved to your Nirbandha profile.");
   };
 
   return (

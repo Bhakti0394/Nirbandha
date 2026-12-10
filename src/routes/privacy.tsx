@@ -22,13 +22,13 @@ import { IndiaRightsGuide } from "@/components/india-rights-guide";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "My Privacy — Ableo" },
+      { title: "My Privacy — Nirbandha" },
       {
         name: "description",
         content:
-          "Control exactly what employers see on Ableo. Disability and gender identity are never required, and accessibility preferences stay private by default.",
+          "Control exactly what employers see on Nirbandha. Disability and gender identity are never required, and accessibility preferences stay private by default.",
       },
-      { property: "og:title", content: "My Privacy — Ableo" },
+      { property: "og:title", content: "My Privacy — Nirbandha" },
       {
         property: "og:description",
         content:
@@ -83,9 +83,9 @@ function PrivacyPage() {
         You control what employers see.
       </p>
       <p className="mt-2 max-w-2xl text-muted-foreground">
-        You never have to disclose a disability or a transgender or gender identity to use Ableo.
-        Nothing on this page changes your job matches — accessibility preferences are used only to
-        show you how well a workplace fits how you work.
+        You never have to disclose a disability or a transgender or gender identity to use
+        Nirbandha. Nothing on this page changes your job matches — accessibility preferences are
+        used only to show you how well a workplace fits how you work.
       </p>
 
       <p aria-live="polite" className="sr-only">
@@ -192,8 +192,8 @@ function PrivacyPage() {
           </h2>
         </div>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Ableo includes an optional, hands-free hand gesture navigation system powered by Google
-          MediaPipe Tasks Vision running entirely client-side.
+          Nirbandha includes an optional, hands-free hand gesture navigation system powered by
+          Google MediaPipe Tasks Vision running entirely client-side.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

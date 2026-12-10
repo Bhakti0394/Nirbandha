@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Nirbandha — Work, without barriers.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7F3EC"/>
+      <stop offset="1" stop-color="#EFE7DA"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <circle cx="1150" cy="30" r="230" fill="#7BD3C2" opacity="0.28"/>
+  <circle cx="1225" cy="290" r="150" fill="#E5B34C" opacity="0.16"/>
+  <g fill="none" stroke="#191716" stroke-linecap="round">
+    <path d="M0 286 C 300 262, 560 306, 860 282 C 1080 264, 1180 292, 1280 280" stroke-width="1.6" opacity="0.3"/>
+    <path d="M0 300 C 320 284, 620 314, 920 294 C 1120 280, 1200 304, 1280 296" stroke-width="1.1" opacity="0.2"/>
+    <path d="M0 312 C 340 300, 640 322, 960 306 C 1140 298, 1220 314, 1280 310" stroke-width="1" opacity="0.14" stroke-dasharray="6 7"/>
+  </g>
+  <circle cx="128" cy="146" r="50" fill="#191716"/>
+  <text x="128" y="163" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" fill="#F7F3EC" text-anchor="middle">Nb</text>
+  <text x="206" y="160" font-family="Newsreader, Georgia, 'Times New Roman', serif" font-size="74" font-weight="700" fill="#141817" letter-spacing="-1">Nirbandha</text>
+  <text x="210" y="204" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="27" font-weight="600" fill="#3F3A34">Work, without barriers.</text>
+  <text x="210" y="240" font-family="'Plus Jakarta Sans', Helvetica, Arial, sans-serif" font-size="18" fill="#6B6358">“unbound, free of restrictions”</text>
+</svg>

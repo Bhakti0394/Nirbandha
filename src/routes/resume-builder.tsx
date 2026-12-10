@@ -4,7 +4,7 @@ import { ResumeBuilder } from "@/components/resume-builder";
 export const Route = createFileRoute("/resume-builder")({
   head: () => ({
     meta: [
-      { title: "Resume Builder — Ableo" },
+      { title: "Resume Builder — Nirbandha" },
       {
         name: "description",
         content:

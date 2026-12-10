@@ -25,13 +25,13 @@ import { JOBS } from "@/lib/jobs-data";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ableo — Where Ability Meets Opportunity" },
+      { title: "Nirbandha — Work, without barriers." },
       {
         name: "description",
         content:
-          "Ableo: The disability-first job platform. Built for People with Disabilities (PwD) — screen-reader accessible, voice-controlled, captioned, and designed for every ability. Find jobs that truly accommodate you.",
+          "Nirbandha: Work, without barriers. Know before you apply. Check each job's Accessibility Passport, ask the employer, and apply with the accommodations you need.",
       },
-      { property: "og:title", content: "Ableo — Where Ability Meets Opportunity" },
+      { property: "og:title", content: "Nirbandha — Work, without barriers." },
       {
         property: "og:description",
         content:
@@ -182,15 +182,14 @@ function Landing() {
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-[#191716]/20 bg-white/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-stone-700 backdrop-blur-sm sm:text-sm dark:bg-stone-900/70 dark:text-stone-200">
                 <Accessibility aria-hidden="true" className="size-4" />
-                Built for People with Disabilities • Team Arka
+                Work, without barriers.
               </span>
 
               <h1 className="mt-6 font-serif text-[2.6rem] font-normal leading-[1.02] tracking-tight text-foreground sm:text-[3.4rem] lg:text-[4.1rem] xl:text-[4.5rem]">
-                A career roadmap
+                Work,
                 <br />
-                for{" "}
                 <span className="relative inline-block italic">
-                  everyone
+                  without barriers
                   <svg
                     aria-hidden="true"
                     className="absolute -bottom-1 left-0 w-full"
@@ -211,9 +210,9 @@ function Landing() {
               </h1>
 
               <p className="mt-6 max-w-xl text-base leading-relaxed text-stone-700 sm:text-lg dark:text-stone-300">
-                Your career is a journey. Take it with confidence. Ableo matches your skills to
-                employers that state their disability accommodations — transparently and with zero
-                guesswork.
+                <strong className="font-semibold text-foreground">Know before you apply.</strong>{" "}
+                Nirbandha matches your skills to employers that state their disability
+                accommodations — transparently and with zero guesswork.
               </p>
 
               <ul className="mt-6 flex flex-wrap gap-2">
@@ -344,7 +343,7 @@ function Landing() {
             Every Disability. Every Barrier. Addressed.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-400">
-            Ableo is built from scratch for blind users, Deaf users, wheelchair users,
+            Nirbandha is built from scratch for blind users, Deaf users, wheelchair users,
             neurodivergent professionals, and anyone with chronic health needs — designing with
             disabled people, not for them.
           </p>
@@ -396,7 +395,7 @@ function Landing() {
               Designed for Every Ability
             </h2>
             <p className="mt-4 text-base leading-relaxed text-stone-600 dark:text-stone-400">
-              Whether you're blind, Deaf, use mobility equipment, or are neurodivergent — Ableo
+              Whether you're blind, Deaf, use mobility equipment, or are neurodivergent — Nirbandha
               adapts seamlessly at each stage of your search.
             </p>
           </div>
@@ -438,10 +437,10 @@ function Landing() {
               id="multimodal-heading"
               className="mt-4 font-serif text-3xl font-normal leading-tight text-foreground sm:text-4xl"
             >
-              Use Ableo the way that suits you
+              Use Nirbandha the way that suits you
             </h2>
             <p className="mt-4 text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-400">
-              Interact with Ableo using whichever sensory mode suits you best. Every feature is
+              Interact with Nirbandha using whichever sensory mode suits you best. Every feature is
               fully operable through multiple inputs and outputs.
             </p>
           </div>

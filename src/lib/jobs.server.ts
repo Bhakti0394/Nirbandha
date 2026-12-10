@@ -23,7 +23,7 @@ import {
 // ---------------------------------------------------------------------------
 
 /**
- * Ableo has no independent accessibility verification programme, so the only
+ * Nirbandha has no independent accessibility verification programme, so the only
  * states an employer can produce are "employer-provided" and "not-specified".
  */
 export type VerificationStatus = "employer-provided" | "not-specified";
@@ -278,7 +278,7 @@ function normaliseEmployerStatus(value: unknown): EmployerStatus {
 }
 
 /**
- * Resolve accessibility features to the only statuses Ableo can honestly show.
+ * Resolve accessibility features to the only statuses Nirbandha can honestly show.
  * Legacy "verified" values stored by earlier builds are downgraded on read.
  */
 function normaliseAccessFeatures(value: unknown): AccessibilityFeatureEntry[] {
@@ -560,9 +560,9 @@ function employerWriteBlock(user: {
   if (user.role !== "employer" || user.isAdmin) return null;
   if (user.employerStatus === "approved") return null;
   if (user.employerStatus === "rejected") {
-    return "Your employer account was not approved. Ableo support must review the company before you can create, edit or publish jobs.";
+    return "Your employer account was not approved. Nirbandha support must review the company before you can create, edit or publish jobs.";
   }
-  return "Your employer account is awaiting company verification. An Ableo administrator must approve the company before you can create, edit or publish jobs.";
+  return "Your employer account is awaiting company verification. A Nirbandha administrator must approve the company before you can create, edit or publish jobs.";
 }
 
 export async function createJobHandler(
@@ -795,7 +795,7 @@ export async function publishJobHandler(
 ): Promise<{ ok: true; job: EmployerJob } | { ok: false; error: string }> {
   const user = await getSessionUser(explicitToken);
   if (!user) return { ok: false, error: "Please sign in." };
-  // Jobs must not collect resumes and accommodation requests until an Ableo
+  // Jobs must not collect resumes and accommodation requests until an Nirbandha
   // administrator has checked that the company is a real employer.
   const blockedFromPublishing = employerWriteBlock(user);
   if (blockedFromPublishing) return { ok: false, error: blockedFromPublishing };
@@ -1620,17 +1620,17 @@ async function sendApplicationNotification(
 
     const jobTitle = String(jobDoc["title"]);
     const company = String(jobDoc["company"]);
-    const subject = `New application for ${jobTitle} at ${company} — Ableo`;
+    const subject = `New application for ${jobTitle} at ${company} — Nirbandha`;
     const text = `Hello,
 
-A candidate has applied to your job posting "${jobTitle}" at ${company} on Ableo.
+A candidate has applied to your job posting "${jobTitle}" at ${company} on Nirbandha.
 
 Candidate: ${app.candidateName}
 Applied: ${app.createdAt}
 
-Sign in to the Ableo Employer Portal to review this application.
+Sign in to the Nirbandha Employer Portal to review this application.
 
-— Ableo`;
+— Nirbandha`;
 
     const html = `
       <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1c1917;">
@@ -1640,7 +1640,7 @@ Sign in to the Ableo Employer Portal to review this application.
           <p style="margin: 0; font-size: 14px;"><strong>Candidate:</strong> ${app.candidateName}</p>
           <p style="margin: 4px 0 0; font-size: 14px;"><strong>Applied:</strong> ${app.createdAt}</p>
         </div>
-        <p style="font-size: 13px; color: #78716c;">Sign in to the Ableo Employer Portal to review this application.</p>
+        <p style="font-size: 13px; color: #78716c;">Sign in to the Nirbandha Employer Portal to review this application.</p>
       </div>
     `;
 

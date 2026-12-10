@@ -217,7 +217,7 @@ export const explainJobMatch = createServerFn({ method: "POST" })
     if (!auth.ok) return { ok: false as const, error: auth.error };
 
     const system = [
-      "You are an explainable AI career advisor on Ableo, an accessibility-first employment platform in India.",
+      "You are an explainable AI career advisor on Nirbandha, an accessibility-first employment platform in India.",
       "Explain in transparent, empowering, and concrete terms why this job matches the candidate, what skills or experience gaps exist, and how the candidate can bridge them.",
       "If the user asked a specific question, directly address it first.",
       "Never mention disability identity, gender, or protected characteristics as factors in match scores.",
@@ -298,7 +298,7 @@ const jarvisQuestionInput = z.object({
 
 type ProjectFile = { path: string; content: string };
 let projectIndexPromise: Promise<ProjectFile[]> | null = null;
-const FALLBACK_PROJECT_CONTEXT = `Ableo is a TanStack Start + React + TypeScript accessibility-first job platform.
+const FALLBACK_PROJECT_CONTEXT = `Nirbandha is a TanStack Start + React + TypeScript accessibility-first job platform.
 The root app is in src/routes/__root.tsx. Main routes include jobs, dashboard, profile, applications, resume-match, employer, login, and privacy.
 Voice navigation lives in src/lib/voice, including command-parser.ts, use-jarvis-voice.ts, dom-actions.ts, and jarvis-speech.ts.
 Application state and persisted accessibility preferences live in src/lib/app-state.tsx. Job data and matching logic live in src/lib/jobs-data.ts and src/lib/matching.ts.

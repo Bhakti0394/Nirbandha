@@ -31,9 +31,9 @@ export const DEMO_RESUMES: {
     role: "Frontend Developer",
     disabilityFocus: "Visual Accessibility / NVDA & JAWS User",
     parsed: {
-      name: "Atharva Chaudhari",
+      name: "Asha Verma",
       headline: "Frontend Engineer passionate about Accessible Web & Design Systems",
-      email: "atharva.dev@example.com",
+      email: "asha.verma@example.com",
       education: "B.Tech in Computer Science, Xavier Institute of Engineering (2024)",
       experience:
         "Frontend Engineering Intern at TechVibe (8 mos): Built accessible React + TypeScript UI components meeting WCAG 2.2 AA standards. Integrated ARIA live regions and keyboard navigation patterns.",
@@ -51,9 +51,9 @@ export const DEMO_RESUMES: {
         "accessible_interview",
         "assistive_tech",
       ],
-      rawText: `Atharva Chaudhari
+      rawText: `Asha Verma
 Frontend Engineer | Web Accessibility Advocate
-Email: atharva.dev@example.com | Mumbai, India
+Email: asha.verma@example.com | Mumbai, India
 
 Summary:
 Frontend Engineer with 1+ years experience creating WCAG 2.2 AA compliant web interfaces. Daily user of screen reading assistive technology (NVDA, JAWS). Skilled in React, TypeScript, WAI-ARIA, and modern CSS.
@@ -81,9 +81,9 @@ Screen reader friendly code assessments, remote interview or accessible venue, a
     role: "Data Analyst",
     disabilityFocus: "Motor / Wheelchair & Speech Dictation",
     parsed: {
-      name: "Saanvi Chamoli",
+      name: "Rohan Mehta",
       headline: "Data Analyst specializing in Python, SQL & Accessible Dashboards",
-      email: "saanvi.data@example.com",
+      email: "rohan.mehta@example.com",
       education: "B.Sc in Statistics & Data Science, Mumbai University (2023)",
       experience:
         "Junior Data Analyst at MetricFlow (1.5 yrs): Designed automated SQL ETL queries and PowerBI / Tableau dashboards. Analyzed user engagement metrics for inclusive products.",
@@ -108,9 +108,9 @@ Screen reader friendly code assessments, remote interview or accessible venue, a
         "assistive_tech",
         "remote_work",
       ],
-      rawText: `Saanvi Chamoli
+      rawText: `Rohan Mehta
 Data Analyst | SQL & Business Intelligence
-Email: saanvi.data@example.com | Mumbai, India
+Email: rohan.mehta@example.com | Mumbai, India
 
 Professional Summary:
 Analytical and detail-oriented Data Analyst with proficiency in Python, PostgreSQL, PowerBI and Tableau. Experience synthesizing complex datasets into accessible business dashboards.
@@ -138,9 +138,9 @@ Wheelchair accessible building and elevators for on-site days; flexible scheduli
     role: "Content Writer",
     disabilityFocus: "Deaf / Hard of Hearing, Captioned Meetings",
     parsed: {
-      name: "Bhakti Nimaj",
+      name: "Meera Iyer",
       headline: "Technical Content Writer & Inclusive Communications Specialist",
-      email: "bhakti.writes@example.com",
+      email: "meera.iyer@example.com",
       education: "B.A. in English Literature & Journalism, St. Xavier's College (2023)",
       experience:
         "Content Specialist at MediaSprint (2 yrs): Authored 120+ published articles, SEO-optimized guides, and accessible product documentation with closed captions and transcripts.",
@@ -164,9 +164,9 @@ Wheelchair accessible building and elevators for on-site days; flexible scheduli
         "remote_work",
         "accessible_interview",
       ],
-      rawText: `Bhakti Nimaj
+      rawText: `Meera Iyer
 Technical Content Writer & Communication Specialist
-Email: bhakti.writes@example.com
+Email: meera.iyer@example.com
 
 Profile:
 Creative and thorough Content Writer with 2 years of experience crafting high-impact technical documentation, blog articles, and accessibility guides. Proficient in SEO best practices and written-first communication.

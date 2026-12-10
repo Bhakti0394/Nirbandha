@@ -1,7 +1,7 @@
 import { MongoClient, type Db, type Collection } from "mongodb";
 
 /**
- * MongoDB Atlas Connection Manager for Ableo
+ * MongoDB Atlas Connection Manager for Nirbandha
  * Provides pooled singleton client and collection helpers for server functions.
  */
 

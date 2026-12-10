@@ -10,10 +10,17 @@
 
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Extra host names the dev server may answer to (for example a tunnel or a preview host).
+// Set ALLOWED_HOSTS as a comma-separated list, e.g. ALLOWED_HOSTS=dev.example.com,tunnel.example.com
+const allowedHosts = (process.env["ALLOWED_HOSTS"] ?? "")
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
+
 export default defineConfig({
   vite: {
     server: {
-      allowedHosts: ["repoforge-win.onrender.com"],
+      allowedHosts,
     },
     resolve: {
       alias: [{ find: /^punycode\/$/, replacement: "punycode" }],

@@ -208,7 +208,7 @@ describe("collecting snap candidates", () => {
     expect(candidates.map((c) => c.element.id)).toEqual(["apply"]);
   });
 
-  it("skips disabled controls and Ableo's own gaze UI", () => {
+  it("skips disabled controls and Nirbandha's own gaze UI", () => {
     document.body.innerHTML = `
       <button id="disabled" disabled>Save</button>
       <div data-gaze-ignore="status"><button id="own">Recenter</button></div>

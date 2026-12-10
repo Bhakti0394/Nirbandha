@@ -425,7 +425,7 @@ export function AccessibilityControlsContent({ inDrawer = false }: { inDrawer?: 
               fontSize === "x-large" ? "text-xl" : fontSize === "large" ? "text-lg" : "text-base"
             }`}
           >
-            Ableo makes each career step clear.
+            Nirbandha makes each career step clear.
           </p>
         </div>
         <ToggleRow
@@ -520,7 +520,7 @@ export function AccessibilitySection({ className = "" }: { className?: string })
             Accessibility & Adaptive Workspace
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-sans">
-            Customize Ableo for your comfort — choose assistive disability presets, resize text,
+            Customize Nirbandha for your comfort — choose assistive disability presets, resize text,
             enable high contrast, activate reading ruler, or control via voice.
           </p>
         </div>

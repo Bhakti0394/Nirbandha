@@ -50,13 +50,13 @@ import { listEmployerAccounts, setEmployerStatus } from "@/lib/jobs.functions";
 export const Route = createFileRoute("/employer")({
   head: () => ({
     meta: [
-      { title: "Employer Portal — Ableo" },
+      { title: "Employer Portal — Nirbandha" },
       {
         name: "description",
         content:
-          "Post a role on Ableo and state exactly which accessibility and inclusion support your workplace offers.",
+          "Post a role on Nirbandha and state exactly which accessibility and inclusion support your workplace offers.",
       },
-      { property: "og:title", content: "Employer Portal — Ableo" },
+      { property: "og:title", content: "Employer Portal — Nirbandha" },
       {
         property: "og:description",
         content: "Post inclusive roles with transparent accessibility information.",
@@ -348,7 +348,7 @@ function EmployerPage() {
     try {
       const result = await publishJob({ data: { jobId } });
       if (result.ok) {
-        toast.success("Job published and live on Ableo");
+        toast.success("Job published and live on Nirbandha");
         void refreshData();
       } else {
         toast.error(result.error);
@@ -401,8 +401,8 @@ function EmployerPage() {
       <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">Employer portal</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">
         Post a role and state the accessibility and inclusion support your workplace actually
-        provides. Ableo publishes exactly what you select and never labels an employer "inclusive"
-        on its own.
+        provides. Nirbandha publishes exactly what you select and never labels an employer
+        "inclusive" on its own.
       </p>
 
       {user?.role === "employer" && user.employerStatus !== "approved" ? (
@@ -417,8 +417,8 @@ function EmployerPage() {
           </p>
           <p className="mt-1">
             {user.employerStatus === "rejected"
-              ? `An Ableo administrator did not approve ${user.companyName || "your company"}. Jobs cannot be created, edited or published until support reviews the company.`
-              : `An Ableo administrator must approve ${user.companyName || "your company"} before you can create, edit or publish a job.`}
+              ? `A Nirbandha administrator did not approve ${user.companyName || "your company"}. Jobs cannot be created, edited or published until support reviews the company.`
+              : `A Nirbandha administrator must approve ${user.companyName || "your company"} before you can create, edit or publish a job.`}
           </p>
         </div>
       ) : null}

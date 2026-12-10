@@ -19,13 +19,13 @@ export const Route = createFileRoute("/jobs/")({
   }),
   head: () => ({
     meta: [
-      { title: "Job Search — Ableo" },
+      { title: "Job Search — Nirbandha" },
       {
         name: "description",
         content:
           "Search and filter Indian jobs by work mode, experience, accessibility support and inclusive workplace policies.",
       },
-      { property: "og:title", content: "Job Search — Ableo" },
+      { property: "og:title", content: "Job Search — Nirbandha" },
       {
         property: "og:description",
         content: "Filter jobs by accessibility support and inclusive workplace information.",

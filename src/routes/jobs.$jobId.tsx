@@ -36,11 +36,11 @@ export const Route = createFileRoute("/jobs/$jobId")({
   head: ({ loaderData }) => {
     if (!loaderData) {
       return {
-        meta: [{ title: "Job unavailable — Ableo" }, { name: "robots", content: "noindex" }],
+        meta: [{ title: "Job unavailable — Nirbandha" }, { name: "robots", content: "noindex" }],
       };
     }
     const { job } = loaderData;
-    const title = `${job.title} at ${job.company} — Ableo`;
+    const title = `${job.title} at ${job.company} — Nirbandha`;
     const description = `${job.workMode} • ${job.city} • ${job.experience}. Accessibility details ${job.accessSource.toLowerCase()}.`;
     return {
       meta: [

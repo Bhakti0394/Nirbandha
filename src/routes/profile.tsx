@@ -102,13 +102,13 @@ function BiometricEnrollmentSection() {
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Your Profile — Ableo" },
+      { title: "Your Profile — Nirbandha" },
       {
         name: "description",
         content:
-          "Create a professional job-seeker profile on Ableo. Upload a CV/PDF/image to automatically extract skills, experience, and accessibility needs.",
+          "Create a professional job-seeker profile on Nirbandha. Upload a CV/PDF/image to automatically extract skills, experience, and accessibility needs.",
       },
-      { property: "og:title", content: "Your Profile — Ableo" },
+      { property: "og:title", content: "Your Profile — Nirbandha" },
       {
         property: "og:description",
         content: "Build your career profile and get matched to accessibility-compatible roles.",
@@ -271,8 +271,8 @@ function ProfilePage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">Your Profile</h1>
           <p className="mt-1 text-muted-foreground">
-            Ableo: Where Ability Meets Opportunity. Your profile matches you to inclusive jobs
-            without barriers.
+            Nirbandha: Work, without barriers. Your profile matches you to inclusive jobs without
+            barriers.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
@@ -652,7 +652,7 @@ function ProfilePage() {
                 </Badge>
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Ableo is built for People with Disabilities (PwD). Tell us your access needs and
+                Nirbandha is built for People with Disabilities (PwD). Tell us your access needs and
                 we'll match you to jobs that provide the right accommodations. We{" "}
                 <strong>never</strong> calculate a "disability score", never use disability data
                 against you, and everything here stays <strong>private by default</strong>.
@@ -969,7 +969,7 @@ function ProfilePage() {
             <p className="text-xs text-muted-foreground">
               Your disability and accommodation information is{" "}
               <strong>always private by default</strong>. You have full control over what is shared
-              and when. Ableo will never infer, assume, or disclose your disability status.
+              and when. Nirbandha will never infer, assume, or disclose your disability status.
             </p>
             <div className="flex items-start gap-3">
               <Switch

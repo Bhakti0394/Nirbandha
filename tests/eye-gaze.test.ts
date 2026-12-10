@@ -55,7 +55,7 @@ describe("gaze target selection", () => {
     expect(findGazeTarget(10, 10)).toBeNull();
   });
 
-  it("ignores Ableo's own gaze controls", () => {
+  it("ignores Nirbandha's own gaze controls", () => {
     mockElementAt(document.getElementById("own-control"));
     expect(findGazeTarget(10, 10)).toBeNull();
   });

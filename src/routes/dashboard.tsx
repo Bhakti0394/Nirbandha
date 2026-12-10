@@ -12,7 +12,7 @@ import { PortalGate } from "@/components/portal-gate";
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Ableo" },
+      { title: "Dashboard — Nirbandha" },
       {
         name: "description",
         content: "Your accessible job dashboard. Where ability meets opportunity.",

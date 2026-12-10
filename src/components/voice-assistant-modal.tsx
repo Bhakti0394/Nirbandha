@@ -161,7 +161,7 @@ export function VoiceAssistantModal() {
               <Mic className="size-4" aria-hidden="true" />
             </span>
             <h2 id="voice-modal-title" className="text-lg font-bold">
-              Ableo Voice Assistant
+              Nirbandha Voice Assistant
             </h2>
           </div>
           <Button

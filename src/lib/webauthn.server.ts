@@ -21,7 +21,7 @@ import { isMongoConfigured, getMongoDb } from "./mongodb.server";
 import type { AccountRole, AuthUser } from "./auth.functions";
 
 // ─── RP (Relying Party) Configuration ────────────────────────────────
-const RP_NAME = "Ableo";
+const RP_NAME = "Nirbandha";
 
 export function getRpId(customHost?: string): string {
   if (process.env["WEBAUTHN_RP_ID"]) {

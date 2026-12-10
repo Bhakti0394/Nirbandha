@@ -205,7 +205,7 @@ export function renderNumberedBadgesOverlay(): void {
     badge.style.height = "20px";
     badge.style.padding = "0 5px";
     badge.style.borderRadius = "9999px";
-    badge.style.backgroundColor = "#7BD3C2"; // Ableo theme signature brand teal
+    badge.style.backgroundColor = "#7BD3C2"; // Nirbandha theme signature brand teal
     badge.style.color = "#141817";
     badge.style.fontSize = "11px";
     badge.style.fontFamily = "sans-serif";

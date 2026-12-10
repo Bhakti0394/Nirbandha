@@ -95,25 +95,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ableo — The Disability-First Job Platform" },
+      { title: "Nirbandha — Work, without barriers." },
       {
         name: "description",
         content:
-          "Ableo: a job platform built for people with disabilities. Screen-reader friendly design, voice control, captions, an Accessibility Passport, and privacy by default.",
+          "Nirbandha: Work, without barriers. Know before you apply. An Accessibility Passport shows which of your needs each job meets, with source and date, before you apply.",
       },
-      { property: "og:title", content: "Ableo — The Disability-First Job Platform" },
+      { property: "og:title", content: "Nirbandha — Work, without barriers." },
       {
         property: "og:description",
         content:
-          "The job platform built from the ground up for People with Disabilities. Accessible job matching, accommodation transparency, and inclusive career tools.",
+          "Work, without barriers. Know before you apply. Check the Accessibility Passport, ask the employer, and apply with the accommodations you need.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Ableo — The Disability-First Job Platform" },
+      { name: "twitter:title", content: "Nirbandha — Work, without barriers." },
       {
         name: "twitter:description",
         content:
-          "Built for PwD. Accessible job matching, accommodation transparency, and disability-first career tools by Team Arka.",
+          "Work, without barriers. Know before you apply. Check the Accessibility Passport, ask the employer, and apply with the accommodations you need.",
       },
     ],
     links: [

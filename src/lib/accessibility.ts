@@ -17,7 +17,7 @@ import {
  */
 
 /**
- * Ableo does not run an independent accessibility verification
+ * Nirbandha does not run an independent accessibility verification
  * programme, so there is deliberately no "verified" level. Everything an
  * employer reports is labelled as employer-provided.
  */
@@ -29,7 +29,7 @@ export const TRANSPARENCY_LABEL: Record<TransparencyLevel, string> = {
 };
 
 export const TRANSPARENCY_HELP: Record<TransparencyLevel, string> = {
-  employer: "Supplied by the employer. Ableo does not independently verify it.",
+  employer: "Supplied by the employer. Nirbandha does not independently verify it.",
   unspecified: "The employer has not provided this information.",
 };
 
