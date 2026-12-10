@@ -3,8 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import type { VoiceNavConfig, VoiceNavStatus, VoiceCommand } from "./types";
 import type { FontSize } from "@/lib/app-state";
 import { parseVoiceCommand, stripWakeWord } from "./command-parser";
+import { matchBestAlternative } from "./fuzzy-commands";
 import { runHandsFreeAction } from "@/lib/hands-free/actions";
-import { askJarvis } from "../ai.functions";
 import { playJarvisChime, speakJarvis, stopJarvis } from "./jarvis-speech";
 import { ACCESSIBILITY_OPEN_EVENT } from "./events";
 import {
@@ -48,9 +48,15 @@ type SpeechRecognitionInstance = {
   abort: () => void;
 };
 
+type SpeechRecognitionAlternative = { transcript: string };
+
 type SpeechRecognitionResultEvent = {
   resultIndex: number;
-  results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }>;
+  results: ArrayLike<{
+    length: number;
+    [index: number]: SpeechRecognitionAlternative;
+    isFinal: boolean;
+  }>;
 };
 
 type SpeechRecognitionErrorEvent = { error: string };
@@ -115,6 +121,10 @@ export function useJarvisVoice({
   const [showBadgesLocal, setShowBadgesLocal] = useState(config.showNumberedBadges);
   const [prompt, setPrompt] = useState<string | null>(null);
   const [restartToken, setRestartToken] = useState(0);
+  /** The user can hide the live words for privacy on a shared screen. */
+  const [showLiveTranscript, setShowLiveTranscript] = useState(true);
+  /** Short, copyable record of what the microphone heard and what it matched. */
+  const [voiceLog, setVoiceLog] = useState<string[]>([]);
 
   const navigate = useNavigate();
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -129,6 +139,15 @@ export function useJarvisVoice({
   // After the user says "Hey Janvi", accept a short sequence of follow-up
   // commands. Each accepted command refreshes the window for hands-free use.
   const commandWindowUntilRef = useRef(0);
+  const voiceLogRef = useRef<string[]>([]);
+  const micReadyRef = useRef(false);
+
+  /** Keeps the last 50 speech events so the user can copy them for support. */
+  const logVoice = useCallback((message: string) => {
+    const stamp = new Date().toLocaleTimeString();
+    voiceLogRef.current = [...voiceLogRef.current.slice(-49), `${stamp}  ${message}`];
+    setVoiceLog(voiceLogRef.current);
+  }, []);
 
   // Sync refs
   useEffect(() => {
@@ -271,11 +290,6 @@ export function useJarvisVoice({
         case "nav_resume_match":
           respond("Opening resume matching engine.", "Navigated to Resume Match");
           navigate({ to: "/resume-match" as never });
-          break;
-
-        case "nav_career_gps":
-          respond("Opening Career GPS with Angie.", "Navigated to Career GPS");
-          navigate({ to: "/career-gps" as never });
           break;
 
         case "nav_employer":
@@ -647,23 +661,6 @@ export function useJarvisVoice({
           onHelp?.();
           break;
 
-        case "ask_question": {
-          const question = typeof command.payload === "string" ? command.payload : "";
-          respond("I’m checking the project for that.", "Searching project context…");
-          void askJarvis({ data: { question } })
-            .then((result) => {
-              const answer = result.ok ? result.answer : result.error;
-              rememberFeedback(answer);
-              if (conf.speechFeedback) speakJarvis(answer, { rate: conf.ttsRate, lang: conf.lang });
-            })
-            .catch(() => {
-              const answer = "I couldn’t reach the project assistant right now.";
-              rememberFeedback(answer);
-              if (conf.speechFeedback) speakJarvis(answer, { rate: conf.ttsRate, lang: conf.lang });
-            });
-          break;
-        }
-
         case "disable":
           clearInteraction();
           if (onConfigChange) {
@@ -918,10 +915,98 @@ export function useJarvisVoice({
     [cancelInteraction, clearInteraction, executeCommand, handleAnswer, repeatPrompt, respond],
   );
 
+  /**
+   * Chooses the best of the recognition alternatives. Strict patterns run on
+   * every alternative first, so an exact phrase always wins. Only when none
+   * matches does the tolerant matcher look at near-miss words such as
+   * "open joe" for "open job". A weak near-miss asks first.
+   */
+  const handleAlternatives = useCallback(
+    (alternatives: string[]) => {
+      const heard = alternatives.map((text) => text.trim()).filter(Boolean);
+      if (!heard.length) {
+        return;
+      }
+
+      logVoice(`heard: ${heard.join(" | ")}`);
+
+      // A question that is waiting takes the top hearing as its answer.
+      if (interactionRef.current.kind !== "none") {
+        handleFinal(heard[0]!);
+        return;
+      }
+
+      let best: { text: string; confidence: number; type: string } | null = null;
+      for (const text of heard) {
+        const { hasWakeWord, cleanText } = stripWakeWord(text);
+        const command = parseVoiceCommand(text, {
+          wakeWordRequired: configRef.current.wakeWordRequired,
+          isSleeping: isSleepingRef.current,
+          allowQuestion: hasWakeWord && looksLikeQuestion(cleanText),
+        });
+        const confidence = command?.confidence ?? 0;
+        if (command && (!best || confidence > best.confidence)) {
+          best = { text, confidence, type: command.type };
+        }
+      }
+
+      if (best) {
+        logVoice(`match: ${best.type}`);
+        handleFinal(best.text);
+        return;
+      }
+
+      // Near-miss matching needs the wake word, or a session that does not use one.
+      const addressed = heard.some((text) => stripWakeWord(text).hasWakeWord);
+      if (!addressed && configRef.current.wakeWordRequired) {
+        return;
+      }
+
+      const fuzzy = matchBestAlternative(heard);
+      if (!fuzzy) {
+        logVoice("match: none");
+        if (addressed) {
+          respond(
+            "I did not catch a command. Try open job search, open accessibility settings, or help.",
+            "Command not understood",
+          );
+        }
+        return;
+      }
+
+      logVoice(`near match: ${fuzzy.corrected} (${fuzzy.confidence.toFixed(2)})`);
+
+      if (fuzzy.confidence >= 0.75) {
+        clearInteraction();
+        setStatus("executing");
+        commandWindowUntilRef.current = Date.now() + 5_000;
+        executeCommand(fuzzy.command);
+        logVoice(`action: ${fuzzy.command.type}`);
+        return;
+      }
+
+      // Low confidence: ask the user, never act on a guess.
+      ask(`Did you mean ${fuzzy.corrected}? Say yes, or say the command again.`, {
+        kind: "confirm",
+        summary: fuzzy.corrected,
+        run: () => {
+          clearInteraction();
+          executeCommand(fuzzy.command);
+        },
+      });
+    },
+    [ask, clearInteraction, executeCommand, handleFinal, logVoice, respond],
+  );
+
   const handleFinalRef = useRef(handleFinal);
   useEffect(() => {
     handleFinalRef.current = handleFinal;
   }, [handleFinal]);
+
+  const handleAlternativesRef = useRef(handleAlternatives);
+  useEffect(() => {
+    handleAlternativesRef.current = handleAlternatives;
+  }, [handleAlternatives]);
 
   // Initialize and manage Web Speech API Recognition
   useEffect(() => {
@@ -954,36 +1039,54 @@ export function useJarvisVoice({
     function startRecognition() {
       if (isUnmounted || !shouldListenRef.current || !SpeechRecognitionClass) return;
 
+      // Ask for the microphone with echo and noise control once. The speech
+      // engine then reuses this capture setup, so the assistant speaker echo is
+      // less likely to be heard as a command.
+      if (!micReadyRef.current && typeof navigator !== "undefined" && navigator.mediaDevices) {
+        micReadyRef.current = true;
+        void navigator.mediaDevices
+          .getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          })
+          .then((stream) => stream.getTracks().forEach((track) => track.stop()))
+          .catch(() => {
+            micReadyRef.current = false;
+          });
+      }
+
       try {
         const rec = new SpeechRecognitionClass();
         recognitionRef.current = rec;
         rec.continuous = true;
         rec.interimResults = true;
         rec.lang = configRef.current.lang || "en-IN";
-        rec.maxAlternatives = 1;
+        // The engine often hears several near-misses. Compare them all.
+        rec.maxAlternatives = 5;
 
         rec.onresult = (e) => {
           let interim = "";
-          let final = "";
+          const finalAlternatives: string[] = [];
 
           for (let i = e.resultIndex; i < e.results.length; i++) {
             const result = e.results[i];
-            const alternative = result?.[0];
-            if (!result || !alternative) continue;
+            if (!result) continue;
 
-            const transcript = alternative.transcript;
             if (result.isFinal) {
-              final += transcript;
-            } else {
-              interim += transcript;
+              const count = Math.max(result.length || 1, 1);
+              for (let index = 0; index < count; index++) {
+                const transcript = result[index]?.transcript?.trim();
+                if (transcript) finalAlternatives.push(transcript);
+              }
+            } else if (!interim && result[0]?.transcript) {
+              interim = result[0].transcript;
             }
           }
 
           // Show what was heard, even before it is final.
-          setLiveTranscript((interim || final).trim());
+          setLiveTranscript((interim || finalAlternatives[0] || "").trim());
 
-          if (final.trim()) {
-            handleFinalRef.current(final);
+          if (finalAlternatives.length) {
+            handleAlternativesRef.current(finalAlternatives);
             setTimeout(() => {
               if (!isUnmounted) setLiveTranscript("");
             }, 2500);
@@ -1112,10 +1215,17 @@ export function useJarvisVoice({
     }
   }, [showBadgesLocal, config.speechFeedback, config.ttsRate, config.lang, onConfigChange]);
 
+  const toggleLiveTranscript = useCallback(() => {
+    setShowLiveTranscript((current) => !current);
+  }, []);
+
   return {
     status,
     isSleeping,
     liveTranscript,
+    showLiveTranscript,
+    toggleLiveTranscript,
+    voiceLog,
     lastCommand,
     lastActionFeedback,
     announcement,

@@ -62,9 +62,9 @@ export function privacyRows(profile: Profile): PrivacyRow[] {
     {
       key: "gender",
       label: "Gender identity",
-      value: "Not collected by AccessPath",
+      value: "Not collected by Ableo",
       mode: "never",
-      help: "AccessPath never asks for or stores gender identity, and never shares it.",
+      help: "Ableo never asks for or stores gender identity, and never shares it.",
     },
     {
       key: "access",

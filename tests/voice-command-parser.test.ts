@@ -61,9 +61,8 @@ describe("Janvi voice command parser", () => {
     );
   });
 
-  it("passes natural project questions to the assistant after wake", () => {
+  it("does not guess at speech that matches no command", () => {
     const command = parseVoiceCommand("Hey Janvi, how does the job matching work?");
-    expect(command?.type).toBe("ask_question");
-    expect(command?.payload).toBe("how does the job matching work");
+    expect(command).toBeNull();
   });
 });

@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Sun,
@@ -11,7 +10,6 @@ import {
   Sparkles,
   Briefcase,
   Bookmark,
-  Compass,
   LogOut,
   ChevronDown,
 } from "lucide-react";
@@ -26,6 +24,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuGroup,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import {
   Sheet,
@@ -40,74 +41,13 @@ const PRIMARY_NAV = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/jobs", label: "Jobs" },
   { to: "/applications", label: "Applications" },
-  { to: "/resume-match", label: "Resume Match" },
-  { to: "/career-gps", label: "Career GPS" },
   { to: "/saved", label: "Saved" },
 ] as const;
 
-const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
 export function SiteHeader() {
-  const { savedJobs, theme, highContrast, toggleTheme, fontSize, dyslexiaFont, lineSpacing } =
-    useAppState();
+  const { savedJobs, theme, highContrast, toggleTheme } = useAppState();
   const { user, isLoading, logout } = useAuth();
   const isVisualDark = theme === "dark" || highContrast;
-
-  const rowRef = useRef<HTMLDivElement>(null);
-  const brandRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const requiredRowWidthRef = useRef(0);
-  const [navCollapsed, setNavCollapsed] = useState(false);
-
-  const measureHeader = useCallback(() => {
-    const row = rowRef.current;
-    const brand = brandRef.current;
-    const nav = navRef.current;
-    const actions = actionsRef.current;
-    if (!row || !brand || !actions) return;
-
-    const available = row.clientWidth;
-    if (available <= 0) return;
-
-    if (nav && nav.offsetParent !== null) {
-      const needed = brand.offsetWidth + nav.scrollWidth + actions.offsetWidth + 32;
-      requiredRowWidthRef.current = needed;
-      if (needed > available || row.scrollWidth > available + 1) {
-        setNavCollapsed(true);
-      }
-      return;
-    }
-
-    if (requiredRowWidthRef.current > 0 && available >= requiredRowWidthRef.current + 32) {
-      setNavCollapsed(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    requiredRowWidthRef.current = 0;
-    setNavCollapsed(false);
-  }, [fontSize, dyslexiaFont, lineSpacing, user?.id, savedJobs.length]);
-
-  useIsomorphicLayoutEffect(() => {
-    measureHeader();
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const row = rowRef.current;
-    let observer: ResizeObserver | undefined;
-    if (row && typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(() => measureHeader());
-      observer.observe(row);
-    }
-    window.addEventListener("resize", measureHeader);
-    document.fonts?.ready?.then(() => measureHeader()).catch(() => undefined);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", measureHeader);
-    };
-  }, [measureHeader]);
 
   return (
     <>
@@ -118,12 +58,9 @@ export function SiteHeader() {
         Skip to main content
       </a>
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md transition-colors">
-        <div
-          ref={rowRef}
-          className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 lg:px-8"
-        >
+        <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-4 sm:px-6 lg:px-8">
           {/* Left: Brand Identity */}
-          <div ref={brandRef} className="flex items-center gap-4 min-w-0 shrink-0">
+          <div className="flex min-w-0 shrink-0 items-center gap-4">
             <Link
               to="/"
               className="flex items-center gap-3 group min-w-0"
@@ -137,44 +74,27 @@ export function SiteHeader() {
                   <span className="font-serif text-xl font-bold tracking-tight text-foreground leading-none">
                     Ableo
                   </span>
-                  <span
-                    className={
-                      navCollapsed
-                        ? "hidden"
-                        : "hidden 2xl:inline-block rounded-full bg-[#7BD3C2]/30 px-2 py-0.5 text-[10px] font-semibold text-foreground border border-[#7BD3C2]/50"
-                    }
-                  >
+                  <span className="hidden 2xl:inline-block rounded-full bg-[#7BD3C2]/30 px-2 py-0.5 text-[10px] font-semibold text-foreground border border-[#7BD3C2]/50">
                     Disability-First
                   </span>
                 </div>
-                <span
-                  className={
-                    navCollapsed
-                      ? "hidden"
-                      : "hidden 2xl:inline-block text-[11px] text-muted-foreground font-sans leading-none mt-1.5 truncate"
-                  }
-                >
+                <span className="hidden 2xl:inline-block text-[11px] text-muted-foreground font-sans leading-none mt-1.5 truncate">
                   Where Ability Meets Opportunity
                 </span>
               </div>
             </Link>
           </div>
 
-          {/* Center: Desktop Navigation Bar (collapses into drawer button whenever it cannot fit) */}
+          {/* Center: Desktop Navigation Bar (wraps to its own row when space is tight) */}
           <nav
-            ref={navRef}
             aria-label="Main navigation"
-            className={
-              navCollapsed
-                ? "hidden"
-                : "hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1"
-            }
+            className="hidden lg:flex min-w-max flex-1 flex-wrap items-center justify-center gap-0.5"
           >
             {PRIMARY_NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="whitespace-nowrap shrink-0 rounded-full px-3 py-2 text-[13px] font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
+                className="whitespace-nowrap shrink-0 rounded-full px-2.5 py-2 text-[13px] font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
                 activeOptions={{ exact: true }}
                 activeProps={{
                   className:
@@ -192,21 +112,14 @@ export function SiteHeader() {
           </nav>
 
           {/* Right: Actions, Accessibility, & User Menu */}
-          <div
-            ref={actionsRef}
-            className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2 lg:pl-2"
-          >
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2 lg:pl-2">
             {/* Quick A11y Suite Trigger */}
             <AccessibilitySheetTrigger />
 
             {/* Post a Job Shortcut for Employers */}
             <Link
               to="/employer"
-              className={
-                navCollapsed
-                  ? "hidden"
-                  : "hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/70 bg-card px-3 text-[13px] font-semibold leading-none text-foreground shadow-[1px_1.5px_0px_rgba(20,24,23,0.25)] transition-all hover:bg-secondary hover:-translate-y-0.5 whitespace-nowrap shrink-0"
-              }
+              className="hidden 2xl:inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/70 bg-card px-2.5 text-[13px] font-semibold leading-none text-foreground shadow-[1px_1.5px_0px_rgba(20,24,23,0.25)] transition-all hover:bg-secondary hover:-translate-y-0.5 whitespace-nowrap shrink-0"
               title="Employer Portal & Job Posting"
             >
               <Building2 className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -310,33 +223,32 @@ export function SiteHeader() {
                           )}
                         </Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          to="/career-gps"
-                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                        >
-                          <Compass className="size-3.5 text-muted-foreground" />
-                          <span>Career GPS &amp; AI Coach</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          to="/resume-builder"
-                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                        >
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer">
                           <FileText className="size-3.5 text-muted-foreground" />
-                          <span>Guided Resume Builder</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          to="/resume-match"
-                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                        >
-                          <Sparkles className="size-3.5 text-muted-foreground" />
-                          <span>Resume Matcher</span>
-                        </Link>
-                      </DropdownMenuItem>
+                          <span>Resume</span>
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="w-52 p-1.5 bg-card border border-border shadow-lg rounded-xl">
+                          <DropdownMenuItem asChild>
+                            <Link
+                              to="/resume-builder"
+                              className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                            >
+                              <FileText className="size-3.5 text-muted-foreground" />
+                              <span>Build a resume</span>
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              to="/resume-match"
+                              className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                            >
+                              <Sparkles className="size-3.5 text-muted-foreground" />
+                              <span>Match a resume</span>
+                            </Link>
+                          </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator className="my-1" />
                     <DropdownMenuItem asChild>
@@ -385,7 +297,7 @@ export function SiteHeader() {
               ))}
 
             {/* Adaptive / Mobile Navigation Drawer Trigger */}
-            <div className={navCollapsed ? "shrink-0" : "lg:hidden shrink-0"}>
+            <div className="shrink-0 lg:hidden">
               <Sheet>
                 <SheetTrigger asChild>
                   <button

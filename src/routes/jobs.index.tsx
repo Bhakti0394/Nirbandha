@@ -1,12 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { X, List, MapPin } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/components/job-card";
 import { JobSearchBar } from "@/components/job-search-bar";
-import { JobMapExplorer } from "@/components/job-map-explorer";
-import { LiveJobResults } from "@/components/live-job-results";
 import { NeedsPicker } from "@/components/needs-picker";
 import { accessibilityFit } from "@/lib/accessibility";
 import { ACCESS_FEATURES, CITIES, INCLUSION_FEATURES } from "@/lib/jobs-data";
@@ -21,13 +19,13 @@ export const Route = createFileRoute("/jobs/")({
   }),
   head: () => ({
     meta: [
-      { title: "Job Search — AccessPath" },
+      { title: "Job Search — Ableo" },
       {
         name: "description",
         content:
           "Search and filter Indian jobs by work mode, experience, accessibility support and inclusive workplace policies.",
       },
-      { property: "og:title", content: "Job Search — AccessPath" },
+      { property: "og:title", content: "Job Search — Ableo" },
       {
         property: "og:description",
         content: "Filter jobs by accessibility support and inclusive workplace information.",
@@ -85,7 +83,6 @@ function JobsPage() {
   const navigate = useNavigate();
   const { allJobs, eyeTrackingConfig, profile } = useAppState();
   const [filters, setFilters] = useState<Filters>({ ...EMPTY_FILTERS, q: searchQ });
-  const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [showDemos, setShowDemos] = useState(false);
   const [workSupport, setWorkSupport] = useState<WorkSupportKey[]>([]);
   const [pending, setPending] = useState<{
@@ -191,9 +188,6 @@ function JobsPage() {
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
         <a href="#job-access-filters" className="font-medium text-brand underline">
           Choose accessibility support
-        </a>
-        <a href="#live-results-heading" className="font-medium text-brand underline">
-          Search online and find disability employment services
         </a>
       </div>
 
@@ -391,38 +385,6 @@ function JobsPage() {
               {results.length === 1 ? "listing" : "listings"}
               {query ? ` for “${query}”` : ""}
             </h2>
-            <div
-              className="inline-flex items-center rounded-lg border border-border bg-card p-1 text-sm shadow-sm"
-              role="group"
-              aria-label="View mode"
-            >
-              <button
-                type="button"
-                aria-pressed={viewMode === "list"}
-                onClick={() => setViewMode("list")}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  viewMode === "list"
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <List className="size-3.5" />
-                List View
-              </button>
-              <button
-                type="button"
-                aria-pressed={viewMode === "map"}
-                onClick={() => setViewMode("map")}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  viewMode === "map"
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <MapPin className="size-3.5" />
-                Map View
-              </button>
-            </div>
           </div>
           <label className="mt-3 flex items-center gap-2 text-sm">
             <input
@@ -433,7 +395,7 @@ function JobsPage() {
             />
             View demo listings instead of employer postings
           </label>
-          {eyeTrackingConfig.enabled && viewMode === "list" ? (
+          {eyeTrackingConfig.enabled ? (
             <p
               data-gaze-job-results="true"
               className="mt-3 rounded-lg border border-brand/30 bg-brand/5 px-3 py-2 text-sm text-foreground"
@@ -448,29 +410,17 @@ function JobsPage() {
               {showDemos
                 ? "No demo listings match your search and selected filters."
                 : "No published employer listings match your search and selected filters."}{" "}
-              <a href="#live-results-heading" className="font-medium text-brand underline">
-                Find jobs through other sources
-              </a>
+              Try fewer filters or a different search term.
             </p>
-          ) : viewMode === "map" ? (
-            <div className="mt-4">
-              <JobMapExplorer jobs={results} workSupport={workSupport} />
-            </div>
           ) : (
             <ul className="mt-4 grid gap-4">
               {results.map((job) => (
                 <li key={job.id}>
-                  <JobCard job={job} workSupport={workSupport} />
+                  <JobCard job={job} />
                 </li>
               ))}
             </ul>
           )}
-          <LiveJobResults
-            query={query}
-            cities={filters.cities}
-            access={filters.access}
-            workSupport={workSupport}
-          />
         </section>
       </div>
     </div>

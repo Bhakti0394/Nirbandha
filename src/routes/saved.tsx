@@ -6,12 +6,12 @@ import { useAppState } from "@/lib/app-state";
 export const Route = createFileRoute("/saved")({
   head: () => ({
     meta: [
-      { title: "Saved Jobs — AccessPath" },
+      { title: "Saved Jobs — Ableo" },
       {
         name: "description",
-        content: "Review the jobs you saved on AccessPath and decide where to apply.",
+        content: "Review the jobs you saved on Ableo and decide where to apply.",
       },
-      { property: "og:title", content: "Saved Jobs — AccessPath" },
+      { property: "og:title", content: "Saved Jobs — Ableo" },
       { property: "og:description", content: "Your shortlist of inclusive job opportunities." },
     ],
   }),

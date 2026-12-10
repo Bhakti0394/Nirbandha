@@ -12,13 +12,13 @@ import { useAuth } from "@/lib/auth-context";
 export const Route = createFileRoute("/apply/$jobId")({
   head: () => ({
     meta: [
-      { title: "Apply with AccessPath" },
+      { title: "Apply with Ableo" },
       {
         name: "description",
         content:
           "A guided, accessible application flow with identity and privacy control, optional accommodation requests and voice assistance.",
       },
-      { property: "og:title", content: "Apply with AccessPath" },
+      { property: "og:title", content: "Apply with Ableo" },
       {
         property: "og:description",
         content:
@@ -117,7 +117,7 @@ function ApplyPage() {
         ← Back to job details
       </Link>
       <h1 className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-2xl font-bold tracking-tight sm:text-[1.65rem]">
-        Apply with AccessPath: {job.title}
+        Apply with Ableo: {job.title}
       </h1>
       <p className="mt-2 text-muted-foreground">
         {job.company} • {job.city} • {job.workMode}

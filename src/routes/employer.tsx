@@ -41,8 +41,6 @@ import {
   updateApplicationStatus,
 } from "@/lib/jobs.functions";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/lib/app-state";
-import { InclusionIntelligence } from "@/components/inclusion-intelligence";
-import { CandidateTalentMap } from "@/components/candidate-talent-map";
 import { EmployerAccessDashboard } from "@/components/employer-access-dashboard";
 import { ApplicationPageScan } from "@/components/application-page-scan";
 import { PortalGate } from "@/components/portal-gate";
@@ -52,13 +50,13 @@ import { listEmployerAccounts, setEmployerStatus } from "@/lib/jobs.functions";
 export const Route = createFileRoute("/employer")({
   head: () => ({
     meta: [
-      { title: "Employer Portal — AccessPath" },
+      { title: "Employer Portal — Ableo" },
       {
         name: "description",
         content:
-          "Post a role on AccessPath and state exactly which accessibility and inclusion support your workplace offers.",
+          "Post a role on Ableo and state exactly which accessibility and inclusion support your workplace offers.",
       },
-      { property: "og:title", content: "Employer Portal — AccessPath" },
+      { property: "og:title", content: "Employer Portal — Ableo" },
       {
         property: "og:description",
         content: "Post inclusive roles with transparent accessibility information.",
@@ -350,7 +348,7 @@ function EmployerPage() {
     try {
       const result = await publishJob({ data: { jobId } });
       if (result.ok) {
-        toast.success("Job published and live on AccessPath");
+        toast.success("Job published and live on Ableo");
         void refreshData();
       } else {
         toast.error(result.error);
@@ -403,8 +401,8 @@ function EmployerPage() {
       <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">Employer portal</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">
         Post a role and state the accessibility and inclusion support your workplace actually
-        provides. AccessPath publishes exactly what you select and never labels an employer
-        "inclusive" on its own.
+        provides. Ableo publishes exactly what you select and never labels an employer "inclusive"
+        on its own.
       </p>
 
       {user?.role === "employer" && user.employerStatus !== "approved" ? (
@@ -915,14 +913,6 @@ function EmployerPage() {
             )}
           </section>
         </div>
-      </div>
-
-      <div className="mt-10">
-        <CandidateTalentMap />
-      </div>
-
-      <div className="mt-10">
-        <InclusionIntelligence />
       </div>
     </div>
   );

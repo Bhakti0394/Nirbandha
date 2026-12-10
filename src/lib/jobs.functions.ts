@@ -187,23 +187,3 @@ export const getMyApplications = createServerFn({ method: "POST" })
     const { getMyApplicationsHandler } = await import("./jobs.server");
     return getMyApplicationsHandler();
   });
-
-/**
- * Live web search for the /jobs page. Runs on the server so TINYFISH_API_KEY
- * never reaches the browser. Results are web search hits, not verified listings.
- */
-export const searchLiveJobs = createServerFn({ method: "POST" })
-  .validator((data: unknown) =>
-    z
-      .object({
-        query: z.string().max(300).default(""),
-        cities: z.array(z.string().max(100)).max(20).default([]),
-        access: z.array(z.string().max(100)).max(40).default([]),
-        shareAccess: z.boolean().default(false),
-      })
-      .parse(data ?? {}),
-  )
-  .handler(async ({ data }) => {
-    const { searchLiveJobsHandler } = await import("./live-jobs.server");
-    return searchLiveJobsHandler(data.query, data.cities, data.access, data.shareAccess);
-  });

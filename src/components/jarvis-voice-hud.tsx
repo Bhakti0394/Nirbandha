@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
 import { useJarvisVoice } from "@/lib/voice/use-jarvis-voice";
+import { VOICE_PHRASE_HINTS } from "@/lib/voice/fuzzy-commands";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /**
@@ -50,12 +51,16 @@ export function JarvisVoiceHud() {
 
   const [collapsed, setCollapsed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [logCopied, setLogCopied] = useState(false);
   const openHelp = useCallback(() => setHelpOpen(true), []);
 
   const {
     status,
     isSleeping,
     liveTranscript,
+    showLiveTranscript,
+    toggleLiveTranscript,
+    voiceLog,
     lastActionFeedback,
     announcement,
     showBadges,
@@ -100,6 +105,16 @@ export function JarvisVoiceHud() {
       ...prev,
       speechFeedback: !prev.speechFeedback,
     }));
+  };
+
+  const copyVoiceLog = () => {
+    const text = voiceLog.join("\n") || "No speech yet.";
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(text).then(() => {
+        setLogCopied(true);
+        setTimeout(() => setLogCopied(false), 2000);
+      });
+    }
   };
 
   return (
@@ -245,22 +260,31 @@ export function JarvisVoiceHud() {
                 <span className="font-semibold uppercase tracking-wider">
                   {isSleeping ? "Say 'Hey Janvi' or 'Wake up'" : "Live Speech:"}
                 </span>
-                {liveTranscript && (
-                  <span className="flex size-1.5 rounded-full bg-brand animate-ping" />
-                )}
+                <button
+                  type="button"
+                  onClick={toggleLiveTranscript}
+                  className="underline hover:text-foreground"
+                  aria-pressed={!showLiveTranscript}
+                >
+                  {showLiveTranscript ? "Hide live text" : "Show live text"}
+                </button>
               </div>
 
-              <p className="text-xs font-medium text-foreground min-h-[1.25rem] break-words">
-                {liveTranscript ? (
-                  <span className="italic">"{liveTranscript}"</span>
-                ) : isSleeping ? (
-                  <span className="text-muted-foreground italic">Sleeping… Say "Wake up"</span>
-                ) : (
-                  <span className="text-muted-foreground italic">
-                    Say "open job search", or ask a question after "Hey Janvi".
-                  </span>
-                )}
-              </p>
+              {showLiveTranscript ? (
+                <p className="text-xs font-medium text-foreground min-h-[1.25rem] break-words">
+                  {liveTranscript ? (
+                    <span className="italic">"{liveTranscript}"</span>
+                  ) : isSleeping ? (
+                    <span className="text-muted-foreground italic">Sleeping… Say "Wake up" </span>
+                  ) : (
+                    <span className="text-muted-foreground italic">
+                      Say "open job search", or ask a question after "Hey Janvi".
+                    </span>
+                  )}
+                </p>
+              ) : (
+                <p className="text-[11px] italic text-muted-foreground">Live text is hidden.</p>
+              )}
 
               {lastActionFeedback && (
                 <div className="mt-1 flex items-start gap-1.5 rounded-lg bg-[#7BD3C2]/20 border border-[#7BD3C2]/40 px-2 py-1 text-[11px] font-semibold text-[#141817] dark:text-[#7BD3C2]">
@@ -269,6 +293,29 @@ export function JarvisVoiceHud() {
                 </div>
               )}
             </div>
+
+            {/* Voice log for support, plus the plain privacy note */}
+            <details className="rounded-xl border border-border/60 bg-muted/40 p-2">
+              <summary className="cursor-pointer text-[11px] font-semibold text-muted-foreground">
+                Voice log
+              </summary>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                Ableo does not record or store audio. Your browser's speech service may process it.
+              </p>
+              <textarea
+                readOnly
+                value={voiceLog.join("\n") || "No speech yet."}
+                aria-label="Voice log"
+                className="mt-1 h-24 w-full rounded border border-border bg-background p-1 font-mono text-[10px] text-foreground"
+              />
+              <button
+                type="button"
+                onClick={copyVoiceLog}
+                className="mt-1 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground"
+              >
+                {logCopied ? "Copied" : "Copy voice log"}
+              </button>
+            </details>
 
             {/* The one question Janvi is waiting on */}
             {prompt && (
@@ -364,7 +411,8 @@ export function JarvisVoiceHud() {
             {/* Quick Prompt Hint */}
             <div className="flex items-center justify-between text-[10px] text-muted-foreground border-t border-border/50 pt-1.5 px-0.5">
               <span>
-                Try: <strong>"open job search"</strong>
+                Try: <strong>"{VOICE_PHRASE_HINTS[1]}"</strong> or
+                <strong> "{VOICE_PHRASE_HINTS[2]}"</strong>
               </span>
               <button
                 type="button"
@@ -393,8 +441,24 @@ export function JarvisVoiceHud() {
           <p className="text-xs text-muted-foreground">
             Janvi gives people with zero motor function (no hands) complete, hands-free mastery over
             Ableo. Speak normally. Plain commands work when voice is on. Questions need “Hey Janvi”
-            first, and actions that send or delete information ask for a clear yes.
+            first, and actions that send or delete information ask for a clear yes. If a word comes
+            back wrong, Janvi checks near-misses and asks before it acts.
           </p>
+
+          <p className="rounded-lg border border-border bg-muted/50 p-2 text-[11px] text-muted-foreground">
+            Ableo does not record or store audio. Your browser's speech service may process it.
+          </p>
+
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {VOICE_PHRASE_HINTS.map((hint) => (
+              <span
+                key={hint}
+                className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium"
+              >
+                {hint}
+              </span>
+            ))}
+          </div>
 
           <div className="space-y-4 pt-2 text-xs">
             {/* Clicking by Number */}
@@ -436,9 +500,6 @@ export function JarvisVoiceHud() {
                 </div>
                 <div>
                   • <strong>"Resume match"</strong>
-                </div>
-                <div>
-                  • <strong>"Career coach"</strong> / "Angie"
                 </div>
                 <div>
                   • <strong>"Employer portal"</strong>

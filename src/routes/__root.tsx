@@ -16,7 +16,6 @@ import { AppStateProvider, useAppState } from "../lib/app-state";
 import { AuthProvider } from "../lib/auth-context";
 import { SiteFooter, SiteHeader } from "../components/site-header";
 import { Toaster } from "../components/ui/sonner";
-import { CareerAssistant } from "../components/career-assistant";
 import { PortalGate } from "../components/portal-gate";
 import { LiveCaptions } from "../components/live-captions";
 import { VoiceAssistantModal } from "../components/voice-assistant-modal";
@@ -100,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Ableo: Built for People with Disabilities (PwD). Screen-reader accessible, voice-controlled, captioned job matching. Disability accommodation fit scores, accessible career coaching, and privacy-first design.",
+          "Ableo: a job platform built for people with disabilities. Screen-reader friendly design, voice control, captions, an Accessibility Passport, and privacy by default.",
       },
       { property: "og:title", content: "Ableo — The Disability-First Job Platform" },
       {
@@ -186,7 +185,6 @@ function AppShell({
       <HandGestureIndicator />
       <EyeGazeOverlay />
       <HandsFreeMenu />
-      <CareerAssistant />
       <Toaster />
     </div>
   );

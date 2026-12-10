@@ -165,7 +165,7 @@ export function WorkplaceCompass({ job }: { job: Job }) {
 
 /**
  * Neutral pre-application summary. The candidate decides what to do next —
- * AccessPath never tells users whether they should apply.
+ * Ableo never tells users whether they should apply.
  */
 export function DecisionCard({
   jobId,

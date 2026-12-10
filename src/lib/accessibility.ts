@@ -17,7 +17,7 @@ import {
  */
 
 /**
- * AccessPath/Ableo does not run an independent accessibility verification
+ * Ableo does not run an independent accessibility verification
  * programme, so there is deliberately no "verified" level. Everything an
  * employer reports is labelled as employer-provided.
  */

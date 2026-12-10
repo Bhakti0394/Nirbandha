@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { SkillGapItem } from "./app-state";
 
 /* ------------------------------------------------------------------ */
 /*  Shared AI helper                                                   */
@@ -58,55 +57,6 @@ async function callAI(system: string, user: string, maxTokens = 1200) {
     return { ok: true as const, content };
   } catch {
     return { ok: false as const, error: "We couldn't reach the AI assistant." };
-  }
-}
-
-/** Local-only model call used by Jarvis so project context stays on-device. */
-async function callOllama(system: string, user: string, maxTokens = 650) {
-  const baseUrl = (process.env["OLLAMA_BASE_URL"] ?? "http://127.0.0.1:11434").replace(/\/$/, "");
-  const model = process.env["OLLAMA_MODEL"] ?? "qwen3.5:4b";
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
-
-  try {
-    const res = await fetch(`${baseUrl}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        stream: false,
-        think: false,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        options: { temperature: 0.2, num_predict: maxTokens },
-      }),
-    });
-
-    if (!res.ok) {
-      return {
-        ok: false as const,
-        error: `Ollama could not load model "${model}". Run: ollama pull ${model}`,
-      };
-    }
-
-    const json = (await res.json()) as { message?: { content?: string } };
-    const content = json.message?.content?.trim() ?? "";
-    return content
-      ? { ok: true as const, content }
-      : { ok: false as const, error: "Ollama returned an empty answer." };
-  } catch (error) {
-    return {
-      ok: false as const,
-      error:
-        error instanceof Error && error.name === "AbortError"
-          ? "Ollama took too long to answer. Try a smaller local model."
-          : "Ollama is not running. Start it with `ollama serve` and try again.",
-    };
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
@@ -176,154 +126,15 @@ const assessmentInput = z.object({
   }),
 });
 
-/**
- * AI Career Discovery — recommends 3-5 career paths based on the user's profile.
- * Protected by session auth and per-user/IP rate limits.
- */
-export const generateCareerDiscoveries = createServerFn({ method: "POST" })
-  .validator((data) => assessmentInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You are a career advisor on an accessibility-first job platform in India.",
-      "Analyse the user's professional profile and recommend 3-5 career paths they could pursue.",
-      "Use ONLY education, skills, experience, interests, and career goals. Never use disability, gender identity, pronouns, or any protected characteristics.",
-      'Reply with JSON only: {"careers":[{"title":"Career Title","fitScore":85,"why":"Brief explanation of why this career may fit","relevantSkills":["skill1","skill2"],"skillsToDevelop":["skill1","skill2"],"nextAction":"One concrete next step"}]}',
-      "fitScore should be 40-100 based on alignment with their profile. Include a mix of strong and stretch options.",
-      "Keep explanations concise but helpful. Use Indian job market context where relevant.",
-    ].join(" ");
-
-    const brief = [
-      `Name: ${data.profile.name || "Not provided"}`,
-      `Headline: ${data.profile.headline || "Not provided"}`,
-      `Skills: ${data.profile.skills.join(", ") || "Not provided"}`,
-      `Education: ${data.profile.education || "Not provided"}`,
-      `Experience: ${data.profile.experience || "Not provided"} (${data.profile.experienceBand || "Not specified"})`,
-      `Career interests: ${data.profile.careerInterests || "Not provided"}`,
-      `Certifications: ${data.profile.certifications || "Not provided"}`,
-      `Preferred location: ${data.profile.preferredLocation || "Not provided"}`,
-      `Work preference: ${data.profile.workPreference || "Not provided"}`,
-      `Interests: ${data.additionalInfo.interests.join(", ") || "None specified"}`,
-      `Career goals: ${data.additionalInfo.careerGoals || "Not provided"}`,
-    ].join("\n");
-
-    const result = await callAI(system, brief);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as { careers?: unknown };
-    if (!Array.isArray(parsed.careers) || parsed.careers.length === 0)
-      return { ok: false as const, error: "The AI returned no career recommendations." };
-    const careers = asRecords(parsed.careers)
-      .slice(0, 5)
-      .map((c) => ({
-        title: String(c["title"] ?? ""),
-        fitScore: Math.min(100, Math.max(0, Number(c["fitScore"]) || 60)),
-        why: String(c["why"] ?? ""),
-        relevantSkills: asStringList(c["relevantSkills"]),
-        skillsToDevelop: asStringList(c["skillsToDevelop"]),
-        nextAction: String(c["nextAction"] ?? ""),
-      }));
-    return { ok: true as const, careers };
-  });
-
 const skillGapInput = z.object({
   profileSkills: z.array(z.string()),
   careerTitle: z.string(),
 });
 
-/**
- * AI Skill Gap Analysis — compares user skills against a target career.
- * Protected by session auth and rate limits.
- */
-export const generateSkillGap = createServerFn({ method: "POST" })
-  .validator((data) => skillGapInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You are a career skills analyst.",
-      "Compare the user's existing skills against what a typical professional in the target career needs.",
-      'Reply with JSON only: {"strongSkills":[{"skill":"name","status":"strong"}],"skillsToDevelop":[{"skill":"name","status":"develop"}]}',
-      'Status must be exactly "strong" or "develop".',
-      "If the user's profile doesn't contain enough information to determine a skill's status, include it with status \"unknown\".",
-      "Only include relevant, industry-standard skills for the career. Keep lists to 3-6 items each.",
-    ].join(" ");
-
-    const brief = `Career: ${data.careerTitle}\nUser skills: ${data.profileSkills.join(", ") || "Not provided"}`;
-    const result = await callAI(system, brief);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as {
-      strongSkills?: unknown;
-      skillsToDevelop?: unknown;
-    };
-    const normaliseStatus = (s: unknown): SkillGapItem["status"] =>
-      (s === "strong" || s === "develop" || s === "unknown"
-        ? s
-        : "unknown") as SkillGapItem["status"];
-    const toItems = (list: unknown): SkillGapItem[] =>
-      asRecords(list)
-        .slice(0, 6)
-        .map((s) => ({
-          skill: String(s["skill"] ?? ""),
-          status: normaliseStatus(s["status"]),
-        }));
-    const strongSkills = toItems(parsed.strongSkills ?? []);
-    const skillsToDevelop = toItems(parsed.skillsToDevelop ?? []);
-    return { ok: true as const, careerTitle: data.careerTitle, strongSkills, skillsToDevelop };
-  });
-
 const roadmapInput = z.object({
   careerTitle: z.string(),
   skillsToDevelop: z.array(z.string()),
 });
-
-/**
- * AI Career Roadmap — generates a 30-day personalised learning roadmap.
- * Protected by session auth and rate limits.
- */
-export const generateRoadmap = createServerFn({ method: "POST" })
-  .validator((data) => roadmapInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You are a career development coach creating a focused 30-day roadmap.",
-      "Generate exactly 4 weekly milestones for the user to build skills for their target career.",
-      'Reply with JSON only: {"milestones":[{"week":1,"title":"Week Title","whatToDo":"Specific action to take","whyItMatters":"Why this matters for the career","expectedOutcome":"What they should be able to do after"}]}',
-      "Be specific and practical. Focus on actionable tasks that can be completed in one week.",
-      "Use free or low-cost resources available in India where possible.",
-    ].join(" ");
-
-    const brief = `Target career: ${data.careerTitle}\nSkills to develop: ${data.skillsToDevelop.join(", ") || "General professional development"}`;
-    const result = await callAI(system, brief);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as { milestones?: unknown };
-    const records = asRecords(parsed.milestones);
-    if (records.length === 0)
-      return { ok: false as const, error: "The AI returned no roadmap milestones." };
-    const milestones = records.slice(0, 4).map((m, i) => ({
-      id: `milestone-${i + 1}`,
-      week: Number(m["week"]) || i + 1,
-      title: String(m["title"] ?? `Week ${i + 1}`),
-      whatToDo: String(m["whatToDo"] ?? ""),
-      whyItMatters: String(m["whyItMatters"] ?? ""),
-      expectedOutcome: String(m["expectedOutcome"] ?? ""),
-      status: "not_started" as const,
-    }));
-    return { ok: true as const, careerTitle: data.careerTitle, milestones };
-  });
 
 const portfolioInput = z.object({
   careerTitle: z.string(),
@@ -331,97 +142,9 @@ const portfolioInput = z.object({
   skillsToDevelop: z.array(z.string()),
 });
 
-/**
- * AI Portfolio Project — recommends a practical project based on career and skills.
- * Protected by session auth and rate limits.
- */
-export const generatePortfolioProject = createServerFn({ method: "POST" })
-  .validator((data) => portfolioInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You are a career coach recommending a portfolio project.",
-      "Suggest one practical project that helps the user build skills for their target career.",
-      'Reply with JSON only: {"title":"Project Name","projectGoal":"What the project achieves","recommendedFeatures":["feature1","feature2"],"skillsPracticed":["skill1","skill2"],"expectedOutcome":"What they will learn and demonstrate"}',
-      "The project should be completable in 1-2 weeks and demonstrate real skills.",
-    ].join(" ");
-
-    const brief = [
-      `Target career: ${data.careerTitle}`,
-      `Existing skills: ${data.profileSkills.join(", ") || "Not provided"}`,
-      `Skills to develop: ${data.skillsToDevelop.join(", ") || "None identified"}`,
-    ].join("\n");
-
-    const result = await callAI(system, brief);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as Record<string, unknown>;
-    return {
-      ok: true as const,
-      title: String(parsed["title"] ?? "Portfolio Project"),
-      projectGoal: String(parsed["projectGoal"] ?? ""),
-      recommendedFeatures: asStringList(parsed["recommendedFeatures"]),
-      skillsPracticed: asStringList(parsed["skillsPracticed"]),
-      expectedOutcome: String(parsed["expectedOutcome"] ?? ""),
-    };
-  });
-
 const interviewInput = z.object({
   careerTitle: z.string(),
   profileSkills: z.array(z.string()),
-});
-
-/**
- * AI Interview Coach — generates role-specific interview questions.
- * Protected by session auth and rate limits.
- */
-export const generateInterviewQuestions = createServerFn({ method: "POST" })
-  .validator((data) => interviewInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You are an interview coach for Indian tech and professional jobs.",
-      "Generate 5 interview questions for the target career. Include a mix of technical and behavioural questions.",
-      'Reply with JSON only: {"questions":[{"question":"Question text","category":"Technical" or "Behavioural"}]}',
-      "Questions should be realistic and relevant to the role. Use respectful, professional language.",
-      "Never evaluate disability, gender, transgender identity, personality, mental health, or accent.",
-    ].join(" ");
-
-    const brief = `Career: ${data.careerTitle}\nUser skills: ${data.profileSkills.join(", ") || "Not provided"}`;
-    const result = await callAI(system, brief);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as { questions?: unknown };
-    const records = asRecords(parsed.questions);
-    if (records.length === 0) return { ok: false as const, error: "The AI returned no questions." };
-    const questions = records.slice(0, 5).map((q, i) => ({
-      id: `q-${i + 1}`,
-      question: String(q["question"] ?? ""),
-      category: String(q["category"] ?? "General"),
-    }));
-    return { ok: true as const, questions };
-  });
-
-const feedbackInput = z.object({
-  careerTitle: z.string(),
-  question: z.string(),
-  answer: z.string(),
-});
-
-const insightInput = z.object({
-  company: z.string(),
-  responses: z.number().int().min(0),
-  demo: z.boolean(),
-  categories: z.array(z.object({ label: z.string(), average: z.number(), count: z.number() })),
-  commonBarriers: z.array(z.object({ label: z.string(), count: z.number() })),
 });
 
 const accommodationInput = z.object({
@@ -463,94 +186,6 @@ export const generateAccommodationRequest = createServerFn({ method: "POST" })
     const request = String(parsed["request"] ?? "").trim();
     if (!request) return { ok: false as const, error: "The AI reply was empty." };
     return { ok: true as const, request };
-  });
-
-/**
- * AI Inclusion Insight — summarises AGGREGATED accessibility feedback only.
- * Protected by session auth and rate limits.
- */
-export const generateInclusionInsight = createServerFn({ method: "POST" })
-  .validator((data) => insightInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You summarise aggregated, anonymous workplace-accessibility feedback for an employer on an Indian job platform.",
-      "Use ONLY the numbers provided. Never invent statistics, quotes or feedback. Never identify or infer anything about individuals.",
-      "Write two to three short plain-language sentences, then one concrete recommended action the employer could take.",
-      'Reply with JSON only: {"summary":["sentence1","sentence2"],"recommendedAction":"one specific action"}',
-    ].join(" ");
-
-    const brief = [
-      `Company: ${data.company}`,
-      `Total responses: ${data.responses}${data.demo ? " (clearly-labelled demo feedback)" : ""}`,
-      ...data.categories.map(
-        (c) => `${c.label}: ${c.count} ratings, average ${c.average.toFixed(1)} of 5`,
-      ),
-      data.commonBarriers.length
-        ? `Most-reported barrier themes (aggregate counts): ${data.commonBarriers
-            .map((b) => `${b.label} (${b.count})`)
-            .join(", ")}`
-        : "No barrier themes reported.",
-    ].join("\n");
-
-    const result = await callAI(system, brief, 700);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as { summary?: unknown; recommendedAction?: unknown };
-    const summary = Array.isArray(parsed.summary)
-      ? parsed.summary.map(String).filter(Boolean).slice(0, 4)
-      : [];
-    if (!summary.length) return { ok: false as const, error: "The AI reply was empty." };
-    return {
-      ok: true as const,
-      summary,
-      recommendedAction:
-        typeof parsed.recommendedAction === "string" ? parsed.recommendedAction : "",
-    };
-  });
-
-/**
- * AI Interview Feedback — evaluates an answer and suggests improvements.
- * Protected by session auth and rate limits.
- */
-export const generateInterviewFeedback = createServerFn({ method: "POST" })
-  .validator((data) => feedbackInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const system = [
-      "You are an interview coach providing feedback on a candidate's answer.",
-      "Evaluate the answer for technical relevance, completeness, and structure.",
-      'Reply with JSON only: {"technicalRelevance":80,"completeness":70,"structure":75,"feedback":"Brief positive feedback","howToImprove":"Specific suggestions"}',
-      "Scores should be 0-100. Be encouraging but honest.",
-      "Never evaluate disability, gender, transgender identity, personality, mental health, or accent.",
-    ].join(" ");
-
-    const brief = [
-      `Career: ${data.careerTitle}`,
-      `Question: ${data.question}`,
-      `Answer: ${data.answer}`,
-    ].join("\n");
-
-    const result = await callAI(system, brief, 800);
-    if (!result.ok) return { ok: false as const, error: result.error };
-    const match = result.content.match(/\{[\s\S]*\}/);
-    if (!match) return { ok: false as const, error: "The AI reply could not be parsed." };
-    const parsed = JSON.parse(match[0]) as Record<string, unknown>;
-    return {
-      ok: true as const,
-      technicalRelevance: Math.min(100, Math.max(0, Number(parsed["technicalRelevance"]) || 60)),
-      completeness: Math.min(100, Math.max(0, Number(parsed["completeness"]) || 60)),
-      structure: Math.min(100, Math.max(0, Number(parsed["structure"]) || 60)),
-      feedback: String(parsed["feedback"] ?? ""),
-      howToImprove: String(parsed["howToImprove"] ?? ""),
-    };
   });
 
 /* ------------------------------------------------------------------ */
@@ -664,7 +299,7 @@ const jarvisQuestionInput = z.object({
 type ProjectFile = { path: string; content: string };
 let projectIndexPromise: Promise<ProjectFile[]> | null = null;
 const FALLBACK_PROJECT_CONTEXT = `Ableo is a TanStack Start + React + TypeScript accessibility-first job platform.
-The root app is in src/routes/__root.tsx. Main routes include jobs, dashboard, profile, applications, resume-match, career-gps, employer, login, and privacy.
+The root app is in src/routes/__root.tsx. Main routes include jobs, dashboard, profile, applications, resume-match, employer, login, and privacy.
 Voice navigation lives in src/lib/voice, including command-parser.ts, use-jarvis-voice.ts, dom-actions.ts, and jarvis-speech.ts.
 Application state and persisted accessibility preferences live in src/lib/app-state.tsx. Job data and matching logic live in src/lib/jobs-data.ts and src/lib/matching.ts.
 AI server functions live in src/lib/ai.functions.ts and call Gemini server-side with authentication and rate limiting. Camera features use MediaPipe for optional eye tracking and hand gestures.
@@ -731,50 +366,3 @@ async function getProjectIndex(): Promise<ProjectFile[]> {
 
   return projectIndexPromise;
 }
-
-export const askJarvis = createServerFn({ method: "POST" })
-  .validator((data) => jarvisQuestionInput.parse(data))
-  .handler(async ({ data }) => {
-    const { verifyAiAuthAndRateLimit } = await import("./auth.server");
-    const auth = await verifyAiAuthAndRateLimit();
-    if (!auth.ok) return { ok: false as const, error: auth.error };
-
-    const files = await getProjectIndex().catch(() => [
-      { path: "built-in project overview", content: FALLBACK_PROJECT_CONTEXT },
-    ]);
-    const terms = data.question
-      .toLowerCase()
-      .split(/\W+/)
-      .filter((term) => term.length > 2);
-    const relevant = files
-      .map((file) => ({
-        file,
-        score: terms.reduce(
-          (score, term) => score + (file.content.toLowerCase().includes(term) ? 1 : 0),
-          0,
-        ),
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8)
-      .map(({ file }) => `--- ${file.path} ---\n${file.content}`)
-      .join("\n\n");
-
-    const system = [
-      "You are JARVIS, the fast voice assistant for the Ableo project.",
-      "Answer the user's question directly and conversationally in plain English.",
-      "Use only the supplied project files. If the files do not establish an answer, say so clearly and suggest what to inspect next.",
-      "You have read-only project access. Never claim to have run commands, changed files, accessed secrets, or accessed files absent from the context.",
-      "Keep voice answers concise: normally 1-4 short sentences. Mention file paths when useful.",
-    ].join(" ");
-
-    const result = await callOllama(
-      system,
-      `Question: ${data.question}\n\nProject context:\n${relevant}`,
-      650,
-    );
-    if (!result.ok) return { ok: false as const, error: result.error };
-    return {
-      ok: true as const,
-      answer: result.content.trim() || "I couldn't find an answer in the project context.",
-    };
-  });

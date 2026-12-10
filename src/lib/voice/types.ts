@@ -10,7 +10,6 @@ export type VoiceCommandType =
   | "nav_profile"
   | "nav_applications"
   | "nav_resume_match"
-  | "nav_career_gps"
   | "nav_employer"
   | "nav_privacy"
   | "nav_accessibility"
@@ -56,7 +55,6 @@ export type VoiceCommandType =
   | "wake"
   | "help"
   | "disable"
-  | "ask_question"
   // Conversation: answers, confirmation and recovery
   | "confirm"
   | "cancel"
@@ -67,6 +65,8 @@ export type VoiceCommand = {
   payload?: string | number;
   rawText: string;
   confidence?: number;
+  /** Set when tolerant matching accepted a near-miss, for "Did you mean …?". */
+  corrected?: string;
 };
 
 export type VoiceNavStatus =

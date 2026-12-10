@@ -22,13 +22,13 @@ import { IndiaRightsGuide } from "@/components/india-rights-guide";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "My Privacy — AccessPath" },
+      { title: "My Privacy — Ableo" },
       {
         name: "description",
         content:
-          "Control exactly what employers see on AccessPath. Disability and gender identity are never required, and accessibility preferences stay private by default.",
+          "Control exactly what employers see on Ableo. Disability and gender identity are never required, and accessibility preferences stay private by default.",
       },
-      { property: "og:title", content: "My Privacy — AccessPath" },
+      { property: "og:title", content: "My Privacy — Ableo" },
       {
         property: "og:description",
         content:
@@ -83,9 +83,9 @@ function PrivacyPage() {
         You control what employers see.
       </p>
       <p className="mt-2 max-w-2xl text-muted-foreground">
-        You never have to disclose a disability or a transgender or gender identity to use
-        AccessPath. Nothing on this page changes your job matches — accessibility preferences are
-        used only to show you how well a workplace fits how you work.
+        You never have to disclose a disability or a transgender or gender identity to use Ableo.
+        Nothing on this page changes your job matches — accessibility preferences are used only to
+        show you how well a workplace fits how you work.
       </p>
 
       <p aria-live="polite" className="sr-only">

@@ -79,14 +79,6 @@ export function VoiceAssistantModal() {
       return;
     }
 
-    if (text.includes("career") || text.includes("gps") || text.includes("path")) {
-      setFeedback("Opening Career GPS…");
-      tts.play("Opening Career GPS");
-      navigate({ to: "/career-gps" });
-      setVoiceAssistantOpen(false);
-      return;
-    }
-
     if (text.includes("contrast")) {
       const nextVal = !highContrast;
       setHighContrast(nextVal);

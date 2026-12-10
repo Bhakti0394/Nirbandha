@@ -181,109 +181,7 @@ export const DEMO_APPLICATIONS: Application[] = [
   },
 ];
 
-/** Career GPS types */
-export type CareerAssessment = {
-  education: string;
-  degree: string;
-  skills: string[];
-  experience: string;
-  interests: string[];
-  careerGoals: string;
-  preferredWorkMode: string;
-  preferredLocation: string;
-};
-
-export type CareerPathRecommendation = {
-  title: string;
-  fitScore: number;
-  why: string;
-  relevantSkills: string[];
-  skillsToDevelop: string[];
-  nextAction: string;
-};
-
-export type SkillGapItem = {
-  skill: string;
-  status: "strong" | "develop" | "unknown";
-};
-
-export type SkillGapAnalysis = {
-  careerTitle: string;
-  strongSkills: SkillGapItem[];
-  skillsToDevelop: SkillGapItem[];
-};
-
-export type RoadmapMilestone = {
-  id: string;
-  week: number;
-  title: string;
-  whatToDo: string;
-  whyItMatters: string;
-  expectedOutcome: string;
-  status: "not_started" | "in_progress" | "completed";
-};
-
-export type CareerRoadmap = {
-  careerTitle: string;
-  milestones: RoadmapMilestone[];
-};
-
-export type CareerReadiness = {
-  careerTitle: string;
-  readinessScore: number;
-  strongestSkill: string;
-  topSkillGap: string;
-  milestonesCompleted: number;
-  totalMilestones: number;
-  nextAction: string;
-};
-
-export type PortfolioProject = {
-  title: string;
-  skillsPracticed: string[];
-  projectGoal: string;
-  recommendedFeatures: string[];
-  expectedOutcome: string;
-};
-
-export type InterviewQuestion = {
-  id: string;
-  question: string;
-  category: string;
-};
-
-export type InterviewFeedback = {
-  technicalRelevance: number;
-  completeness: number;
-  structure: number;
-  feedback: string;
-  howToImprove: string;
-};
-
-export type InterviewSession = {
-  careerTitle: string;
-  questions: InterviewQuestion[];
-  currentQuestionIndex: number;
-  answers: Record<string, string>;
-  feedback: InterviewFeedback | null;
-};
-
 export type FeedbackAnswer = "Yes" | "Partially" | "No";
-
-/** Employer inclusion action plan (Phase 6). */
-export const ACTION_STATUSES = ["not_started", "in_progress", "completed"] as const;
-export type ActionStatus = (typeof ACTION_STATUSES)[number];
-export const ACTION_STATUS_LABEL: Record<ActionStatus, string> = {
-  not_started: "Not Started",
-  in_progress: "In Progress",
-  completed: "Completed",
-};
-
-export type ActionItem = {
-  id: string;
-  label: string;
-  status: ActionStatus;
-};
 
 export const FEEDBACK_CATEGORIES = [
   { key: "application", label: "Application" },
@@ -351,28 +249,6 @@ type State = {
   hasFeedback: (jobId: string) => boolean;
   allJobs: Job[];
   findJob: (id: string) => Job | undefined;
-  /* Career GPS */
-  careerAssessment: CareerAssessment | null;
-  saveCareerAssessment: (a: CareerAssessment) => void;
-  careerDiscoveries: CareerPathRecommendation[];
-  setCareerDiscoveries: (d: CareerPathRecommendation[]) => void;
-  selectedCareer: string;
-  setSelectedCareer: (c: string) => void;
-  skillGap: SkillGapAnalysis | null;
-  setSkillGap: (g: SkillGapAnalysis) => void;
-  roadmap: CareerRoadmap | null;
-  setRoadmap: (r: CareerRoadmap) => void;
-  updateMilestoneStatus: (id: string, status: RoadmapMilestone["status"]) => void;
-  portfolioProject: PortfolioProject | null;
-  setPortfolioProject: (p: PortfolioProject) => void;
-  interviewSession: InterviewSession | null;
-  setInterviewSession: (s: InterviewSession) => void;
-  updateInterviewAnswer: (questionId: string, answer: string) => void;
-  setInterviewFeedback: (f: InterviewFeedback) => void;
-  /* Phase 6 — Inclusion Intelligence */
-  actionPlans: Record<string, ActionItem[]>;
-  setActionItems: (company: string, items: ActionItem[]) => void;
-  setActionStatus: (company: string, itemId: string, status: ActionStatus) => void;
   /* Disability & Multi-Modal Accessibility Features */
   dyslexiaFont: boolean;
   setDyslexiaFont: (v: boolean) => void;
@@ -506,15 +382,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   handsFreeEnabledRef.current = handsFreeEnabled;
   const handsFreeInputsRef = useRef(handsFreeInputs);
   handsFreeInputsRef.current = handsFreeInputs;
-  /* Career GPS */
-  const [careerAssessment, setCareerAssessment] = useState<CareerAssessment | null>(null);
-  const [careerDiscoveries, setCareerDiscoveries] = useState<CareerPathRecommendation[]>([]);
-  const [selectedCareer, setSelectedCareer] = useState("");
-  const [skillGap, setSkillGap] = useState<SkillGapAnalysis | null>(null);
-  const [roadmap, setRoadmap] = useState<CareerRoadmap | null>(null);
-  const [portfolioProject, setPortfolioProject] = useState<PortfolioProject | null>(null);
-  const [interviewSession, setInterviewSession] = useState<InterviewSession | null>(null);
-  const [actionPlans, setActionPlans] = useState<Record<string, ActionItem[]>>({});
   const [accessUpdates, setAccessUpdates] = useState<Record<string, AccessFeature[]>>({});
   const [isEmployerMode, setIsEmployerMode] = useState(false);
 
@@ -537,14 +404,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       readingRuler: false,
       readingRulerHeight: 60,
       ttsRate: 1,
-      careerAssessment: null as CareerAssessment | null,
-      careerDiscoveries: [] as CareerPathRecommendation[],
-      selectedCareer: "",
-      skillGap: null as SkillGapAnalysis | null,
-      roadmap: null as CareerRoadmap | null,
-      portfolioProject: null as PortfolioProject | null,
-      interviewSession: null as InterviewSession | null,
-      actionPlans: {} as Record<string, ActionItem[]>,
       accessUpdates: {} as Record<string, AccessFeature[]>,
       isEmployerMode: false,
       gestureConfig: DEFAULT_GESTURE_CONFIG as GestureConfig,
@@ -625,14 +484,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setApplications([]);
     setEmployerJobs(s.employerJobs);
     setFeedback(s.feedback);
-    setCareerAssessment(s.careerAssessment);
-    setCareerDiscoveries(s.careerDiscoveries);
-    setSelectedCareer(s.selectedCareer);
-    setSkillGap(s.skillGap);
-    setRoadmap(s.roadmap);
-    setPortfolioProject(s.portfolioProject);
-    setInterviewSession(s.interviewSession);
-    setActionPlans(s.actionPlans);
     setAccessUpdates(s.accessUpdates);
     setIsEmployerMode(s.isEmployerMode ?? false);
     setHydrated(true);
@@ -687,14 +538,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         applications,
         employerJobs,
         feedback,
-        careerAssessment,
-        careerDiscoveries,
-        selectedCareer,
-        skillGap,
-        roadmap,
-        portfolioProject,
-        interviewSession,
-        actionPlans,
         accessUpdates,
         isEmployerMode,
         gestureConfig,
@@ -722,14 +565,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     applications,
     employerJobs,
     feedback,
-    careerAssessment,
-    careerDiscoveries,
-    selectedCareer,
-    skillGap,
-    roadmap,
-    portfolioProject,
-    interviewSession,
-    actionPlans,
     accessUpdates,
     isEmployerMode,
     gestureConfig,
@@ -1044,44 +879,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     hasFeedback: (jobId) => feedback.some((f) => f.jobId === jobId),
     allJobs,
     findJob: (id) => allJobs.find((j) => j.id === id),
-    /* Career GPS */
-    careerAssessment,
-    saveCareerAssessment: setCareerAssessment,
-    careerDiscoveries,
-    setCareerDiscoveries,
-    selectedCareer,
-    setSelectedCareer,
-    skillGap,
-    setSkillGap,
-    roadmap,
-    setRoadmap,
-    updateMilestoneStatus: (id, status) =>
-      setRoadmap((prev) =>
-        prev
-          ? {
-              ...prev,
-              milestones: prev.milestones.map((m) => (m.id === id ? { ...m, status } : m)),
-            }
-          : prev,
-      ),
-    portfolioProject,
-    setPortfolioProject,
-    interviewSession,
-    setInterviewSession,
-    updateInterviewAnswer: (questionId, answer) =>
-      setInterviewSession((prev) =>
-        prev ? { ...prev, answers: { ...prev.answers, [questionId]: answer } } : prev,
-      ),
-    setInterviewFeedback: (feedback) =>
-      setInterviewSession((prev) => (prev ? { ...prev, feedback } : prev)),
-    /* Phase 6 */
-    actionPlans,
-    setActionItems: (company, items) => setActionPlans((prev) => ({ ...prev, [company]: items })),
-    setActionStatus: (company, itemId, status) =>
-      setActionPlans((prev) => ({
-        ...prev,
-        [company]: (prev[company] ?? []).map((a) => (a.id === itemId ? { ...a, status } : a)),
-      })),
     accessUpdates,
     updateJobAccess: (jobId, keys) =>
       setAccessUpdates((prev) => ({

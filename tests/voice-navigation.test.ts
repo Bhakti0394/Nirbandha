@@ -54,7 +54,7 @@ describe("natural voice navigation commands", () => {
     );
   });
 
-  it("does not turn nearby conversation into a question or a command", () => {
+  it("does not turn nearby conversation into a command", () => {
     expect(
       parseVoiceCommand("the weather looks nice today", {
         wakeWordRequired: false,
@@ -65,8 +65,8 @@ describe("natural voice navigation commands", () => {
       parseVoiceCommand("Hey Janvi, how does job matching work?", {
         wakeWordRequired: false,
         allowQuestion: true,
-      })?.type,
-    ).toBe("ask_question");
+      }),
+    ).toBeNull();
   });
 
   it("understands short answers used in the question flow", () => {

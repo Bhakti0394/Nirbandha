@@ -1,4 +1,5 @@
 import { extractSpokenNumber } from "./words-to-numbers";
+import { matchFuzzyCommand } from "./fuzzy-commands";
 import type { VoiceCommand } from "./types";
 
 const WAKE_WORDS = ["hey janvi", "janvi", "okay janvi", "ok janvi", "hi janvi", "computer"];
@@ -182,7 +183,7 @@ export function parseVoiceCommand(
   }
   if (
     // "open job search" is navigation, so a following "search" must not match.
-    /\bopen\s+(?:(?:this|the|that|selected|current)\s+)?(?:job|listing|role)(?!\s+(?:search|board|listings|results?))\b/.test(
+    /\bopen\s+(?:(?:this|the|that|selected|current)\s+)?(?:job|listing|role)(?!\s+(?:search|board|listings|results?)\b)(?!\s+(?:number|\d)\b)(?!\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth)\b)\b/.test(
       text,
     )
   ) {
@@ -197,6 +198,19 @@ export function parseVoiceCommand(
   );
   if (selectJobMatch) {
     const position = extractSpokenNumber(selectJobMatch[1] ?? "");
+    if (position !== null && position > 0) {
+      return { type: "select_job", payload: position, rawText: rawTranscript, confidence: 0.94 };
+    }
+  }
+
+  // 5b. PAGE CONTEXT: the job word comes before the number, as in
+  // "open job 2" or "open the second job". The job list on the page decides
+  // which card this means, not the numbered badges.
+  const jobOrdinalMatch = text.match(
+    /^(?:open|select|choose|view|show)\s+(?:job|result|listing|role)\s+(?:number\s+)?([a-z0-9\s-]+)$/i,
+  );
+  if (jobOrdinalMatch) {
+    const position = extractSpokenNumber(jobOrdinalMatch[1] ?? "");
     if (position !== null && position > 0) {
       return { type: "select_job", payload: position, rawText: rawTranscript, confidence: 0.94 };
     }
@@ -293,17 +307,6 @@ export function parseVoiceCommand(
     text === "match resume"
   ) {
     return { type: "nav_resume_match", rawText: rawTranscript, confidence: 0.95 };
-  }
-
-  if (
-    /\b(?:go to|open|talk to|chat with|take me to|bring me to|navigate to)\s+(?:the\s+)?(?:career gps|career coach|coach|angie|ai coach)\b/.test(
-      text,
-    ) ||
-    text === "career gps" ||
-    text === "career coach" ||
-    text === "angie"
-  ) {
-    return { type: "nav_career_gps", rawText: rawTranscript, confidence: 0.95 };
   }
 
   if (
@@ -460,17 +463,11 @@ export function parseVoiceCommand(
     }
   }
 
-  // Once Janvi has the user's attention, treat otherwise-unmatched speech
-  // as a question instead of forcing the user to learn a command vocabulary.
-  // The server-side assistant answers from a read-only, redacted project index.
-  if (text.length >= 3 && options.allowQuestion !== false) {
-    return {
-      type: "ask_question",
-      payload: text,
-      rawText: rawTranscript,
-      confidence: 0.65,
-    };
-  }
+  // 13. NEAR-MISS SPEECH: speech engines often return "open joe" for
+  // "open job". This runs last, so an exact pattern always wins. It accepts a
+  // match only when the phrase is close and clearly better than every other.
+  const fuzzy = matchFuzzyCommand(text);
+  if (fuzzy) return fuzzy.command;
 
   return null;
 }

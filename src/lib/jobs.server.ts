@@ -1620,17 +1620,17 @@ async function sendApplicationNotification(
 
     const jobTitle = String(jobDoc["title"]);
     const company = String(jobDoc["company"]);
-    const subject = `New application for ${jobTitle} at ${company} — AccessPath`;
+    const subject = `New application for ${jobTitle} at ${company} — Ableo`;
     const text = `Hello,
 
-A candidate has applied to your job posting "${jobTitle}" at ${company} on AccessPath.
+A candidate has applied to your job posting "${jobTitle}" at ${company} on Ableo.
 
 Candidate: ${app.candidateName}
 Applied: ${app.createdAt}
 
-Sign in to the AccessPath Employer Portal to review this application.
+Sign in to the Ableo Employer Portal to review this application.
 
-— AccessPath`;
+— Ableo`;
 
     const html = `
       <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1c1917;">
@@ -1640,7 +1640,7 @@ Sign in to the AccessPath Employer Portal to review this application.
           <p style="margin: 0; font-size: 14px;"><strong>Candidate:</strong> ${app.candidateName}</p>
           <p style="margin: 4px 0 0; font-size: 14px;"><strong>Applied:</strong> ${app.createdAt}</p>
         </div>
-        <p style="font-size: 13px; color: #78716c;">Sign in to the AccessPath Employer Portal to review this application.</p>
+        <p style="font-size: 13px; color: #78716c;">Sign in to the Ableo Employer Portal to review this application.</p>
       </div>
     `;
 

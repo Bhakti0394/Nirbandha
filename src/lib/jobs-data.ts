@@ -147,7 +147,7 @@ export type Job = {
   access: AccessFeature[];
   inclusion: InclusionFeature[];
   /** Source of the accessibility information shown on this listing. */
-  accessSource: "Provided by employer" | "Discovered via TinyFish Web Search";
+  accessSource: "Provided by employer" | "Discovered via web search";
   /** True when the employer added accessibility information after posting. */
   accessUpdated?: boolean;
   /** Where this job came from: static seed data or employer-posted via server. */
@@ -229,8 +229,8 @@ export function jobListingSource(job: Job): string {
 
 export function jobAccessAttribution(job: Job): string {
   if (job.source === "static") {
-    return job.accessSource === "Discovered via TinyFish Web Search"
-      ? "Bundled TinyFish sample. Accessibility details are unverified."
+    return job.accessSource === "Discovered via web search"
+      ? "Demo listing. Accessibility details are not confirmed."
       : "Bundled example. Accessibility details are illustrative.";
   }
   if (job.source === "employer" && !job.accessUpdated && job.access.length) {
@@ -991,7 +991,7 @@ const rows: Tuple[] = [
     "2-5 years",
     "Software",
     "₹9–15 LPA",
-    "Discovered via TinyFish",
+    "Found online",
     "Leading web and digital accessibility audits for enterprise clients in BKC Mumbai. Verify WCAG 2.1 AA conformance using screen readers, automated scanners, and keyboard navigation.",
     [
       "Execute automated accessibility tests using axe-core and Pa11y",
@@ -1010,7 +1010,7 @@ const rows: Tuple[] = [
       "keyboard_friendly",
     ],
     ["equal_opportunity", "inclusive_hiring", "lgbtq_policy"],
-    "Discovered via TinyFish Web Search",
+    "Discovered via web search",
   ],
   [
     "tf-mum-2",
@@ -1022,7 +1022,7 @@ const rows: Tuple[] = [
     "2-5 years",
     "Software",
     "₹14–22 LPA",
-    "Discovered via TinyFish",
+    "Found online",
     "Develop customer-facing web applications with first-class keyboard navigation, high contrast mode support, and seamless screen reader UX from Lower Parel Mumbai.",
     [
       "Build modular design system components using React and Tailwind CSS",
@@ -1040,7 +1040,7 @@ const rows: Tuple[] = [
       "accessible_workplace",
     ],
     ["equal_opportunity", "gender_neutral_facilities", "inclusive_hiring"],
-    "Discovered via TinyFish Web Search",
+    "Discovered via web search",
   ],
   [
     "tf-mum-3",
@@ -1052,7 +1052,7 @@ const rows: Tuple[] = [
     "0-2 years",
     "Data",
     "₹6–10 LPA",
-    "Discovered via TinyFish",
+    "Found online",
     "Join our analytics center in Powai Mumbai. Create executive dashboards, automated pipelines, and accessible data reports with color-blind safe palettes and table alternative views.",
     [
       "Build interactive business intelligence dashboards with Power BI and SQL",
@@ -1064,7 +1064,7 @@ const rows: Tuple[] = [
     ["Tableau", "DAX", "Accessible Charting", "Statistics"],
     ["accessible_workplace", "flexible_work", "assistive_tech", "captioned_meetings"],
     ["equal_opportunity", "inclusive_hiring"],
-    "Discovered via TinyFish Web Search",
+    "Discovered via web search",
   ],
   [
     "tf-mum-4",
@@ -1076,7 +1076,7 @@ const rows: Tuple[] = [
     "Fresher",
     "Customer Support",
     "₹3.5–5.5 LPA",
-    "Discovered via TinyFish",
+    "Found online",
     "Provide responsive omnichannel support to Pan-India enterprise customers. Dedicated disability-inclusive hiring track with full remote-readiness and assistive workplace tooling.",
     [
       "Handle inbound customer inquiries via email, live chat, and support ticketing",
@@ -1094,7 +1094,7 @@ const rows: Tuple[] = [
       "assistive_tech",
     ],
     ["equal_opportunity", "inclusive_hiring", "gender_neutral_facilities"],
-    "Discovered via TinyFish Web Search",
+    "Discovered via web search",
   ],
   [
     "tf-mum-5",
@@ -1106,7 +1106,7 @@ const rows: Tuple[] = [
     "5+ years",
     "Operations",
     "₹15–24 LPA",
-    "Discovered via TinyFish",
+    "Found online",
     "Oversee corporate accessibility governance and compliance standards across global web portals from SEEPZ Andheri East Mumbai.",
     [
       "Lead cross-functional digital accessibility audits for enterprise portals",
@@ -1118,7 +1118,7 @@ const rows: Tuple[] = [
     ["Section 508", "VPAT", "Team Leadership", "ARIA"],
     ["accessible_workplace", "assistive_tech", "flexible_work", "accessible_interview"],
     ["equal_opportunity", "inclusive_hiring", "lgbtq_policy"],
-    "Discovered via TinyFish Web Search",
+    "Discovered via web search",
   ],
   [
     "j29",

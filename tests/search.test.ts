@@ -77,10 +77,8 @@ describe("Search Engine (filterJobs)", () => {
     for (const job of JOBS) {
       expect(jobListingSource(job)).toBe("Demo listing");
     }
-    const webSample = JOBS.find(
-      (job) => job.accessSource === "Discovered via TinyFish Web Search",
-    )!;
-    expect(jobAccessAttribution(webSample)).toMatch(/unverified/);
+    const webSample = JOBS.find((job) => job.accessSource === "Discovered via web search")!;
+    expect(jobAccessAttribution(webSample)).toMatch(/not confirmed/);
   });
 
   it("does not present a listing-level verification flag as confirmation of all employer tags", () => {
@@ -88,7 +86,7 @@ describe("Search Engine (filterJobs)", () => {
       ...JOBS[0]!,
       source: "employer",
       access: ["screen_reader", "captioned_meetings"],
-      accessSource: "Verified by AccessPath",
+      accessSource: "Verified by Ableo",
     };
 
     expect(jobListingSource(job)).toBe("Employer-posted listing");
@@ -200,7 +198,7 @@ describe("Accessibility Fit Scoring (accessibilityFit)", () => {
       salary: "₹18-24 LPA",
       posted: "1d ago",
       transparencyLevel: "verified",
-      accessSource: "Verified by AccessPath",
+      accessSource: "Verified by Ableo",
       access: ["screen_reader", "flexible_hours", "quiet_workspace"],
       inclusion: ["pwd_friendly"],
       requiredSkills: ["Accessibility", "WCAG"],

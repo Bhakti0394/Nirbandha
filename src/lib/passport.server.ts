@@ -376,8 +376,7 @@ export async function answerAccessNeedHandler(
     return { ok: false, error: "You can only answer questions about your own jobs." };
   }
 
-  const source =
-    (data.source ?? "").trim().slice(0, 500) || "Answered by the employer on AccessPath";
+  const source = (data.source ?? "").trim().slice(0, 500) || "Answered by the employer on Ableo";
   const now = new Date().toISOString();
   const answer: AccessAnswer = {
     key: data.need,
@@ -1062,7 +1061,7 @@ async function safeFetchHtml(start: string): Promise<FetchOutcome> {
         redirect: "manual",
         signal: controller.signal,
         headers: {
-          "user-agent": "AccessPath basic accessibility checks (+https://accesspath.example)",
+          "user-agent": "Ableo basic accessibility checks (+https://ableo.example)",
           accept: "text/html,application/xhtml+xml",
         },
       });

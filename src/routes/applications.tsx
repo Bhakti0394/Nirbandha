@@ -349,9 +349,6 @@ function ApplicationsPage() {
 
                   <div className="flex items-center gap-2">
                     <AccessibilityFeedbackDialog jobId={a.jobId} company={companyName} />
-                    <Button asChild size="sm" variant="outline" className="h-8 text-xs">
-                      <Link to="/career-gps">Interview Coach</Link>
-                    </Button>
                   </div>
                 </div>
 

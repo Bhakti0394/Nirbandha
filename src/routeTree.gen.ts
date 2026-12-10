@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApplicationsRouteImport } from './routes/applications'
-import { Route as CareerGpsRouteImport } from './routes/career-gps'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EmployerRouteImport } from './routes/employer'
 import { Route as LoginRouteImport } from './routes/login'
@@ -32,11 +31,6 @@ const IndexRoute = IndexRouteImport.update({
 const ApplicationsRoute = ApplicationsRouteImport.update({
   id: '/applications',
   path: '/applications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CareerGpsRoute = CareerGpsRouteImport.update({
-  id: '/career-gps',
-  path: '/career-gps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -98,7 +92,6 @@ const JobsJobIdRoute = JobsJobIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/applications': typeof ApplicationsRoute
-  '/career-gps': typeof CareerGpsRoute
   '/dashboard': typeof DashboardRoute
   '/employer': typeof EmployerRoute
   '/login': typeof LoginRoute
@@ -114,7 +107,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/applications': typeof ApplicationsRoute
-  '/career-gps': typeof CareerGpsRoute
   '/dashboard': typeof DashboardRoute
   '/employer': typeof EmployerRoute
   '/login': typeof LoginRoute
@@ -131,7 +123,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/applications': typeof ApplicationsRoute
-  '/career-gps': typeof CareerGpsRoute
   '/dashboard': typeof DashboardRoute
   '/employer': typeof EmployerRoute
   '/login': typeof LoginRoute
@@ -149,7 +140,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/applications'
-    | '/career-gps'
     | '/dashboard'
     | '/employer'
     | '/login'
@@ -165,7 +155,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/applications'
-    | '/career-gps'
     | '/dashboard'
     | '/employer'
     | '/login'
@@ -181,7 +170,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/applications'
-    | '/career-gps'
     | '/dashboard'
     | '/employer'
     | '/login'
@@ -198,7 +186,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApplicationsRoute: typeof ApplicationsRoute
-  CareerGpsRoute: typeof CareerGpsRoute
   DashboardRoute: typeof DashboardRoute
   EmployerRoute: typeof EmployerRoute
   LoginRoute: typeof LoginRoute
@@ -226,13 +213,6 @@ declare module '@tanstack/react-router' {
       path: '/applications'
       fullPath: '/applications'
       preLoaderRoute: typeof ApplicationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/career-gps': {
-      id: '/career-gps'
-      path: '/career-gps'
-      fullPath: '/career-gps'
-      preLoaderRoute: typeof CareerGpsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -318,7 +298,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApplicationsRoute: ApplicationsRoute,
-  CareerGpsRoute: CareerGpsRoute,
   DashboardRoute: DashboardRoute,
   EmployerRoute: EmployerRoute,
   LoginRoute: LoginRoute,

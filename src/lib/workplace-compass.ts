@@ -132,7 +132,7 @@ export function workplaceCompass(job: Job, feedback: Feedback[]): CompassItem[] 
     });
   }
 
-  // These three are never invented: AccessPath does not collect them per listing.
+  // These three are never invented: Ableo does not collect them per listing.
   items.push({
     key: "preferred_name_support",
     label: "Preferred Name Support",

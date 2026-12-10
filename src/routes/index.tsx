@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Brain,
-  Compass,
   Ear,
   Eye,
   Hand,
@@ -133,7 +132,7 @@ const MULTIMODAL = [
 ];
 
 const TRUST = [
-  "Screen-reader accessible",
+  "Screen-reader friendly design",
   "Voice navigation",
   "Live captions",
   "Private by default",
@@ -446,13 +445,6 @@ function Landing() {
               fully operable through multiple inputs and outputs.
             </p>
           </div>
-          <Link
-            to="/career-gps"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[#191716]/70 bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
-          >
-            <Compass aria-hidden="true" className="size-4" />
-            Explore Career GPS
-          </Link>
         </div>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
