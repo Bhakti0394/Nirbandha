@@ -11,9 +11,9 @@ Rename the current repository so the URLs in the README resolve:
 
 ## About box description
 
-One sentence, 291 characters:
+One sentence, 328 characters:
 
-> Nirbandha puts an Accessibility Passport on every job. Know before you apply: see which access needs are met, not met or unknown, with a source and date, ask the employer, and apply with the accommodations you need. Work, without barriers.
+> Nirbandha is a job platform for disabled job seekers. Every job carries an Accessibility Passport: met, not met or unknown, with a source and a date. Ask the employer, apply with the accommodation you need, and run the whole site hands-free with a hand, eye gaze or voice. Work, without barriers.
 
 ## Topics
 
@@ -57,6 +57,6 @@ needs the absolute output path too.
 
 ## Suggested release note
 
-> Nirbandha 1.0 — Work, without barriers. Accessibility Passport on every job, public employer
-> answers, candidate confirmations, hands-free control with hand, eye or voice, and an accessible
-> application flow.
+> Nirbandha 1.0 — Work, without barriers. Hands-free control with a hand, eye gaze or voice, an
+> Accessibility Passport on every job, public employer answers, candidate confirmations and an
+> accessible application flow.

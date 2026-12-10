@@ -36,7 +36,25 @@ What a candidate sees on one page:
 - A trust level that grows from evidence, not from a label.
 - A way to ask about a gap and get a public answer.
 - A way to apply with the accommodation they need, shared only if they choose.
-- A way to use the whole platform with a keyboard, a screen reader, hand gestures, eye gaze or voice.
+- Hands-free control: use the whole site with a hand, your eyes or your voice.
+
+### Hands-free, without a mouse
+
+This is the part that stands out. A candidate can browse, read a Passport, ask an employer and
+apply without touching a mouse or a keyboard.
+
+| Mode | How you use it |
+| --- | --- |
+| **Hand mode** | Raise one index finger to point. Hold still to click. Two fingers up to scroll. A fist pauses. |
+| **Eye mode** | Look at a control and hold your gaze to click. A short calibration fits the pointer to your eyes. |
+| **Voice** | Say "Hey Janvi", then a command such as "open jobs", "click Save" or "read passport". |
+
+Only one mode runs at a time, so a stray hand never fights a stray look. `Alt + H` opens the
+menu, and every action has a keyboard shortcut. The camera and microphone stay on your device:
+hand and eye tracking run in the browser, and no video is uploaded.
+
+Every mode has limits. Light, camera height and distance change the result. The **Hands-free limits**
+section names them all, so you can judge the feature before you trust it.
 
 ## The problem
 
@@ -64,18 +82,19 @@ Nirbandha does a different job: it makes the **job** transparent.
 | An answer to one candidate stays private | An employer answer is saved and shown to every candidate who looks at that job |
 | You apply, then find out | You read the Passport first, then apply with the accommodations you need |
 | Disability data can leak into ranking | The match score never uses disability, and access needs are shared only with your consent |
+| A mouse and a keyboard are the only way in | Hand, eye and voice control built in, with a spoken status line and shortcuts for every action |
 
 ## Feature highlights
 
 | Feature | What it does |
 | --- | --- |
+| **Hands-free control** | Hand gestures, eye gaze or voice — one input at a time, with no mouse needed. |
 | **Accessibility Passport** | Your stated needs checked against one job: met, not met, unknown, with source and date. |
 | **Ask the employer** | Ask about an unknown need. The answer is saved with its date and shared with everyone. |
 | **Trust levels with candidate confirmations** | Candidates who applied can confirm or dispute an employer answer. |
 | **Before You Apply** | A short briefing and a suggested question, built from real listing data only. |
 | **Apply with an accommodation request** | Choose the support you need per application and decide what the employer sees. |
 | **Search with accessibility filters and read-aloud** | Filter by need, work mode and city; listen to any job page. |
-| **Hands-free control** | Hand gestures, eye gaze or voice — one input at a time. |
 | **Adaptive accessibility settings** | Text size, spacing, contrast, dyslexia font, distraction-free mode, reading ruler, captions. |
 | **Resume builder and resume match** | Build an accessible resume, or import one and see skill coverage per job. |
 | **Employer portal with company approval** | Employers state accommodations honestly, answer questions and review applicants. |
