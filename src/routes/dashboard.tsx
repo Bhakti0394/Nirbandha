@@ -82,8 +82,18 @@ function Dashboard() {
     setFontSize,
     dyslexiaFont,
     setDyslexiaFont,
+    lineSpacing,
+    setLineSpacing,
+    reducedDistraction,
+    setReducedDistraction,
+    motion,
+    setMotion,
+    liveCaptions,
+    setLiveCaptions,
     readingRuler,
     setReadingRuler,
+    theme,
+    toggleTheme,
     setVoiceAssistantOpen,
     eyeTrackingConfig,
     setEyeTrackingEnabled,
@@ -157,216 +167,177 @@ function Dashboard() {
   return (
     <>
       {/* Hero — same editorial rhythm as the landing page */}
-      <section className="relative overflow-hidden border-b border-border bg-background py-6 transition-colors sm:py-8 xl:py-10">
-        {/* Decorative ink landscape along the bottom edge of the hero */}
-        <div className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-45 dark:opacity-20">
+      <section className="relative overflow-hidden border-b border-border bg-[#F7F3EC] dark:bg-background">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none">
+          <div className="absolute -right-40 -top-52 size-[44rem] rounded-full bg-[#7BD3C2]/25 blur-3xl" />
+          <div className="absolute -left-32 top-24 size-[26rem] rounded-full bg-[#E5B34C]/10 blur-3xl" />
           <svg
-            className="h-full w-full"
-            viewBox="0 0 1200 400"
-            preserveAspectRatio="none"
+            className="absolute inset-x-0 bottom-0 h-40 w-full text-[#191716]/25 dark:text-white/10"
+            viewBox="0 0 1600 200"
             fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+            preserveAspectRatio="none"
           >
             <path
-              d="M0 320 C 300 320, 450 350, 750 330 C 950 310, 1100 335, 1200 330"
-              stroke="#191716"
-              strokeWidth="1.2"
-              strokeDasharray="3 3"
+              d="M0 150 C 320 120, 520 180, 820 155 C 1120 130, 1340 175, 1600 150"
+              stroke="currentColor"
+              strokeWidth="1.5"
             />
             <path
-              d="M0 345 C 350 335, 550 375, 850 350 C 1050 335, 1150 360, 1200 350"
-              stroke="#191716"
-              strokeWidth="0.8"
-            />
-            <path
-              d="M100 300 Q 220 250 340 300 T 580 300"
-              stroke="#191716"
+              d="M0 172 C 340 150, 600 196, 900 172 C 1180 150, 1400 190, 1600 168"
+              stroke="currentColor"
               strokeWidth="1"
-              opacity="0.6"
             />
             <path
-              d="M750 290 Q 880 240 1010 290 T 1200 290"
-              stroke="#191716"
-              strokeWidth="1"
-              opacity="0.6"
+              d="M0 190 C 380 176, 660 206, 980 186 C 1240 170, 1440 200, 1600 186"
+              stroke="currentColor"
+              strokeWidth="0.75"
+              strokeDasharray="4 5"
             />
-            {/* Pine silhouettes */}
-            <path
-              d="M30 320 L45 230 L60 320 Z M25 320 L45 250 L65 320 Z"
-              fill="#191716"
-              opacity="0.85"
-            />
-            <path d="M70 330 L82 250 L94 330 Z" fill="#191716" opacity="0.75" />
-            <path d="M1100 330 L1115 240 L1130 330 Z" fill="#191716" opacity="0.8" />
-            <path d="M1140 335 L1152 260 L1164 335 Z" fill="#191716" opacity="0.7" />
-            {/* Hot air balloon in terracotta */}
-            <g transform="translate(920, 80)">
-              <ellipse
-                cx="28"
-                cy="35"
-                rx="22"
-                ry="30"
-                fill="#CF4E3D"
-                stroke="#191716"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M18 52 L38 52 L34 64 L22 64 Z"
-                fill="#E5B34C"
-                stroke="#191716"
-                strokeWidth="1.2"
-              />
-              <rect x="25" y="67" width="6" height="5" fill="#191716" />
-              <path d="M25 64 L25 67 M31 64 L31 67" stroke="#191716" strokeWidth="1" />
-            </g>
           </svg>
         </div>
 
-        <div className="relative z-10 mx-auto grid max-w-6xl gap-8 px-4 xl:grid-cols-[1.1fr_1fr] xl:items-start">
-          {/* Left: greeting, summary, actions */}
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#191716]/60 bg-white/70 px-3 py-1 text-[11px] font-serif italic text-stone-700 backdrop-blur-sm dark:border-stone-700 dark:bg-stone-900/70 dark:text-stone-300">
-              <Accessibility aria-hidden="true" className="size-3.5" />
-              <span>Built for People with Disabilities • Team Arka</span>
-            </div>
-
-            <h1 className="font-serif text-3xl font-normal leading-[1.08] tracking-tight text-foreground sm:text-4xl lg:text-[2.5rem] xl:text-[2.75rem]">
-              A career roadmap <br className="hidden sm:inline" />
-              for <span className="italic">everyone</span>.
-            </h1>
-
-            <p className="mt-3 max-w-lg font-sans text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-              Your career is a journey. Take it with confidence. Ableo matches your skills to
-              employers with verified disability accommodations — transparently and with zero
-              guesswork.
-            </p>
-
-            <div className="mt-3 flex flex-wrap gap-1.5 font-sans text-[10px] text-stone-600 dark:text-stone-400">
-              {DEFAULT_HERO_BADGES.map((badge) => (
-                <span
-                  key={badge}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-stone-300 bg-card px-2.5 py-0.5 dark:border-stone-700"
-                >
-                  <CheckCircle2 className="size-3 text-[#3D8B6E]" aria-hidden="true" />
-                  {badge}
-                </span>
-              ))}
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Link
-                to="/jobs"
-                search={{ q: "" }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-3.5 py-2 text-xs font-semibold text-[#141817] shadow-[2px_2px_0px_#141817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] active:translate-y-0 sm:text-sm"
-              >
-                Find Accessible Jobs
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-              <Link
-                to="/profile"
-                className="inline-flex items-center gap-2 rounded-full border border-stone-800 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] transition-all hover:-translate-y-0.5 hover:bg-secondary dark:border-stone-400 sm:text-sm"
-              >
-                <Accessibility
-                  className="size-4 text-stone-700 dark:text-stone-300"
-                  aria-hidden="true"
-                />
-                Configure My Access Needs
-              </Link>
-              <Link
-                to="/employer"
-                className="inline-flex items-center gap-2 rounded-full border border-stone-800 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] transition-all hover:-translate-y-0.5 hover:bg-secondary dark:border-stone-400 sm:text-sm"
-              >
-                <Building2
-                  className="size-4 text-stone-700 dark:text-stone-300"
-                  aria-hidden="true"
-                />
-                Post a job
-              </Link>
-            </div>
-
-            <dl className="mt-6 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-2xl border border-border bg-card p-3 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="font-serif text-xs uppercase tracking-wider text-stone-500">
-                  Accessible roles
-                </dt>
-                <dd className="mt-0.5 font-serif text-xl font-normal text-foreground">
-                  {allJobs.length}
-                </dd>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-3 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="font-serif text-xs uppercase tracking-wider text-stone-500">
-                  Employers
-                </dt>
-                <dd className="mt-0.5 font-serif text-xl font-normal text-foreground">
-                  {new Set(allJobs.map((job) => job.company)).size}
-                </dd>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-3 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="font-serif text-xs uppercase tracking-wider text-stone-500">
-                  Remote-friendly
-                </dt>
-                <dd className="mt-0.5 font-serif text-xl font-normal text-foreground">
-                  {allJobs.filter((job) => job.workMode === "Remote").length}
-                </dd>
-              </div>
-              <div className="rounded-2xl border border-border bg-card p-3 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="font-serif text-xs uppercase tracking-wider text-stone-500">
-                  Vision ready
-                </dt>
-                <dd className="mt-0.5 font-serif text-xl font-normal text-foreground">
-                  {allJobs.filter((job) => job.access.includes("screen_reader")).length}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Right: quick search card */}
-          <div className="self-start rounded-3xl border border-border bg-card p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
-            <h2 className="flex items-center gap-2 font-serif text-base font-normal text-foreground sm:text-lg">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-stone-700 dark:text-stone-300">
-                <Mic className="size-4" aria-hidden="true" />
+        <div className="relative mx-auto max-w-7xl px-5 pb-14 pt-12 sm:px-8 lg:pb-20 lg:pt-16">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#191716]/20 bg-white/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-stone-700 backdrop-blur-sm sm:text-sm dark:bg-stone-900/70 dark:text-stone-200">
+                <Accessibility aria-hidden="true" className="size-4" />
+                Built for People with Disabilities • Team Arka
               </span>
-              Search by typing, voice, or screen reader
-            </h2>
-            <p className="mt-2 font-sans text-xs leading-relaxed text-stone-600 dark:text-stone-400">
-              Search by job title, specific accommodation (e.g. “Screen reader”, “Captions”,
-              “Wheelchair”), or city.
-            </p>
-            <div className="mt-4">
-              <JobSearchBar
-                value={searchQuery}
-                onChange={setSearchQuery}
-                onSubmit={(value) => navigate({ to: "/jobs", search: { q: value } })}
-                id="dashboard-search"
-              />
-            </div>
-            <p className="mt-4 font-serif text-[10px] uppercase tracking-wider text-stone-500">
-              Quick accessibility filters
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {HERO_FILTERS.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  onClick={() => setActiveFilter(activeFilter === filter.id ? "all" : filter.id)}
-                  aria-pressed={activeFilter === filter.id}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                    activeFilter === filter.id
-                      ? "border-[#191716] bg-[#7BD3C2] font-semibold text-[#141817]"
-                      : "border-stone-300 bg-secondary/50 text-foreground hover:border-stone-800 hover:bg-secondary dark:border-stone-700"
-                  }`}
+
+              <h1 className="mt-6 font-serif text-[2.6rem] font-normal leading-[1.02] tracking-tight text-foreground sm:text-[3.4rem] lg:text-[4.1rem] xl:text-[4.5rem]">
+                A career roadmap
+                <br />
+                for{" "}
+                <span className="relative inline-block italic">
+                  everyone
+                  <svg
+                    aria-hidden="true"
+                    className="absolute -bottom-1 left-0 w-full"
+                    height="10"
+                    viewBox="0 0 200 12"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M3 8 C 50 2, 150 2, 197 6"
+                      fill="none"
+                      stroke="#7BD3C2"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                .
+              </h1>
+
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-stone-700 sm:text-lg dark:text-stone-300">
+                Your career is a journey. Take it with confidence. Ableo matches your skills to
+                employers that state their disability accommodations — transparently and with zero
+                guesswork.
+              </p>
+
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {DEFAULT_HERO_BADGES.map((badge) => (
+                  <li
+                    key={badge}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#191716]/15 bg-card px-3.5 py-1.5 text-xs font-medium text-foreground sm:text-sm"
+                  >
+                    <CheckCircle2 className="size-3.5 text-[#3D8B6E]" aria-hidden="true" />
+                    {badge}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/jobs"
+                  search={{ q: "" }}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-6 py-3 text-sm font-semibold text-[#141817] shadow-[3px_3px_0px_#191817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] active:translate-y-0 sm:text-base"
                 >
-                  {filter.label}
-                </button>
-              ))}
+                  Find Accessible Jobs
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/profile"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#191716]/70 bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-[2px_2px_0px_rgba(25,23,22,0.14)] transition-all hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0 sm:text-base"
+                >
+                  <Accessibility
+                    className="size-4 text-stone-700 dark:text-stone-300"
+                    aria-hidden="true"
+                  />
+                  Configure My Access Needs
+                </Link>
+                <Link
+                  to="/employer"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-stone-700 underline decoration-[#191716]/30 decoration-2 underline-offset-4 transition-colors hover:text-foreground sm:text-base dark:text-stone-300"
+                >
+                  <Building2
+                    className="size-4 text-stone-700 dark:text-stone-300"
+                    aria-hidden="true"
+                  />
+                  Post a job
+                </Link>
+              </div>
+            </div>
+
+            {/* Right: quick search card */}
+            <div className="rounded-[1.75rem] border border-[#191716]/12 bg-card p-6 shadow-[0_24px_60px_-32px_rgba(25,23,22,0.45)] sm:p-8">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[#191716]/15 bg-[#7BD3C2]/30 text-foreground">
+                  <Mic aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h2 className="font-serif text-xl font-normal leading-snug text-foreground sm:text-2xl">
+                    Search by typing, voice, or screen reader
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                    Job title, accommodation (screen reader, captions, wheelchair), or city.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <JobSearchBar
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  onSubmit={(value) => navigate({ to: "/jobs", search: { q: value } })}
+                  id="dashboard-search"
+                  compact
+                />
+              </div>
+
+              <div className="mt-7 border-t border-border/70 pt-5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                  Quick accessibility filters
+                </h3>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {HERO_FILTERS.map((filter) => (
+                    <li key={filter.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveFilter(activeFilter === filter.id ? "all" : filter.id)
+                        }
+                        aria-pressed={activeFilter === filter.id}
+                        className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                          activeFilter === filter.id
+                            ? "border-[#191716] bg-[#7BD3C2] font-semibold text-[#141817]"
+                            : "border-stone-300 bg-secondary/50 text-foreground hover:border-stone-800 hover:bg-secondary dark:border-stone-700"
+                        }`}
+                      >
+                        {filter.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-12">
         {/* Clean Editorial Stats Strip */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+        <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {/* Stat 1: Match Score */}
           <div className="min-w-0 rounded-2xl border border-border bg-card p-5 transition-all hover:border-[#191716]/40 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col justify-between">
             <div>
@@ -377,7 +348,7 @@ function Dashboard() {
                 <Briefcase className="size-4 text-brand" />
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <p className="font-serif text-3xl font-normal text-foreground">{avg}%</p>
+                <p className="font-serif text-4xl font-normal text-foreground">{avg}%</p>
                 <span className="rounded-full bg-[#7BD3C2]/20 px-2 py-0.5 text-[10px] font-semibold text-foreground border border-[#7BD3C2]/40">
                   Self-reported
                 </span>
@@ -401,7 +372,7 @@ function Dashboard() {
                 </span>
                 <UserCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <p className="mt-2 font-serif text-3xl font-normal text-foreground">
+              <p className="mt-2 font-serif text-4xl font-normal text-foreground">
                 {profileCompletion}%
               </p>
               <div className="mt-2.5 h-1.5 w-full rounded-full bg-secondary overflow-hidden">
@@ -428,7 +399,7 @@ function Dashboard() {
                 </span>
                 <FileCheck2 className="size-4 text-sky-600 dark:text-sky-400" />
               </div>
-              <p className="mt-2 font-serif text-3xl font-normal text-foreground">
+              <p className="mt-2 font-serif text-4xl font-normal text-foreground">
                 {applications.length}
               </p>
             </div>
@@ -449,7 +420,7 @@ function Dashboard() {
                 </span>
                 <Bookmark className="size-4 text-amber-500" />
               </div>
-              <p className="mt-2 font-serif text-3xl font-normal text-foreground">
+              <p className="mt-2 font-serif text-4xl font-normal text-foreground">
                 {savedJobs.length}
               </p>
             </div>
@@ -465,22 +436,23 @@ function Dashboard() {
         {/* Adaptive Workspace & Assistive Quick-Bar */}
         <section
           aria-labelledby="adaptive-workspace-heading"
-          className="mb-10 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-colors"
+          className="mb-10 rounded-[1.5rem] border border-border bg-card p-5 shadow-[0_1px_2px_rgba(25,23,22,0.04)] transition-colors sm:p-7"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-bold shadow-2xs">
-                <Accessibility className="size-4" />
+          <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[#191716]/10 bg-[#7BD3C2]/25 text-foreground">
+                <Accessibility className="size-5" aria-hidden="true" />
               </div>
               <div>
                 <h2
                   id="adaptive-workspace-heading"
-                  className="font-serif text-base sm:text-lg font-normal text-foreground leading-tight"
+                  className="font-serif text-xl font-normal leading-tight text-foreground sm:text-2xl"
                 >
                   Adaptive Workspace &amp; Assistive Controls
                 </h2>
-                <p className="text-xs text-muted-foreground font-sans">
-                  Quick assistive presets and display adjustments for your immediate comfort.
+                <p className="mt-1 text-xs text-stone-600 sm:text-sm dark:text-stone-400">
+                  Pick an assistive profile in one click, then fine-tune text, colour and reading
+                  aids. Your choices save automatically.
                 </p>
               </div>
             </div>
@@ -489,18 +461,47 @@ function Dashboard() {
             </div>
           </div>
 
-          {/* Quick Preset Selector */}
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider font-serif">
-              <span>Assistive Mode:</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* Assistive profiles */}
+          <div className="mt-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+              Assistive profile
+            </p>
+            <div
+              role="group"
+              aria-label="Assistive profiles"
+              className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+            >
               {[
-                { id: "custom" as const, label: "Default", icon: Sparkles },
-                { id: "blind" as const, label: "Screen Reader", icon: Eye },
-                { id: "motor" as const, label: "Motor Support", icon: Hand },
-                { id: "deaf" as const, label: "Deaf / HoH", icon: Ear },
-                { id: "cognitive" as const, label: "Cognitive Focus", icon: Brain },
+                {
+                  id: "custom" as const,
+                  label: "Default",
+                  hint: "No extra changes",
+                  icon: Sparkles,
+                },
+                {
+                  id: "blind" as const,
+                  label: "Screen Reader",
+                  hint: "High contrast, big text",
+                  icon: Eye,
+                },
+                {
+                  id: "motor" as const,
+                  label: "Motor Support",
+                  hint: "Voice first, big targets",
+                  icon: Hand,
+                },
+                {
+                  id: "deaf" as const,
+                  label: "Deaf / HoH",
+                  hint: "Live captions on",
+                  icon: Ear,
+                },
+                {
+                  id: "cognitive" as const,
+                  label: "Cognitive Focus",
+                  hint: "Calm, easy reading",
+                  icon: Brain,
+                },
               ].map((p) => {
                 const Icon = p.icon;
                 const isActive = activePreset === p.id;
@@ -509,97 +510,234 @@ function Dashboard() {
                     key={p.id}
                     type="button"
                     onClick={() => applyPreset(p.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                    aria-pressed={isActive}
+                    className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition-all ${
                       isActive
-                        ? "bg-[#7BD3C2] text-[#141817] font-semibold border border-[#191716] shadow-[1px_1px_0px_#141817]"
-                        : "border border-border bg-secondary/60 text-stone-700 dark:text-stone-300 hover:bg-secondary hover:text-foreground"
+                        ? "border-[#191716] bg-[#7BD3C2]/25 shadow-[2px_2px_0_rgba(25,23,22,0.18)] dark:border-[#7BD3C2]"
+                        : "border-border bg-background hover:border-[#191716]/40 hover:bg-secondary/60"
                     }`}
                   >
-                    <Icon className="size-3.5" />
-                    <span>{p.label}</span>
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <Icon className="size-4 text-foreground" aria-hidden="true" />
+                      {isActive && (
+                        <CheckCircle2 className="size-4 text-[#3D8B6E]" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span className="text-xs font-semibold leading-tight text-foreground">
+                      {p.label}
+                    </span>
+                    <span className="text-[11px] leading-snug text-stone-600 dark:text-stone-400">
+                      {p.hint}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Quick Assistive Toggles */}
-          <div className="mt-3 pt-3 border-t border-border/60 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground text-[11px] font-sans mr-1">Quick Tools:</span>
+          {/* Fine-tune controls */}
+          <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_1fr_1.1fr]">
+            {/* Text size */}
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                Text size
+              </p>
+              <div
+                role="group"
+                aria-label="Text size"
+                className="mt-2 flex gap-1 rounded-xl border border-border bg-secondary/40 p-1"
+              >
+                {[
+                  { value: "medium" as const, label: "Normal" },
+                  { value: "large" as const, label: "Large" },
+                  { value: "x-large" as const, label: "Extra large" },
+                ].map((option) => {
+                  const on = fontSize === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setFontSize(option.value)}
+                      aria-pressed={on}
+                      className={`min-h-9 flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
+                        on
+                          ? "bg-[#7BD3C2] text-[#141817]"
+                          : "text-stone-600 hover:bg-card hover:text-foreground dark:text-stone-400"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[11px] leading-snug text-stone-600 dark:text-stone-400">
+                Changes every page, not only this one.
+              </p>
+            </div>
 
-            {/* High Contrast Toggle */}
-            <button
-              type="button"
-              onClick={() => setHighContrast(!highContrast)}
-              className={`rounded-full px-3 py-1 text-xs border transition-all ${
-                highContrast
-                  ? "bg-foreground text-background font-bold border-foreground"
-                  : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              High Contrast {highContrast ? "✓" : ""}
-            </button>
+            {/* Line spacing */}
+            <div className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                Line spacing
+              </p>
+              <div
+                role="group"
+                aria-label="Line spacing"
+                className="mt-2 flex gap-1 rounded-xl border border-border bg-secondary/40 p-1"
+              >
+                {[
+                  { value: "normal" as const, label: "1x" },
+                  { value: "relaxed" as const, label: "1.8x" },
+                  { value: "loose" as const, label: "2.2x" },
+                ].map((option) => {
+                  const on = lineSpacing === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setLineSpacing(option.value)}
+                      aria-pressed={on}
+                      className={`min-h-9 flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
+                        on
+                          ? "bg-[#7BD3C2] text-[#141817]"
+                          : "text-stone-600 hover:bg-card hover:text-foreground dark:text-stone-400"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[11px] leading-snug text-stone-600 dark:text-stone-400">
+                More space between lines helps track text.
+              </p>
+            </div>
 
-            {/* Dyslexia Font Toggle */}
-            <button
-              type="button"
-              onClick={() => setDyslexiaFont(!dyslexiaFont)}
-              className={`rounded-full px-3 py-1 text-xs border transition-all ${
-                dyslexiaFont
-                  ? "bg-foreground text-background font-bold border-foreground"
-                  : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Dyslexia Font {dyslexiaFont ? "✓" : ""}
-            </button>
+            {/* Live preview */}
+            <div className="rounded-2xl border border-[#191716]/15 bg-[#7BD3C2]/10 p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                Preview
+              </p>
+              <p
+                className="mt-2 font-serif text-foreground"
+                style={{
+                  fontSize:
+                    fontSize === "x-large" ? "1.35rem" : fontSize === "large" ? "1.1rem" : "0.9rem",
+                  lineHeight:
+                    lineSpacing === "loose" ? 2.2 : lineSpacing === "relaxed" ? 1.85 : 1.6,
+                }}
+              >
+                Ableo shows every accommodation before you apply.
+              </p>
+              <p className="mt-2 text-[11px] text-stone-600 dark:text-stone-400">
+                This sample follows your choices at once.
+              </p>
+            </div>
+          </div>
 
-            {/* Reading Ruler Toggle */}
-            <button
-              type="button"
-              onClick={() => setReadingRuler(!readingRuler)}
-              className={`rounded-full px-3 py-1 text-xs border transition-all ${
-                readingRuler
-                  ? "bg-[#7BD3C2] text-[#141817] font-bold border-[#191716]"
-                  : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Reading Ruler {readingRuler ? "✓" : ""}
-            </button>
+          {/* Display and reading toggles */}
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {[
+              {
+                label: "High contrast",
+                hint: "Black text surfaces",
+                on: highContrast,
+                onClick: () => setHighContrast(!highContrast),
+              },
+              {
+                label: "Dark mode",
+                hint: "Soft dark palette",
+                on: theme === "dark" || highContrast,
+                onClick: () => toggleTheme(),
+              },
+              {
+                label: "Dyslexia font",
+                hint: "Rounder, wider letters",
+                on: dyslexiaFont,
+                onClick: () => setDyslexiaFont(!dyslexiaFont),
+              },
+              {
+                label: "Reading ruler",
+                hint: "Follows the pointer",
+                on: readingRuler,
+                onClick: () => setReadingRuler(!readingRuler),
+              },
+              {
+                label: "Live captions",
+                hint: "Text for spoken audio",
+                on: liveCaptions,
+                onClick: () => setLiveCaptions(!liveCaptions),
+              },
+              {
+                label: "Reduced motion",
+                hint: "No moving animation",
+                on: motion === "reduced",
+                onClick: () => setMotion(motion === "reduced" ? "normal" : "reduced"),
+              },
+              {
+                label: "Distraction-free",
+                hint: "Quieter background",
+                on: reducedDistraction,
+                onClick: () => setReducedDistraction(!reducedDistraction),
+              },
+            ].map((tool) => (
+              <button
+                key={tool.label}
+                type="button"
+                onClick={tool.onClick}
+                aria-pressed={tool.on}
+                className={`relative rounded-2xl border p-3 text-left transition-all ${
+                  tool.on
+                    ? "border-[#191716] bg-[#7BD3C2]/25 dark:border-[#7BD3C2]"
+                    : "border-border bg-background hover:border-[#191716]/40 hover:bg-secondary/60"
+                }`}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="text-xs font-semibold leading-tight text-foreground">
+                    {tool.label}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
+                      tool.on
+                        ? "border-[#191716] bg-[#191716] text-white"
+                        : "border-stone-400 bg-transparent"
+                    }`}
+                  >
+                    {tool.on ? "✓" : ""}
+                  </span>
+                </span>
+                <span className="mt-1 block text-[11px] leading-snug text-stone-600 dark:text-stone-400">
+                  {tool.hint}
+                </span>
+              </button>
+            ))}
+          </div>
 
-            {/* Eye Tracking Toggle */}
+          {/* Hands-free shortcuts stay separate from the display settings */}
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+              Hands-free shortcuts
+            </span>
             <button
               type="button"
               onClick={() => setEyeTrackingEnabled(!eyeTrackingConfig.enabled)}
-              className={`rounded-full px-3 py-1 text-xs border transition-all ${
+              aria-pressed={eyeTrackingConfig.enabled}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 eyeTrackingConfig.enabled
-                  ? "bg-[#7BD3C2] text-[#141817] font-bold border-[#191716]"
-                  : "border-border bg-secondary/40 text-muted-foreground hover:text-foreground"
+                  ? "border-[#191716] bg-[#7BD3C2] text-[#141817]"
+                  : "border-border bg-secondary/40 text-stone-600 hover:text-foreground dark:text-stone-400"
               }`}
             >
-              Eye Tracking {eyeTrackingConfig.enabled ? "✓" : ""}
+              Eye Tracking
             </button>
-
-            {/* Text Size Cycle */}
-            <button
-              type="button"
-              onClick={() => {
-                const next =
-                  fontSize === "medium" ? "large" : fontSize === "large" ? "x-large" : "medium";
-                setFontSize(next);
-              }}
-              className="rounded-full px-3 py-1 text-xs border border-border bg-secondary/40 text-muted-foreground hover:text-foreground transition-all"
-            >
-              Text Size: <span className="font-semibold text-foreground uppercase">{fontSize}</span>
-            </button>
-
-            {/* Voice Assistant Shortcut */}
             <button
               type="button"
               onClick={() => setVoiceAssistantOpen(true)}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary transition-all"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-secondary/40 px-3 py-1.5 text-xs font-semibold text-stone-600 transition-colors hover:text-foreground dark:text-stone-400"
             >
-              <Mic className="size-3 text-brand" />
-              <span>Voice Navigation</span>
+              <Mic className="size-3 text-brand" aria-hidden="true" />
+              Voice Navigation
             </button>
           </div>
         </section>
@@ -620,7 +758,7 @@ function Dashboard() {
             {/* Search & Category Filter */}
             <div className="space-y-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 id="jobs-heading" className="font-serif text-2xl font-normal text-foreground">
+                <h2 id="jobs-heading" className="font-serif text-3xl font-normal text-foreground">
                   Recommended Roles
                   <span className="ml-2 font-sans text-xs text-stone-500">
                     ({filteredJobs.length} verified listings)

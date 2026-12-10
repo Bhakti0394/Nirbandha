@@ -6,6 +6,14 @@ const WAKE_WORDS = ["hey janvi", "janvi", "okay janvi", "ok janvi", "hi janvi", 
 export type ParseOptions = {
   wakeWordRequired?: boolean;
   isSleeping?: boolean;
+  /**
+   * Unmatched speech becomes a question for the project assistant. The hook
+   * turns this off for speech that did not address the assistant, so a sentence
+   * in the room cannot start a spoken answer.
+   */
+  allowQuestion?: boolean;
+  /** Answer mode: a short answer such as "yes" must not become a command. */
+  expectingAnswer?: boolean;
 };
 
 /**
@@ -109,6 +117,24 @@ export function parseVoiceCommand(
     return { type: "sleep", rawText: rawTranscript, confidence: 0.95 };
   }
 
+  // 1b. CONVERSATION RECOVERY: clear words for repeat, cancel and confirm.
+  // These only act on a pending question or confirmation; the hook enforces that.
+  if (/^(?:repeat|repeat that|say again|say that again|what did you say)$/.test(text)) {
+    return { type: "repeat", rawText: rawTranscript, confidence: 0.95 };
+  }
+  if (
+    /^(?:cancel|cancel that|never mind|nevermind|forget it|stop|no|no thanks|leave it)$/.test(text)
+  ) {
+    return { type: "cancel", rawText: rawTranscript, confidence: 0.95 };
+  }
+  if (
+    /^(?:yes|yeah|yep|yes please|confirm|confirmed|correct|do it|go ahead|go for it|sure|ok|okay|proceed|that's right)$/.test(
+      text,
+    )
+  ) {
+    return { type: "confirm", rawText: rawTranscript, confidence: 0.95 };
+  }
+
   // 2. DISABLE / EXIT
   if (
     /\b(turn off voice|disable voice|exit voice|quit voice|deactivate voice|close voice)\b/.test(
@@ -155,8 +181,10 @@ export function parseVoiceCommand(
     return { type: "previous_job", rawText: rawTranscript, confidence: 0.95 };
   }
   if (
-    /\bopen\s+(?:(?:this|the|that|selected|current)\s+)?(?:job|listing|role)\b/.test(text) ||
-    /\bopen\s+job\b/.test(text)
+    // "open job search" is navigation, so a following "search" must not match.
+    /\bopen\s+(?:(?:this|the|that|selected|current)\s+)?(?:job|listing|role)(?!\s+(?:search|board|listings|results?))\b/.test(
+      text,
+    )
   ) {
     return { type: "open_job", rawText: rawTranscript, confidence: 0.95 };
   }
@@ -205,6 +233,16 @@ export function parseVoiceCommand(
   }
 
   // 8. NAVIGATION
+  if (
+    !/passport/i.test(text) &&
+    (/\b(?:accessibility|accessibility settings|display settings|accessibility panel|accessibility options|accessibility preferences|a11y)\b/.test(
+      text,
+    ) ||
+      /\b(?:open|show|change)\s+(?:the\s+)?(?:accessibility|a11y)\b/.test(text))
+  ) {
+    return { type: "nav_accessibility", rawText: rawTranscript, confidence: 0.95 };
+  }
+
   if (
     /\b(?:go to|open|show|find|browse|take me to|bring me to|navigate to|send me to)\s+(?:the\s+)?(?:job|jobs|search|vacancies|openings|job board|job listings)\b/.test(
       text,
@@ -393,8 +431,10 @@ export function parseVoiceCommand(
     return { type: "stop_speech", rawText: rawTranscript, confidence: 0.95 };
   }
 
-  // 12. CLICK BY TEXT (e.g. "click apply", "click sign in", "click save", "click filters")
-  const clickTextMatch = text.match(/\b(?:click|press|tap)\s+([a-z0-9\s-]+)\b/i);
+  // 12. CLICK BY TEXT (e.g. "click apply", "click sign in", "select Pune")
+  const clickTextMatch = text.match(
+    /\b(?:click|press|tap|select|choose|activate|pick)\s+(?:the\s+)?([a-z0-9\s'&-]+)\b/i,
+  );
   if (clickTextMatch && clickTextMatch[1]?.trim()) {
     const targetText = clickTextMatch[1].trim();
     return {
@@ -423,7 +463,7 @@ export function parseVoiceCommand(
   // Once Janvi has the user's attention, treat otherwise-unmatched speech
   // as a question instead of forcing the user to learn a command vocabulary.
   // The server-side assistant answers from a read-only, redacted project index.
-  if (text.length >= 3) {
+  if (text.length >= 3 && options.allowQuestion !== false) {
     return {
       type: "ask_question",
       payload: text,

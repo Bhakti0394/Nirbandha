@@ -6,6 +6,9 @@ import {
   ChevronDown,
   ChevronUp,
   Hand,
+  MousePointer2,
+  MousePointerClick,
+  MoveVertical,
   VideoOff,
 } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
@@ -102,6 +105,13 @@ const STATUS_TEXT: Record<string, string> = {
   scrolling: "Scrolling",
 };
 
+const HAND_LEGEND = [
+  { icon: MousePointer2, label: "Point" },
+  { icon: MousePointerClick, label: "Hold to click" },
+  { icon: MoveVertical, label: "Two fingers scroll" },
+  { icon: Hand, label: "Fist pauses" },
+];
+
 /**
  * Hand mode overlay: camera status, control status, dwell ring, rest reminder
  * and the optional debug panel. All of its own UI is marked so the pointer can
@@ -145,10 +155,25 @@ export function HandGestureIndicator() {
 
   if (!gestureConfig.enabled) return null;
 
-  const showPreviewBox =
-    gestureConfig.showPreview &&
-    !collapsed &&
-    (status === "tracking" || status === "low_performance" || status === "paused");
+  // Keep the frame visible from the moment the stream opens, so the user can
+  // see what the camera sees while it loads and while the hand is out of view.
+  const previewAvailable =
+    status === "requesting_permission" ||
+    status === "loading_model" ||
+    status === "tracking" ||
+    status === "low_performance" ||
+    status === "paused";
+
+  const showPreviewBox = gestureConfig.showPreview && !collapsed && previewAvailable;
+
+  const cameraTone =
+    status === "tracking" && !isPaused
+      ? "bg-emerald-500"
+      : status === "paused"
+        ? "bg-amber-500"
+        : status === "permission_denied" || status === "unavailable"
+          ? "bg-destructive"
+          : "bg-stone-400";
 
   return (
     <>
@@ -181,19 +206,6 @@ export function HandGestureIndicator() {
           </button>
         </div>
       )}
-
-      {/* Current control status: tracking, paused, dwelling or scrolling. */}
-      <div
-        data-hand-ignore="true"
-        data-gaze-ignore="true"
-        className="pointer-events-none fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-semibold shadow-xl backdrop-blur-md"
-      >
-        <Hand className="size-3.5 text-brand" aria-hidden="true" />
-        <span>{STATUS_TEXT[controlStatus] ?? "Paused"}</span>
-        {controlStatus === "paused" && (
-          <span className="font-normal text-muted-foreground">make a fist or raise your hand</span>
-        )}
-      </div>
 
       {gestureConfig.showDebugOverlay && (
         <div
@@ -228,60 +240,62 @@ export function HandGestureIndicator() {
         </div>
       )}
 
+      {/* The one camera card: docked bottom left, collapsible to a small pill. */}
       <aside
         aria-label="Hand mode status"
         data-hand-ignore="true"
         data-gaze-ignore="true"
-        className="fixed bottom-4 left-4 z-50 flex max-w-xs flex-col gap-2 rounded-2xl border border-border bg-background/95 p-3.5 shadow-2xl backdrop-blur-md"
+        className={`fixed bottom-44 left-3 z-50 flex w-[min(21rem,calc(100vw-1.5rem))] gap-2 border border-border bg-card/95 shadow-xl backdrop-blur-md sm:bottom-28 ${
+          collapsed
+            ? "flex-row items-center rounded-full px-3 py-2"
+            : "max-h-[calc(100vh-11rem)] flex-col overflow-y-auto overscroll-contain rounded-2xl p-3"
+        }`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
-          <div className="flex items-center gap-2">
-            <span className="relative flex size-2.5">
-              {status === "tracking" && !isPaused && (
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              )}
-              <span
-                className={`relative inline-flex size-2.5 rounded-full ${
-                  status === "tracking" && !isPaused
-                    ? "bg-emerald-500"
-                    : status === "paused"
-                      ? "bg-amber-500"
-                      : status === "permission_denied" || status === "unavailable"
-                        ? "bg-destructive"
-                        : "bg-stone-400"
-                }`}
-              />
-            </span>
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              {status === "tracking" && !isPaused ? (
-                <>
-                  <Camera className="size-3.5 text-brand" aria-hidden="true" />
-                  Camera active
-                </>
-              ) : status === "paused" ? (
-                <>
-                  <VideoOff className="size-3.5 text-amber-500" aria-hidden="true" />
-                  Hand mode paused
-                </>
-              ) : status === "loading_model" || status === "requesting_permission" ? (
-                <>
-                  <Camera className="size-3.5 animate-pulse text-brand" aria-hidden="true" />
-                  Connecting camera…
-                </>
-              ) : (
-                <>
-                  <CameraOff className="size-3.5 text-destructive" aria-hidden="true" />
-                  Camera off
-                </>
-              )}
-            </span>
+        <div className={`flex items-center gap-2 ${collapsed ? "" : "w-full"}`}>
+          <span className="relative flex size-2.5 shrink-0">
+            {status === "tracking" && !isPaused && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:animate-none" />
+            )}
+            <span className={`relative inline-flex size-2.5 rounded-full ${cameraTone}`} />
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <Hand className="size-3.5 text-brand" aria-hidden="true" />
+              Hand mode
+            </p>
+            {!collapsed && (
+              <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                {status === "tracking" && !isPaused ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                    <Camera className="size-3.5" aria-hidden="true" />
+                    Camera active — {STATUS_TEXT[controlStatus] ?? "Tracking"}
+                  </span>
+                ) : status === "paused" ? (
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+                    <VideoOff className="size-3.5" aria-hidden="true" />
+                    Hand mode paused
+                  </span>
+                ) : status === "loading_model" || status === "requesting_permission" ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Camera className="size-3.5 animate-pulse text-brand" aria-hidden="true" />
+                    Connecting camera…
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <CameraOff className="size-3.5 text-destructive" aria-hidden="true" />
+                    Camera off
+                  </span>
+                )}
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setCollapsed((value) => !value)}
-              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
               aria-label={collapsed ? "Expand hand mode panel" : "Collapse hand mode panel"}
             >
               {collapsed ? (
@@ -290,22 +304,24 @@ export function HandGestureIndicator() {
                 <ChevronDown className="size-3.5" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={turnOff}
-              className="flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white"
-              title="Turn the camera off now"
-            >
-              <CameraOff className="size-3" aria-hidden="true" />
-              Turn off
-            </button>
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={turnOff}
+                className="flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-1 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white"
+                title="Turn the camera off now"
+              >
+                <CameraOff className="size-3" aria-hidden="true" />
+                Turn off
+              </button>
+            )}
           </div>
         </div>
 
         <div
           className={
             showPreviewBox
-              ? "relative mx-auto mt-1 h-[120px] w-40 overflow-hidden rounded-lg border border-border/80 bg-stone-950 shadow-inner"
+              ? "relative mx-auto mt-1 aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl border border-border/80 bg-stone-950 shadow-inner"
               : "pointer-events-none fixed -left-[9999px] -top-[9999px] size-1 overflow-hidden opacity-0"
           }
         >
@@ -334,16 +350,21 @@ export function HandGestureIndicator() {
               <div className="pointer-events-none absolute bottom-1 right-1 rounded bg-black/60 px-1 font-mono text-[9px] text-white/80">
                 on-device only
               </div>
+              {!debugInfo.handDetected && (
+                <div className="pointer-events-none absolute inset-x-1 top-1 rounded bg-amber-500/90 px-1.5 py-0.5 text-center text-[10px] font-semibold text-stone-950">
+                  No hand in view — raise your hand in the frame
+                </div>
+              )}
             </>
           )}
         </div>
 
         {!collapsed && (
-          <div className="space-y-2.5 pt-1">
+          <div className="w-full space-y-2.5 pt-1">
             {errorMessage && (
               <div
                 role="alert"
-                className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive"
+                className="flex flex-col gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive"
               >
                 <div className="flex items-start gap-2">
                   <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -353,14 +374,14 @@ export function HandGestureIndicator() {
                   <button
                     type="button"
                     onClick={restartHandMode}
-                    className="rounded bg-destructive/20 px-2.5 py-1 text-[11px] font-semibold hover:bg-destructive hover:text-white"
+                    className="min-h-9 rounded-lg bg-destructive/20 px-2.5 py-1 text-[11px] font-semibold hover:bg-destructive hover:text-white"
                   >
                     Retry camera
                   </button>
                   <button
                     type="button"
                     onClick={turnOff}
-                    className="rounded border border-destructive/30 px-2.5 py-1 text-[11px] hover:bg-destructive/10"
+                    className="min-h-9 rounded-lg border border-destructive/30 px-2.5 py-1 text-[11px] hover:bg-destructive/10"
                   >
                     Turn off
                   </button>
@@ -376,28 +397,29 @@ export function HandGestureIndicator() {
             )}
 
             {status === "low_performance" && (
-              <div className="rounded border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-900 dark:text-amber-200">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-900 dark:text-amber-200">
                 The device is tracking slowly. Hand mode keeps working with fewer updates.
               </div>
             )}
 
-            <div className="rounded-xl border border-border/60 bg-muted/40 p-2.5 text-[11px] text-muted-foreground">
-              <p>
-                <strong className="text-foreground">Point</strong> with one finger to move the ring.{" "}
-                <strong className="text-foreground">Hold still</strong> on a control to fill the
-                ring and click.
-              </p>
-              <p className="mt-1">
-                <strong className="text-foreground">Two fingers</strong> scroll up or down;{" "}
-                <strong className="text-foreground">a fist</strong> pauses control.
-              </p>
+            {/* Compact legend for Hand mode only */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {HAND_LEGEND.map((item) => (
+                <span
+                  key={item.label}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-secondary/40 px-2 py-1.5 text-[11px] font-medium text-foreground"
+                >
+                  <item.icon className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
+                  {item.label}
+                </span>
+              ))}
             </div>
 
-            <div className="flex items-center justify-between pt-0.5">
+            <div className="flex items-center justify-between gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={togglePause}
-                className="text-xs text-muted-foreground underline hover:text-foreground"
+                className="min-h-9 rounded-lg px-1 text-xs font-semibold text-foreground underline decoration-border underline-offset-4 hover:text-brand"
               >
                 {isPaused ? "Resume hand mode" : "Pause hand mode"}
               </button>

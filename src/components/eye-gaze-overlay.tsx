@@ -130,7 +130,7 @@ function CameraActiveBadge({ visible, frozen }: { visible: boolean; frozen: bool
   return (
     <div
       data-gaze-ignore="camera-badge"
-      className="pointer-events-none fixed bottom-4 right-4 z-[65] flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-md backdrop-blur-sm dark:text-emerald-300"
+      className="pointer-events-none fixed bottom-44 right-3 z-[65] flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 shadow-md backdrop-blur-sm dark:text-emerald-300 sm:bottom-28"
     >
       <span className="relative flex size-2">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
@@ -249,13 +249,17 @@ export function EyeGazeOverlay() {
       : null;
   const railActive = debugInfo?.scrollRail ?? null;
 
-  const showPreviewBox =
-    eyeTrackingConfig.showCameraPreview &&
-    !collapsed &&
-    (status === "tracking" ||
-      status === "paused" ||
-      status === "initializing" ||
-      status === "loading_model");
+  // The frame must stay visible whenever the stream is open, including when no
+  // face is found — that is exactly when the user needs to see the frame and
+  // line their face up. Only the states without a stream hide it.
+  const previewAvailable =
+    status === "initializing" ||
+    status === "loading_model" ||
+    status === "tracking" ||
+    status === "low_confidence" ||
+    status === "paused";
+
+  const showPreviewBox = eyeTrackingConfig.showCameraPreview && !collapsed && previewAvailable;
 
   const warnings = (trackingQuality?.issues ?? []).filter(
     (issue) => !issue.startsWith("Eyes closed") && !issue.startsWith("Not calibrated"),
@@ -421,7 +425,7 @@ export function EyeGazeOverlay() {
       {isCalibrated &&
         calibrationMetrics?.validationErrorDeg !== undefined &&
         calibrationMetrics.validationErrorDeg > 4 && (
-          <div className="fixed bottom-16 left-1/2 z-[58] flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/90 px-3 py-2 text-xs text-amber-100 shadow-xl">
+          <div className="fixed bottom-32 left-1/2 z-[58] flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/90 px-3 py-2 text-xs text-amber-100 shadow-xl">
             <AlertTriangle className="size-4 shrink-0" />
             <span>
               Gaze looks off (±{calibrationMetrics.validationErrorDeg}° measured). Recenter, or
@@ -464,7 +468,11 @@ export function EyeGazeOverlay() {
       <aside
         data-gaze-ignore="status"
         aria-label="Eye Tracking Assistive Status"
-        className="fixed right-4 top-20 z-50 flex max-w-xs flex-col gap-2 rounded-2xl border border-border/80 bg-background/95 p-3.5 shadow-2xl backdrop-blur-md transition-all dark:border-stone-700"
+        className={`fixed bottom-44 left-3 z-50 flex w-[min(21rem,calc(100vw-1.5rem))] gap-2 border border-border/80 bg-card/95 shadow-xl backdrop-blur-md transition-all dark:border-stone-700 sm:bottom-28 ${
+          collapsed
+            ? "flex-row items-center rounded-full px-3 py-2"
+            : "max-h-[calc(100vh-11rem)] flex-col overflow-y-auto overscroll-contain rounded-2xl p-3.5"
+        }`}
       >
         {/* Header bar: Status + 1-Click Turn Off */}
         <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
@@ -583,7 +591,7 @@ export function EyeGazeOverlay() {
         <div
           className={
             showPreviewBox
-              ? "relative mx-auto mt-1 h-[120px] w-44 overflow-hidden rounded-lg border border-border/80 bg-stone-950 shadow-inner"
+              ? "relative mx-auto mt-1 aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl border border-border/80 bg-stone-950 shadow-inner"
               : "pointer-events-none fixed -top-[9999px] -left-[9999px] size-1 overflow-hidden opacity-0"
           }
         >
@@ -613,6 +621,11 @@ export function EyeGazeOverlay() {
                 <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
                 <span>Iris Tracking</span>
               </div>
+              {!faceVisible && (
+                <div className="pointer-events-none absolute inset-x-1 top-1 rounded bg-amber-500/90 px-1.5 py-0.5 text-center text-[10px] font-semibold text-stone-950">
+                  No face in view — move into the frame
+                </div>
+              )}
             </>
           )}
         </div>

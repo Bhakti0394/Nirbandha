@@ -406,8 +406,8 @@ export function EyeTrackingCalibration({
       typeof window !== "undefined" ? pixelsPerDegree(window.innerWidth) : pixelsPerDegree();
     const thresholdPx = Math.round(CALIBRATION_MAX_ERROR_DEG * pxPerDeg);
     return (
-      <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-200">
-        <div className="relative w-full max-w-xl rounded-2xl border border-white/20 bg-stone-900/95 p-6 text-white shadow-2xl">
+      <div className="fixed inset-0 z-[10001] flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-200 sm:p-6">
+        <div className="relative my-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-stone-900/95 p-5 text-white shadow-2xl sm:p-7">
           <button
             type="button"
             onClick={onCancel}
@@ -533,9 +533,9 @@ export function EyeTrackingCalibration({
   if (stage === "result") {
     const passed = !!validation?.passed;
     return (
-      <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-300">
+      <div className="fixed inset-0 z-[10001] flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-md animate-in fade-in duration-300 sm:p-6">
         <div
-          className={`relative w-full max-w-lg rounded-2xl border bg-stone-900/95 p-6 text-center text-white shadow-2xl ${
+          className={`relative my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border bg-stone-900/95 p-5 text-center text-white shadow-2xl sm:p-7 ${
             passed ? "border-emerald-500/40" : "border-amber-500/40"
           }`}
         >

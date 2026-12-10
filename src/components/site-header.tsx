@@ -120,21 +120,21 @@ export function SiteHeader() {
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md transition-colors">
         <div
           ref={rowRef}
-          className="mx-auto flex min-h-12 max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-1.5 sm:flex-nowrap sm:gap-3 sm:px-6"
+          className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-6 lg:px-8"
         >
           {/* Left: Brand Identity */}
           <div ref={brandRef} className="flex items-center gap-4 min-w-0 shrink-0">
             <Link
               to="/"
-              className="flex items-center gap-2.5 group min-w-0"
+              className="flex items-center gap-3 group min-w-0"
               aria-label="Ableo home: Where Ability Meets Opportunity"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-foreground/80 bg-foreground text-background text-xs font-serif font-bold transition-transform group-hover:scale-105 shadow-xs">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/80 bg-foreground text-background text-sm font-serif font-bold transition-transform group-hover:scale-105 shadow-xs">
                 Ab
               </span>
               <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-serif text-lg font-bold tracking-tight text-foreground leading-none">
+                <div className="flex items-center gap-2">
+                  <span className="font-serif text-xl font-bold tracking-tight text-foreground leading-none">
                     Ableo
                   </span>
                   <span
@@ -151,7 +151,7 @@ export function SiteHeader() {
                   className={
                     navCollapsed
                       ? "hidden"
-                      : "hidden xl:inline-block text-[11px] text-muted-foreground font-sans leading-none mt-1 truncate"
+                      : "hidden 2xl:inline-block text-[11px] text-muted-foreground font-sans leading-none mt-1.5 truncate"
                   }
                 >
                   Where Ability Meets Opportunity
@@ -167,14 +167,14 @@ export function SiteHeader() {
             className={
               navCollapsed
                 ? "hidden"
-                : "hidden lg:flex min-w-0 flex-1 items-center justify-center gap-0.5"
+                : "hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1"
             }
           >
             {PRIMARY_NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="whitespace-nowrap shrink-0 rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
+                className="whitespace-nowrap shrink-0 rounded-full px-3 py-2 text-[13px] font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
                 activeOptions={{ exact: true }}
                 activeProps={{
                   className:
@@ -194,7 +194,7 @@ export function SiteHeader() {
           {/* Right: Actions, Accessibility, & User Menu */}
           <div
             ref={actionsRef}
-            className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2"
+            className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2 lg:pl-2"
           >
             {/* Quick A11y Suite Trigger */}
             <AccessibilitySheetTrigger />
@@ -205,18 +205,18 @@ export function SiteHeader() {
               className={
                 navCollapsed
                   ? "hidden"
-                  : "hidden lg:inline-flex items-center gap-1.5 rounded-full border border-foreground/70 bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-[1px_1.5px_0px_rgba(20,24,23,0.25)] transition-all hover:bg-secondary hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+                  : "hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/70 bg-card px-3 text-[13px] font-semibold leading-none text-foreground shadow-[1px_1.5px_0px_rgba(20,24,23,0.25)] transition-all hover:bg-secondary hover:-translate-y-0.5 whitespace-nowrap shrink-0"
               }
               title="Employer Portal & Job Posting"
             >
-              <Building2 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <Building2 className="size-4 text-muted-foreground" aria-hidden="true" />
               <span>Post a job</span>
             </Link>
 
             {/* Quick Privacy / Help Guide */}
             <Link
               to="/privacy"
-              className="hidden sm:flex size-8 items-center justify-center rounded-full border border-border text-xs font-serif font-bold text-foreground transition-colors hover:bg-secondary shrink-0"
+              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-border text-[13px] font-serif font-bold text-foreground transition-colors hover:bg-secondary shrink-0"
               title="Accessibility & Privacy Guide"
               aria-label="Accessibility & Privacy Guide"
             >
@@ -227,14 +227,14 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex size-8 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary shrink-0"
+              className="flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary shrink-0"
               aria-label={isVisualDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isVisualDark ? "Switch to light mode" : "Switch to dark mode"}
             >
               {isVisualDark ? (
-                <Sun className="size-3.5 text-amber-400" />
+                <Sun className="size-4 text-amber-400" />
               ) : (
-                <Moon className="size-3.5 text-foreground" />
+                <Moon className="size-4 text-foreground" />
               )}
             </button>
 
@@ -245,10 +245,10 @@ export function SiteHeader() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="flex items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-2.5 py-1 text-xs font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
+                      className="flex h-9 items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-3 text-[13px] font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
                       aria-label="User account menu"
                     >
-                      <span className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-xs shadow-xs">
+                      <span className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-[11px] shadow-xs">
                         {user.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
                       </span>
                       <span className="max-w-[90px] sm:max-w-[120px] truncate">
@@ -390,7 +390,7 @@ export function SiteHeader() {
                 <SheetTrigger asChild>
                   <button
                     type="button"
-                    className="flex size-8 items-center justify-center rounded-full border border-border text-foreground hover:bg-secondary"
+                    className="flex size-9 items-center justify-center rounded-full border border-border text-foreground hover:bg-secondary"
                     aria-label="Open Navigation Menu"
                   >
                     <Menu className="size-4" />

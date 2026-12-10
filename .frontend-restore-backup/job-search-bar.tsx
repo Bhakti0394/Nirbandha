@@ -86,7 +86,10 @@ export function JobSearchBar({
         ) : null}
       </div>
       <div className="flex items-end">
-        <Button type="submit" className={compact ? "h-9 w-full sm:w-auto" : "h-10 w-full sm:w-auto"}>
+        <Button
+          type="submit"
+          className={compact ? "h-9 w-full sm:w-auto" : "h-10 w-full sm:w-auto"}
+        >
           <Search aria-hidden="true" />
           Find jobs
         </Button>

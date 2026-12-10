@@ -13,9 +13,7 @@ import {
   Keyboard,
   Mic,
   ShieldCheck,
-  Sparkles,
   Building2,
-  Users,
   Accessibility,
   Volume2,
   Subtitles,
@@ -23,8 +21,6 @@ import {
 } from "lucide-react";
 import { JobSearchBar } from "@/components/job-search-bar";
 import { JobCard } from "@/components/job-card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { JOBS } from "@/lib/jobs-data";
 
 export const Route = createFileRoute("/")({
@@ -113,6 +109,36 @@ const HOW_IT_WORKS = [
   },
 ];
 
+const MULTIMODAL = [
+  {
+    icon: Volume2,
+    title: "Read Aloud",
+    body: "Text-to-speech reads job descriptions, match results, and page contents aloud.",
+  },
+  {
+    icon: Mic,
+    title: "Voice Navigation",
+    body: "Voice-controlled navigation, keyword search, and form inputs for motor accessibility.",
+  },
+  {
+    icon: Subtitles,
+    title: "Live Captions",
+    body: "Real-time speech captions for interview practice and voice inputs — essential for Deaf users.",
+  },
+  {
+    icon: Keyboard,
+    title: "Keyboard & Switch",
+    body: "Every page is operable with a standard keyboard. External switch devices that emulate a keyboard work through the same focus order.",
+  },
+];
+
+const TRUST = [
+  "Screen-reader accessible",
+  "Voice navigation",
+  "Live captions",
+  "Private by default",
+];
+
 function Landing() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
@@ -122,241 +148,229 @@ function Landing() {
 
   return (
     <>
-      {/* Hero Section — Editorial Ink Landscape */}
-      <section className="relative overflow-hidden border-b border-border bg-background py-5 lg:py-6">
-        {/* Decorative Ink Landscape in Background */}
-        <div className="absolute inset-0 pointer-events-none opacity-45 dark:opacity-20 select-none overflow-hidden">
+      {/* Hero */}
+      <section className="relative overflow-hidden border-b border-border bg-[#F7F3EC] dark:bg-background">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none">
+          <div className="absolute -right-40 -top-52 size-[44rem] rounded-full bg-[#7BD3C2]/25 blur-3xl" />
+          <div className="absolute -left-32 top-24 size-[26rem] rounded-full bg-[#E5B34C]/10 blur-3xl" />
           <svg
-            className="w-full h-full"
-            viewBox="0 0 1200 400"
+            className="absolute inset-x-0 bottom-0 h-40 w-full text-[#191716]/25 dark:text-white/10"
+            viewBox="0 0 1600 200"
             fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+            preserveAspectRatio="none"
           >
             <path
-              d="M0 320 C 300 320, 450 350, 750 330 C 950 310, 1100 335, 1200 330"
-              stroke="#191716"
-              strokeWidth="1.2"
-              strokeDasharray="3 3"
+              d="M0 150 C 320 120, 520 180, 820 155 C 1120 130, 1340 175, 1600 150"
+              stroke="currentColor"
+              strokeWidth="1.5"
             />
             <path
-              d="M0 345 C 350 335, 550 375, 850 350 C 1050 335, 1150 360, 1200 350"
-              stroke="#191716"
-              strokeWidth="0.8"
-            />
-            <path
-              d="M100 300 Q 220 250 340 300 T 580 300"
-              stroke="#191716"
+              d="M0 172 C 340 150, 600 196, 900 172 C 1180 150, 1400 190, 1600 168"
+              stroke="currentColor"
               strokeWidth="1"
-              opacity="0.6"
             />
             <path
-              d="M750 290 Q 880 240 1010 290 T 1200 290"
-              stroke="#191716"
-              strokeWidth="1"
-              opacity="0.6"
+              d="M0 190 C 380 176, 660 206, 980 186 C 1240 170, 1440 200, 1600 186"
+              stroke="currentColor"
+              strokeWidth="0.75"
+              strokeDasharray="4 5"
             />
-            {/* Pine silhouettes */}
-            <path
-              d="M30 320 L45 230 L60 320 Z M25 320 L45 250 L65 320 Z"
-              fill="#191716"
-              opacity="0.85"
-            />
-            <path d="M70 330 L82 250 L94 330 Z" fill="#191716" opacity="0.75" />
-            <path d="M1100 330 L1115 240 L1130 330 Z" fill="#191716" opacity="0.8" />
-            <path d="M1140 335 L1152 260 L1164 335 Z" fill="#191716" opacity="0.7" />
-            {/* Hot air balloon in terracotta */}
-            <g transform="translate(920, 80)">
-              <ellipse
-                cx="28"
-                cy="35"
-                rx="22"
-                ry="30"
-                fill="#CF4E3D"
-                stroke="#191716"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M18 52 L38 52 L34 64 L22 64 Z"
-                fill="#E5B34C"
-                stroke="#191716"
-                strokeWidth="1.2"
-              />
-              <rect x="25" y="67" width="6" height="5" fill="#191716" />
-              <path d="M25 64 L25 67 M31 64 L31 67" stroke="#191716" strokeWidth="1" />
-            </g>
           </svg>
         </div>
 
-        <div className="relative mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-8">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#191716]/60 bg-white/70 dark:bg-stone-900/70 px-3 py-0.5 text-xs font-serif italic text-stone-700 dark:text-stone-300 mb-3 backdrop-blur-sm">
-              <Accessibility
-                aria-hidden="true"
-                className="size-3.5 text-stone-700 dark:text-stone-300"
-              />
-              <span>Built for People with Disabilities • Team Arka</span>
-            </div>
-
-            <h1 className="font-serif text-[1.75rem] sm:text-[2.05rem] lg:text-[2.35rem] font-normal leading-[1.08] tracking-tight text-foreground">
-              A career roadmap <br className="hidden sm:inline" />
-              for <span className="italic">everyone</span>.
-            </h1>
-
-            <p className="mt-2.5 max-w-xl text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
-              Your career is a journey. Take it with confidence. Ableo matches your skills to
-              employers that state their disability accommodations — transparently and with zero
-              guesswork.
-            </p>
-
-            <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-sans text-stone-600 dark:text-stone-400">
-              <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3 py-1">
-                ♿ Screen-reader accessible
+        <div className="relative mx-auto max-w-7xl px-5 pb-14 pt-12 sm:px-8 lg:pb-20 lg:pt-20 xl:pb-24 xl:pt-24">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#191716]/20 bg-white/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-stone-700 backdrop-blur-sm sm:text-sm dark:bg-stone-900/70 dark:text-stone-200">
+                <Accessibility aria-hidden="true" className="size-4" />
+                Built for People with Disabilities • Team Arka
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3 py-1">
-                🎙️ Voice navigation
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3 py-1">
-                💬 Live captions
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3 py-1">
-                🔒 Private by default
-              </span>
-            </div>
 
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              <Link
-                to="/jobs"
-                search={{ q: "" }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-5 py-2 text-sm font-semibold text-[#141817] shadow-[2px_2px_0px_#141817] hover:bg-[#6ec2b1] hover:-translate-y-0.5 active:translate-y-0 transition-all"
-              >
-                Find Accessible Jobs
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                to="/profile"
-                className="inline-flex items-center gap-2 rounded-full border border-stone-800 dark:border-stone-400 bg-card px-4 py-2 text-sm font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] hover:bg-secondary hover:-translate-y-0.5 transition-all"
-              >
-                <HeartHandshake className="size-4 text-stone-700 dark:text-stone-300" />
-                Configure My Access Needs
-              </Link>
-              <Link
-                to="/employer"
-                className="inline-flex items-center gap-2 rounded-full border border-stone-800 dark:border-stone-400 bg-card px-4 py-2 text-sm font-medium text-foreground shadow-[1px_1px_0px_rgba(0,0,0,0.15)] hover:bg-secondary hover:-translate-y-0.5 transition-all"
-              >
-                <Building2 className="size-4 text-stone-700 dark:text-stone-300" />
-                Post a job
-              </Link>
-            </div>
-
-            <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
-                  Accessible roles
-                </dt>
-                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
-                  {JOBS.length}
-                </dd>
-              </div>
-              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
-                  Employers
-                </dt>
-                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
-                  {new Set(JOBS.map((j) => j.company)).size}
-                </dd>
-              </div>
-              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
-                  Remote-friendly
-                </dt>
-                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
-                  {JOBS.filter((j) => j.workMode === "Remote").length}
-                </dd>
-              </div>
-              <div className="p-2.5 rounded-xl bg-card border border-border shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
-                <dt className="text-xs uppercase tracking-wider text-stone-500 font-serif">
-                  Vision ready
-                </dt>
-                <dd className="font-serif text-lg font-normal text-foreground mt-0.5">
-                  {JOBS.filter((j) => j.access.includes("screen_reader")).length}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Search Box Card */}
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] self-start">
-            <h2 className="font-serif text-base font-normal flex items-center gap-2 text-foreground">
-              <span className="flex size-7 items-center justify-center rounded-full border border-border bg-secondary text-stone-700 dark:text-stone-300">
-                <Mic className="size-3.5" />
-              </span>
-              Search by typing, voice, or screen reader
-            </h2>
-            <p className="mt-1.5 text-xs text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
-              Job title, accommodation (screen reader, captions, wheelchair), or city.
-            </p>
-            <div className="mt-3">
-              <JobSearchBar value={q} onChange={setQ} onSubmit={search} id="hero-search" compact />
-            </div>
-            <h3 className="mt-4 text-xs uppercase tracking-wider font-serif text-stone-500">
-              Quick accessibility filters
-            </h3>
-            <ul className="mt-2.5 flex flex-wrap gap-1.5">
-              {QUICK.map((item) => (
-                <li key={item}>
-                  <button
-                    type="button"
-                    className="rounded-full border border-stone-300 dark:border-stone-700 bg-secondary/50 px-3 py-1 text-xs text-foreground hover:bg-secondary hover:border-stone-800 transition-colors"
-                    onClick={() => search(item)}
+              <h1 className="mt-6 font-serif text-[2.6rem] font-normal leading-[1.02] tracking-tight text-foreground sm:text-[3.4rem] lg:text-[4.1rem] xl:text-[4.5rem]">
+                A career roadmap
+                <br />
+                for{" "}
+                <span className="relative inline-block italic">
+                  everyone
+                  <svg
+                    aria-hidden="true"
+                    className="absolute -bottom-1 left-0 w-full"
+                    height="10"
+                    viewBox="0 0 200 12"
+                    preserveAspectRatio="none"
                   >
+                    <path
+                      d="M3 8 C 50 2, 150 2, 197 6"
+                      fill="none"
+                      stroke="#7BD3C2"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                .
+              </h1>
+
+              <p className="mt-6 max-w-xl text-base leading-relaxed text-stone-700 sm:text-lg dark:text-stone-300">
+                Your career is a journey. Take it with confidence. Ableo matches your skills to
+                employers that state their disability accommodations — transparently and with zero
+                guesswork.
+              </p>
+
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {TRUST.map((item) => (
+                  <li
+                    key={item}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#191716]/15 bg-card px-3.5 py-1.5 text-xs font-medium text-foreground sm:text-sm"
+                  >
+                    <BadgeCheck aria-hidden="true" className="size-3.5 text-[#3D8B6E]" />
                     {item}
-                  </button>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/jobs"
+                  search={{ q: "" }}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-6 py-3 text-sm font-semibold text-[#141817] shadow-[3px_3px_0px_#191817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] active:translate-y-0 sm:text-base"
+                >
+                  Find Accessible Jobs
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+                <Link
+                  to="/profile"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full border border-[#191716]/70 bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-[2px_2px_0px_rgba(25,23,22,0.14)] transition-all hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0 sm:text-base"
+                >
+                  <HeartHandshake aria-hidden="true" className="size-4" />
+                  Configure My Access Needs
+                </Link>
+                <Link
+                  to="/employer"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-stone-700 underline decoration-[#191716]/30 decoration-2 underline-offset-4 transition-colors hover:text-foreground sm:text-base dark:text-stone-300"
+                >
+                  <Building2 aria-hidden="true" className="size-4" />
+                  Post a job
+                </Link>
+              </div>
+            </div>
+
+            {/* Search card */}
+            <div className="rounded-[1.75rem] border border-[#191716]/12 bg-card p-6 shadow-[0_24px_60px_-32px_rgba(25,23,22,0.45)] sm:p-8">
+              <div className="flex items-start gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[#191716]/15 bg-[#7BD3C2]/30 text-foreground">
+                  <Mic aria-hidden="true" className="size-5" />
+                </span>
+                <div>
+                  <h2 className="font-serif text-xl font-normal leading-snug text-foreground sm:text-2xl">
+                    Search by typing, voice, or screen reader
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                    Job title, accommodation (screen reader, captions, wheelchair), or city.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <JobSearchBar
+                  value={q}
+                  onChange={setQ}
+                  onSubmit={search}
+                  id="hero-search"
+                  compact
+                />
+              </div>
+
+              <div className="mt-7 border-t border-border/70 pt-5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                  Quick accessibility filters
+                </h3>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {QUICK.map((item) => (
+                    <li key={item}>
+                      <button
+                        type="button"
+                        onClick={() => search(item)}
+                        className="rounded-full border border-stone-300 bg-secondary/50 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-stone-800 hover:bg-secondary sm:text-sm dark:border-stone-700"
+                      >
+                        {item}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
+
+          {/* Proof strip */}
+          <dl className="mt-14 grid grid-cols-2 divide-[#191716]/10 rounded-3xl border border-[#191716]/10 bg-white/70 px-2 py-2 backdrop-blur-sm sm:grid-cols-4 sm:divide-x dark:bg-stone-900/50">
+            {[
+              { label: "Accessible roles", value: JOBS.length },
+              { label: "Employers", value: new Set(JOBS.map((j) => j.company)).size },
+              {
+                label: "Remote-friendly",
+                value: JOBS.filter((j) => j.workMode === "Remote").length,
+              },
+              {
+                label: "Vision ready",
+                value: JOBS.filter((j) => j.access.includes("screen_reader")).length,
+              },
+            ].map((stat) => (
+              <div key={stat.label} className="px-4 py-4 text-center sm:px-6 sm:py-5">
+                <dd className="font-serif text-3xl font-normal leading-none text-foreground sm:text-4xl">
+                  {stat.value}
+                </dd>
+                <dt className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                  {stat.label}
+                </dt>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {/* Disability-Centric Accessibility Pillars */}
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-labelledby="disability-heading">
-        <div className="text-center max-w-3xl mx-auto">
-          <span className="inline-block rounded-full border border-stone-300 dark:border-stone-700 bg-card px-3.5 py-1 text-xs font-serif italic text-stone-600 dark:text-stone-400 mb-3">
+      {/* Disability pillars */}
+      <section
+        className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24"
+        aria-labelledby="disability-heading"
+      >
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="inline-block rounded-full border border-stone-300 bg-card px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-600 dark:border-stone-700">
             Disability-First Architecture
           </span>
           <h2
             id="disability-heading"
-            className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
+            className="mt-5 font-serif text-3xl font-normal leading-tight text-foreground sm:text-4xl lg:text-[2.85rem]"
           >
             Every Disability. Every Barrier. Addressed.
           </h2>
-          <p className="mt-3 text-stone-600 dark:text-stone-400 font-sans leading-relaxed text-sm sm:text-base">
+          <p className="mt-4 text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-400">
             Ableo is built from scratch for blind users, Deaf users, wheelchair users,
             neurodivergent professionals, and anyone with chronic health needs — designing with
             disabled people, not for them.
           </p>
         </div>
 
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {DISABILITY_PILLARS.map((p) => (
             <li
               key={p.title}
-              className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:border-[#191716]/40 transition-all"
+              className="flex flex-col rounded-2xl border border-border bg-card p-7 shadow-[0_1px_2px_rgba(25,23,22,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#191716]/30 hover:shadow-[0_16px_40px_-24px_rgba(25,23,22,0.35)]"
             >
-              <span className="flex size-11 items-center justify-center rounded-full border border-stone-300 dark:border-stone-700 bg-secondary text-stone-800 dark:text-stone-200">
+              <span className="flex size-12 items-center justify-center rounded-2xl border border-[#191716]/10 bg-[#7BD3C2]/20 text-foreground">
                 <p.icon aria-hidden="true" className="size-5" />
               </span>
-              <h3 className="mt-3 font-serif text-lg font-normal text-foreground">{p.title}</h3>
-              <p className="mt-2 text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
+              <h3 className="mt-5 font-serif text-xl font-normal text-foreground">{p.title}</h3>
+              <p className="mt-2.5 flex-1 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                 {p.body}
               </p>
-              <div className="mt-4 flex flex-wrap gap-1.5 pt-3 border-t border-border/50">
+              <div className="mt-6 flex flex-wrap gap-1.5 border-t border-border/60 pt-4">
                 {p.features.map((f) => (
                   <span
                     key={f}
-                    className="inline-flex items-center gap-1 rounded-full border border-stone-200 dark:border-stone-800 bg-secondary/60 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 dark:text-stone-300"
+                    className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-secondary/60 px-2.5 py-1 text-[11px] font-medium text-stone-700 dark:border-stone-800 dark:text-stone-300"
                   >
-                    <CheckCircle2 className="size-3 text-[#3D8B6E]" />
+                    <CheckCircle2 aria-hidden="true" className="size-3 text-[#3D8B6E]" />
                     {f}
                   </span>
                 ))}
@@ -366,40 +380,43 @@ function Landing() {
         </ul>
       </section>
 
-      {/* How It Works — PwD Journey */}
+      {/* How it works */}
       <section
-        className="border-y border-border bg-secondary/30 py-8"
+        className="border-y border-border bg-secondary/30 py-16 sm:py-20"
         aria-labelledby="how-heading"
       >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto">
-            <span className="text-xs font-serif uppercase tracking-widest text-stone-500">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500">
               How It Works
             </span>
             <h2
               id="how-heading"
-              className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground mt-2"
+              className="mt-4 font-serif text-3xl font-normal leading-tight text-foreground sm:text-4xl"
             >
               Designed for Every Ability
             </h2>
-            <p className="mt-2 text-sm text-stone-600 dark:text-stone-400 leading-relaxed font-sans">
+            <p className="mt-4 text-base leading-relaxed text-stone-600 dark:text-stone-400">
               Whether you're blind, Deaf, use mobility equipment, or are neurodivergent — Ableo
               adapts seamlessly at each stage of your search.
             </p>
           </div>
-          <ol className="mt-8 grid gap-4 sm:grid-cols-3">
+
+          <ol className="mt-12 grid gap-5 sm:grid-cols-3">
             {HOW_IT_WORKS.map((step) => (
-              <li
-                key={step.step}
-                className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)]"
-              >
-                <span className="flex size-9 items-center justify-center rounded-full border border-[#191716] bg-[#7BD3C2] text-[#141817] font-serif font-bold text-sm shadow-[1px_1px_0px_#141817]">
-                  {step.step}
-                </span>
-                <h3 className="mt-3 font-serif text-lg font-normal text-foreground">
+              <li key={step.step} className="rounded-2xl border border-border bg-card p-7">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-serif text-5xl font-normal leading-none text-[#191716]/15 dark:text-white/20">
+                    0{step.step}
+                  </span>
+                  <span className="flex size-9 items-center justify-center rounded-full border border-[#191716] bg-[#7BD3C2] font-serif text-sm font-bold text-[#141817]">
+                    {step.step}
+                  </span>
+                </div>
+                <h3 className="mt-5 font-serif text-xl font-normal text-foreground">
                   {step.title}
                 </h3>
-                <p className="mt-2 text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
+                <p className="mt-2.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                   {step.desc}
                 </p>
               </li>
@@ -408,50 +425,44 @@ function Landing() {
         </div>
       </section>
 
-      {/* Multi-Modal Access Features */}
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-labelledby="multimodal-heading">
-        <h2
-          id="multimodal-heading"
-          className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
-        >
-          Multi-Modal Accessible Interaction
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm sm:text-base text-stone-600 dark:text-stone-400 font-sans">
-          Interact with Ableo using whichever sensory mode suits you best. Every feature is fully
-          operable through multiple inputs and outputs.
-        </p>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              icon: Volume2,
-              title: "Read Aloud",
-              body: "Text-to-speech reads job descriptions, match results, and page contents aloud.",
-            },
-            {
-              icon: Mic,
-              title: "Voice Navigation",
-              body: "Voice-controlled navigation, keyword search, and form inputs for motor accessibility.",
-            },
-            {
-              icon: Subtitles,
-              title: "Live Captions",
-              body: "Real-time speech captions for interview practice and voice inputs — essential for Deaf users.",
-            },
-            {
-              icon: Keyboard,
-              title: "Keyboard & Switch",
-              body: "Every page is operable with a standard keyboard. External switch devices that emulate a keyboard work through the same focus order.",
-            },
-          ].map((p) => (
-            <div
-              key={p.title}
-              className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
+      {/* Multi-modal access */}
+      <section
+        className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24"
+        aria-labelledby="multimodal-heading"
+      >
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500">
+              Multi-Modal Access
+            </span>
+            <h2
+              id="multimodal-heading"
+              className="mt-4 font-serif text-3xl font-normal leading-tight text-foreground sm:text-4xl"
             >
-              <span className="flex size-10 items-center justify-center rounded-full border border-stone-300 dark:border-stone-700 bg-secondary text-stone-800 dark:text-stone-200">
+              Use Ableo the way that suits you
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-400">
+              Interact with Ableo using whichever sensory mode suits you best. Every feature is
+              fully operable through multiple inputs and outputs.
+            </p>
+          </div>
+          <Link
+            to="/career-gps"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[#191716]/70 bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+          >
+            <Compass aria-hidden="true" className="size-4" />
+            Explore Career GPS
+          </Link>
+        </div>
+
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {MULTIMODAL.map((p) => (
+            <div key={p.title} className="rounded-2xl border border-border bg-card p-6">
+              <span className="flex size-11 items-center justify-center rounded-2xl border border-[#191716]/10 bg-[#7BD3C2]/20 text-foreground">
                 <p.icon aria-hidden="true" className="size-5" />
               </span>
-              <h3 className="mt-3 font-serif text-lg font-normal text-foreground">{p.title}</h3>
-              <p className="mt-1 text-xs text-stone-600 dark:text-stone-400 font-sans leading-relaxed">
+              <h3 className="mt-5 font-serif text-lg font-normal text-foreground">{p.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                 {p.body}
               </p>
             </div>
@@ -459,35 +470,45 @@ function Landing() {
         </div>
       </section>
 
-      {/* Featured Jobs */}
-      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6" aria-labelledby="featured-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-          <div>
-            <h2
-              id="featured-heading"
-              className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
+      {/* Featured jobs */}
+      <section
+        className="border-t border-border bg-secondary/20 py-16 sm:py-20"
+        aria-labelledby="featured-heading"
+      >
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500">
+                Open Roles
+              </span>
+              <h2
+                id="featured-heading"
+                className="mt-4 font-serif text-3xl font-normal leading-tight text-foreground sm:text-4xl"
+              >
+                Featured Accessible Roles
+              </h2>
+              <p className="mt-3 text-base text-stone-600 dark:text-stone-400">
+                Every listing labels its accessibility details as employer-provided.
+              </p>
+            </div>
+            <Link
+              to="/jobs"
+              search={{ q: "" }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#191716]/70 bg-card px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
             >
-              Featured Accessible Roles
-            </h2>
-            <p className="mt-1 text-sm text-stone-600 dark:text-stone-400 font-sans">
-              Every listing labels its accessibility details as employer-provided
-            </p>
+              Browse all {JOBS.length} accessible jobs
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
           </div>
-          <Link
-            to="/jobs"
-            search={{ q: "" }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 dark:border-stone-700 bg-card px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary transition-all"
-          >
-            Browse all {JOBS.length} accessible jobs →
-          </Link>
+
+          <ul className="grid gap-4">
+            {featured.map((job) => (
+              <li key={job.id}>
+                <JobCard job={job} />
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="grid gap-4">
-          {featured.map((job) => (
-            <li key={job.id}>
-              <JobCard job={job} />
-            </li>
-          ))}
-        </ul>
       </section>
     </>
   );

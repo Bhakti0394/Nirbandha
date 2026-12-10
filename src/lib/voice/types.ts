@@ -13,6 +13,7 @@ export type VoiceCommandType =
   | "nav_career_gps"
   | "nav_employer"
   | "nav_privacy"
+  | "nav_accessibility"
   | "nav_home"
   | "nav_back"
   | "nav_forward"
@@ -55,7 +56,11 @@ export type VoiceCommandType =
   | "wake"
   | "help"
   | "disable"
-  | "ask_question";
+  | "ask_question"
+  // Conversation: answers, confirmation and recovery
+  | "confirm"
+  | "cancel"
+  | "repeat";
 
 export type VoiceCommand = {
   type: VoiceCommandType;
@@ -88,13 +93,24 @@ export type VoiceNavConfig = {
 export const DEFAULT_VOICE_NAV_CONFIG: VoiceNavConfig = {
   enabled: false,
   wakeWord: "Jarvis",
-  // Explicitly addressing JARVIS prevents ordinary conversation from becoming a command.
-  wakeWordRequired: true,
+  // Plain commands such as "open job search" work. Questions still need the
+  // wake phrase, and consequential actions always ask for a yes.
+  wakeWordRequired: false,
   speechFeedback: true,
   showNumberedBadges: false,
   soundEffects: true,
   lang: "en-IN",
   ttsRate: 1.05,
+};
+
+export type ClickTextResult = {
+  success: boolean;
+  label?: string;
+  /** Set when more than one different control matched the spoken name. */
+  ambiguous?: boolean;
+  alternatives?: string[];
+  /** Set when the control takes typed text, so the voice layer can ask for it. */
+  field?: "text";
 };
 
 export type ClickableTarget = {

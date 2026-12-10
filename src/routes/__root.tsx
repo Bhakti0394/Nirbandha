@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AppStateProvider } from "../lib/app-state";
+import { AppStateProvider, useAppState } from "../lib/app-state";
 import { AuthProvider } from "../lib/auth-context";
 import { SiteFooter, SiteHeader } from "../components/site-header";
 import { Toaster } from "../components/ui/sonner";
@@ -152,6 +152,46 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function AppShell({
+  isPublicPage,
+  requiredRole,
+}: {
+  isPublicPage: boolean;
+  requiredRole: ReturnType<typeof requiredRoleForPath>;
+}) {
+  const { handsFreeEnabled } = useAppState();
+
+  return (
+    <div
+      className={`flex min-h-dvh flex-col bg-background text-foreground ${
+        handsFreeEnabled ? "pb-52 sm:pb-36" : "pb-14"
+      }`}
+    >
+      <SiteHeader />
+      <main id="main" className="flex-1 min-w-0">
+        {/* The landing page and job browsing are open to everyone; applying and the portals require an account. */}
+        {isPublicPage ? (
+          <Outlet />
+        ) : (
+          <PortalGate role={requiredRole}>
+            <Outlet />
+          </PortalGate>
+        )}
+      </main>
+      <SiteFooter />
+      <LiveCaptions />
+      <JarvisVoiceHud />
+      <VoiceAssistantModal />
+      <ReadingRuler />
+      <HandGestureIndicator />
+      <EyeGazeOverlay />
+      <HandsFreeMenu />
+      <CareerAssistant />
+      <Toaster />
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -162,29 +202,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <AppStateProvider>
-          <div className="flex min-h-dvh flex-col bg-background pb-14 text-foreground">
-            <SiteHeader />
-            <main id="main" className="flex-1 min-w-0">
-              {/* The landing page and job browsing are open to everyone; applying and the portals require an account. */}
-              {isPublicPage ? (
-                <Outlet />
-              ) : (
-                <PortalGate role={requiredRole}>
-                  <Outlet />
-                </PortalGate>
-              )}
-            </main>
-            <SiteFooter />
-            <LiveCaptions />
-            <JarvisVoiceHud />
-            <VoiceAssistantModal />
-            <ReadingRuler />
-            <HandGestureIndicator />
-            <EyeGazeOverlay />
-            <HandsFreeMenu />
-            <CareerAssistant />
-            <Toaster />
-          </div>
+          <AppShell isPublicPage={isPublicPage} requiredRole={requiredRole} />
         </AppStateProvider>
       </AuthProvider>
     </QueryClientProvider>

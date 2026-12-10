@@ -1,8 +1,10 @@
 /**
- * Hand mode and eye gaze must never track at the same time: two cursors driven
- * by two models fight over the same page. Turning either one on turns the other
- * off, including its camera stream, because the engines are driven by these
- * `enabled` flags.
+ * Only one hands-free input can be selected at a time.
+ *
+ * Eye gaze and Hand mode would fight over the camera and the pointer, and a
+ * microphone that listens while a camera tracks gives two competing cursors.
+ * So selecting one input turns the other two off, including their camera or
+ * microphone stream, because the engines are driven by these `enabled` flags.
  */
 
 export type HandsFreeInputFlags = {
@@ -11,31 +13,31 @@ export type HandsFreeInputFlags = {
   voice: boolean;
 };
 
+export type HandsFreeInputKey = keyof HandsFreeInputFlags;
+
 export type ExclusiveResult<T extends HandsFreeInputFlags> = {
   inputs: T;
-  /** Which input the change forced off, if any. */
-  disabled: "eye" | "gesture" | null;
+  /** Which inputs the change forced off. */
+  disabled: HandsFreeInputKey[];
 };
 
-/**
- * Applies one input toggle and enforces gaze/hand exclusivity.
- * Voice is untouched: it uses the microphone, not the camera.
- */
+/** Applies one input toggle and keeps exactly one input selected. */
 export function applyInputExclusivity<T extends HandsFreeInputFlags>(
   inputs: T,
-  input: keyof HandsFreeInputFlags,
+  input: HandsFreeInputKey,
   enabled: boolean,
 ): ExclusiveResult<T> {
-  const next: T = { ...inputs, [input]: enabled };
+  const keys: HandsFreeInputKey[] = ["eye", "gesture", "voice"];
+  const next = { ...inputs } as T;
+  const nextFlags = next as HandsFreeInputFlags;
 
-  let disabled: "eye" | "gesture" | null = null;
-  if (enabled && input === "gesture" && next.eye) {
-    next.eye = false;
-    disabled = "eye";
-  } else if (enabled && input === "eye" && next.gesture) {
-    next.gesture = false;
-    disabled = "gesture";
+  if (!enabled) {
+    nextFlags[input] = false;
+    return { inputs: next, disabled: [] };
   }
+
+  const disabled = keys.filter((key) => key !== input && nextFlags[key]);
+  for (const key of keys) nextFlags[key] = key === input;
 
   return { inputs: next, disabled };
 }

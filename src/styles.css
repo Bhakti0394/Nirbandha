@@ -243,6 +243,50 @@
   --warning: oklch(0.9 0.2 90);
   --warning-foreground: oklch(0 0 0);
   --highlight: oklch(0.9 0.2 100);
+
+  color-scheme: dark;
+}
+
+/* High contrast must also coat the surfaces and text that use fixed colours.
+   Without this, light hero and card colours stay while the text turns white. */
+.hc body {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.hc [class*="bg-[#F7F3EC]"],
+.hc [class*="bg-[#FAF7F2]"],
+.hc [class*="bg-[#FFFDF9]"],
+.hc [class*="bg-[#E8F7F4]"],
+.hc [class*="bg-white"],
+.hc [class*="bg-stone-50"],
+.hc [class*="bg-stone-100"] {
+  background-color: #0d0d0d !important;
+}
+
+.hc [class*="text-stone-"] {
+  color: #f5f2eb !important;
+}
+
+.hc [class*="text-[#191716]"] {
+  color: #ffffff !important;
+}
+
+.hc [class*="border-stone-"],
+.hc [class*="border-[#191716]"] {
+  border-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.hc [class*="placeholder:text-stone-"]::placeholder {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+.hc [class*="shadow-["] {
+  box-shadow: none !important;
+}
+
+.hc svg[aria-hidden="true"] {
+  opacity: 1;
 }
 
 /* Product density. 14px keeps a laptop at Windows 125–150% from looking magnified.
@@ -300,6 +344,10 @@ html[data-line-spacing="loose"] dd {
 }
 
 /* Reduced Distraction Mode: Declutter backgrounds, gradients, and decorative distractions */
+html[data-reduced-distraction="true"] .pointer-events-none[aria-hidden="true"] {
+  display: none !important;
+}
+
 html[data-reduced-distraction="true"] .surface-card {
   box-shadow: none !important;
   border-width: 1.5px !important;

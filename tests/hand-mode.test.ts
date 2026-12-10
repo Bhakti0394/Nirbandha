@@ -442,8 +442,8 @@ describe("two-finger scroll inertia", () => {
 // Mutual exclusion with eye gaze
 // ============================================================================
 
-describe("hand mode and eye gaze are mutually exclusive", () => {
-  it("turns gaze off when Hand mode is turned on", () => {
+describe("only one hands-free input is selected at a time", () => {
+  it("turns gaze and voice off when Hand mode is turned on", () => {
     const result = applyInputExclusivity(
       { eye: true, gesture: false, voice: true },
       "gesture",
@@ -451,24 +451,29 @@ describe("hand mode and eye gaze are mutually exclusive", () => {
     );
     expect(result.inputs.gesture).toBe(true);
     expect(result.inputs.eye).toBe(false);
-    expect(result.inputs.voice).toBe(true);
-    expect(result.disabled).toBe("eye");
+    expect(result.inputs.voice).toBe(false);
+    expect(result.disabled).toEqual(["eye", "voice"]);
   });
 
-  it("turns Hand mode off when gaze is turned on", () => {
-    const result = applyInputExclusivity({ eye: false, gesture: true, voice: false }, "eye", true);
+  it("turns Hand mode and voice off when gaze is turned on", () => {
+    const result = applyInputExclusivity({ eye: false, gesture: true, voice: true }, "eye", true);
     expect(result.inputs.eye).toBe(true);
     expect(result.inputs.gesture).toBe(false);
-    expect(result.disabled).toBe("gesture");
+    expect(result.inputs.voice).toBe(false);
+    expect(result.disabled).toEqual(["gesture", "voice"]);
+  });
+
+  it("turns gaze and Hand mode off when voice is turned on", () => {
+    const result = applyInputExclusivity({ eye: true, gesture: true, voice: false }, "voice", true);
+    expect(result.inputs.voice).toBe(true);
+    expect(result.inputs.eye).toBe(false);
+    expect(result.inputs.gesture).toBe(false);
+    expect(result.disabled).toEqual(["eye", "gesture"]);
   });
 
   it("changes nothing else when an input is switched off", () => {
-    const result = applyInputExclusivity(
-      { eye: true, gesture: false, voice: true },
-      "gesture",
-      false,
-    );
-    expect(result.inputs.eye).toBe(true);
-    expect(result.disabled).toBeNull();
+    const result = applyInputExclusivity({ eye: true, gesture: false, voice: false }, "eye", false);
+    expect(result.inputs.eye).toBe(false);
+    expect(result.disabled).toEqual([]);
   });
 });

@@ -161,7 +161,9 @@ function JobsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">Find your next opportunity</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">
+        Find your next opportunity
+      </h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">
         Find work that fits your skills and the support you need to apply, interview, and work.
       </p>

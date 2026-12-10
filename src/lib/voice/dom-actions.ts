@@ -1,4 +1,4 @@
-import type { ClickableTarget } from "./types";
+import type { ClickTextResult, ClickableTarget } from "./types";
 
 let currentTargets: ClickableTarget[] = [];
 let overlayContainer: HTMLDivElement | null = null;
@@ -17,10 +17,78 @@ const INTERACTIVE_SELECTORS = [
 ].join(", ");
 
 /**
- * Checks if an element is visible in the viewport and not obscured.
+ * The voice panel and the badge overlay are never targets for a spoken
+ * command. aria-hidden alone is not enough: a closed dialog can leave a stale
+ * aria-hidden on the page, and its controls are still usable.
  */
-function isElementVisible(el: HTMLElement): boolean {
-  if (!el.isConnected || el.offsetParent === null) return false;
+const EXCLUDED_ANCESTORS = [
+  "#jarvis-numbered-badges-overlay",
+  "[data-voice-hud='true']",
+  "[inert]",
+].join(", ");
+
+function cleanLabel(text: string | null | undefined) {
+  return (text ?? "").replace(/\s+/g, " ").trim();
+}
+
+function textOfIds(ids: string): string {
+  if (typeof document === "undefined") return "";
+  return ids
+    .split(/\s+/)
+    .map((id) => cleanLabel(document.getElementById(id)?.textContent))
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Builds the same name a screen reader uses: aria-label, aria-labelledby, then
+ * the field's own label, then title, placeholder or visible text.
+ */
+export function getElementLabel(el: HTMLElement): string {
+  const ariaLabel = cleanLabel(el.getAttribute("aria-label"));
+  if (ariaLabel) return ariaLabel;
+
+  const labelledBy = el.getAttribute("aria-labelledby");
+  if (labelledBy) {
+    const name = textOfIds(labelledBy);
+    if (name) return name;
+  }
+
+  if (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement
+  ) {
+    if (el.id) {
+      const forLabel = Array.from(document.querySelectorAll<HTMLLabelElement>("label")).find(
+        (label) => label.htmlFor === el.id,
+      );
+      const name = cleanLabel(forLabel?.textContent);
+      if (name) return name;
+    }
+    const wrapper = el.closest("label");
+    const wrapperName = cleanLabel(wrapper?.textContent);
+    if (wrapperName) return wrapperName;
+    const placeholder = cleanLabel(el.getAttribute("placeholder"));
+    if (placeholder) return placeholder;
+  }
+
+  const title = cleanLabel(el.getAttribute("title"));
+  if (title) return title;
+
+  const text = cleanLabel(el.innerText || el.textContent);
+  if (text) return text.slice(0, 40);
+  return el.tagName.toLowerCase();
+}
+
+/** True when the element is rendered, even if it is outside the viewport. */
+function isRendered(el: HTMLElement): boolean {
+  if (!el.isConnected) return false;
+  if (el.offsetParent === null && el.tagName !== "BODY") {
+    // position: fixed has no offsetParent, so check the box instead.
+    const box = el.getBoundingClientRect();
+    if (box.width <= 0 && box.height <= 0) return false;
+  }
   const style = window.getComputedStyle(el);
   if (
     style.display === "none" ||
@@ -32,50 +100,30 @@ function isElementVisible(el: HTMLElement): boolean {
   }
   const rect = el.getBoundingClientRect();
   if (rect.width <= 4 || rect.height <= 4) return false;
+  if (el.closest(EXCLUDED_ANCESTORS)) return false;
+  if (el.getAttribute("aria-disabled") === "true") return false;
+  return true;
+}
 
-  // Check if within or reasonably near the visible viewport
+/** True when the element is also inside the current viewport. */
+function isInViewport(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect();
   const viewHeight = window.innerHeight || document.documentElement.clientHeight;
   const viewWidth = window.innerWidth || document.documentElement.clientWidth;
-
   return rect.top < viewHeight && rect.bottom > 0 && rect.left < viewWidth && rect.right > 0;
 }
 
-/**
- * Gets a human-readable label for a clickable element.
- */
-function getElementLabel(el: HTMLElement): string {
-  const aria = el.getAttribute("aria-label") || el.getAttribute("aria-labelledby");
-  if (aria) return aria;
-  const title = el.getAttribute("title");
-  if (title) return title;
-  const placeholder = el.getAttribute("placeholder");
-  if (placeholder) return `Input: ${placeholder}`;
-  const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
-  if (text) return text.slice(0, 30);
-  return el.tagName.toLowerCase();
-}
-
-/**
- * Scans the current page DOM for visible interactive targets and registers them.
- */
-export function scanClickableTargets(): ClickableTarget[] {
-  if (typeof document === "undefined") return [];
-
+function collectTargets(viewportOnly: boolean): HTMLElement[] {
   const elements = Array.from(document.querySelectorAll<HTMLElement>(INTERACTIVE_SELECTORS));
-  const visible = elements.filter(isElementVisible);
+  const visible = elements.filter((el) => isRendered(el) && (!viewportOnly || isInViewport(el)));
 
-  // Filter out redundant nested elements (e.g. icon inside a button)
   const deduped: HTMLElement[] = [];
   for (const el of visible) {
-    // If element is inside another interactive element already in list, skip child
     const parentInteractive = el.parentElement?.closest<HTMLElement>(INTERACTIVE_SELECTORS);
-    if (parentInteractive && visible.includes(parentInteractive)) {
-      continue;
-    }
+    if (parentInteractive && visible.includes(parentInteractive)) continue;
     deduped.push(el);
   }
 
-  // Sort elements in visual reading order: top-to-bottom, left-to-right
   deduped.sort((a, b) => {
     const ra = a.getBoundingClientRect();
     const rb = b.getBoundingClientRect();
@@ -84,7 +132,11 @@ export function scanClickableTargets(): ClickableTarget[] {
     return ra.left - rb.left;
   });
 
-  currentTargets = deduped.map((el, idx) => {
+  return deduped;
+}
+
+function toTargets(elements: HTMLElement[]): ClickableTarget[] {
+  return elements.map((el, idx) => {
     const rect = el.getBoundingClientRect();
     let type: ClickableTarget["type"] = "button";
     const tag = el.tagName.toLowerCase();
@@ -101,17 +153,23 @@ export function scanClickableTargets(): ClickableTarget[] {
       type,
     };
   });
-
-  return currentTargets;
 }
 
 /**
- * Renders high-contrast numbered badges over every registered interactive element.
+ * Scans the page for interactive targets. Numbered badges only cover the
+ * viewport, but a spoken name can reach a control further down the page.
  */
+export function scanClickableTargets(options: { viewportOnly?: boolean } = {}): ClickableTarget[] {
+  if (typeof document === "undefined") return [];
+  currentTargets = toTargets(collectTargets(options.viewportOnly === true));
+  return currentTargets;
+}
+
+/** Renders high-contrast numbered badges over every visible interactive element. */
 export function renderNumberedBadgesOverlay(): void {
   if (typeof document === "undefined") return;
 
-  const targets = scanClickableTargets();
+  const targets = scanClickableTargets({ viewportOnly: true });
 
   if (!overlayContainer) {
     overlayContainer = document.createElement("div");
@@ -134,7 +192,6 @@ export function renderNumberedBadgesOverlay(): void {
     badge.className = "jarvis-badge-tag";
     badge.innerText = String(target.id);
 
-    // Precise inline coordinates over top-left edge of the element
     const top = Math.max(0, rect.top - 6);
     const left = Math.max(0, rect.left - 6);
 
@@ -157,8 +214,6 @@ export function renderNumberedBadgesOverlay(): void {
     badge.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
     badge.style.pointerEvents = "none";
     badge.style.zIndex = "99999";
-    badge.style.transform = "scale(1)";
-    badge.style.transition = "transform 0.15s ease-out";
 
     fragment.appendChild(badge);
   }
@@ -166,9 +221,6 @@ export function renderNumberedBadgesOverlay(): void {
   overlayContainer.appendChild(fragment);
 }
 
-/**
- * Removes the numbered badges overlay from the DOM.
- */
 export function removeNumberedBadgesOverlay(): void {
   if (overlayContainer) {
     overlayContainer.remove();
@@ -176,9 +228,7 @@ export function removeNumberedBadgesOverlay(): void {
   }
 }
 
-/**
- * Highlights a targeted element with a brief animated ring.
- */
+/** Highlights a targeted element with a brief animated ring. */
 function flashElementHighlight(el: HTMLElement): void {
   const originalOutline = el.style.outline;
   const originalOffset = el.style.outlineOffset;
@@ -197,58 +247,115 @@ function flashElementHighlight(el: HTMLElement): void {
   }, 750);
 }
 
-/**
- * Clicks a target by its numbered ID.
- */
-export function executeClickNumber(id: number): { success: boolean; label?: string } {
-  // Re-scan if empty
-  if (currentTargets.length === 0) {
-    scanClickableTargets();
+/** True for a field that accepts typed text, not a button or a checkbox. */
+function isTextField(el: HTMLElement): boolean {
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (el instanceof HTMLInputElement) {
+    return ["text", "search", "email", "tel", "url", "number", "date", "password", ""].includes(
+      el.type,
+    );
   }
+  return el.getAttribute("contenteditable") === "true";
+}
+
+/** Writes text into the one field with this accessible name. */
+export function executeFieldValue(label: string, value: string): { success: boolean } {
+  const clean = cleanLabel(label).toLowerCase();
+  const targets = toTargets(collectTargets(false));
+  const match = targets.find(
+    (t) =>
+      t.label.toLowerCase() === clean && t.element instanceof HTMLElement && isTextField(t.element),
+  );
+  if (!match) return { success: false };
+  const field = match.element as HTMLInputElement | HTMLTextAreaElement;
+  field.focus({ preventScroll: true });
+  setNativeValue(field, value);
+  return { success: true };
+}
+
+function activateTarget(el: HTMLElement) {
+  flashElementHighlight(el);
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.focus({ preventScroll: true });
+  el.click();
+}
+
+type RunOptions = { dryRun?: boolean };
+
+/** Clicks a target by its numbered ID. */
+export function executeClickNumber(
+  id: number,
+  options: RunOptions = {},
+): { success: boolean; label?: string } {
+  if (currentTargets.length === 0) scanClickableTargets({ viewportOnly: true });
 
   const target = currentTargets.find((t) => t.id === id);
   if (!target || !target.element.isConnected) {
-    // Try re-scanning one time in case layout shifted
-    scanClickableTargets();
+    scanClickableTargets({ viewportOnly: true });
     const retry = currentTargets.find((t) => t.id === id);
     if (!retry) return { success: false };
-    flashElementHighlight(retry.element);
-    retry.element.scrollIntoView({ behavior: "smooth", block: "center" });
-    retry.element.focus();
-    retry.element.click();
+    if (!options.dryRun) activateTarget(retry.element);
     return { success: true, label: retry.label };
   }
 
-  flashElementHighlight(target.element);
-  target.element.scrollIntoView({ behavior: "smooth", block: "center" });
-  target.element.focus();
-  target.element.click();
+  if (!options.dryRun) activateTarget(target.element);
   return { success: true, label: target.label };
 }
 
 /**
- * Clicks an interactive element by matching text/label.
+ * Clicks the one control that carries this exact accessible name.
  */
-export function executeClickText(query: string): { success: boolean; label?: string } {
+export function executeClickLabel(label: string, options: RunOptions = {}): ClickTextResult {
+  if (!label) return { success: false };
+  const clean = cleanLabel(label).toLowerCase();
+  const targets = toTargets(collectTargets(false));
+  const match = targets.find((t) => t.label.toLowerCase() === clean);
+  if (!match) return { success: false };
+  if (!options.dryRun) activateTarget(match.element);
+  return { success: true, label: match.label };
+}
+
+/**
+ * Clicks an interactive element by matching its accessible name.
+ * If the spoken name fits more than one different control, nothing is clicked
+ * and the caller is asked to choose.
+ */
+export function executeClickText(query: string, options: RunOptions = {}): ClickTextResult {
   if (!query) return { success: false };
-  const clean = query.toLowerCase().trim();
-  scanClickableTargets();
+  const clean = cleanLabel(query).toLowerCase();
+  if (clean.length < 2) return { success: false };
 
-  // Find best match: exact > startsWith > includes
-  let match = currentTargets.find((t) => t.label.toLowerCase() === clean);
-  if (!match) {
-    match = currentTargets.find((t) => t.label.toLowerCase().startsWith(clean));
-  }
-  if (!match) {
-    match = currentTargets.find((t) => t.label.toLowerCase().includes(clean));
+  const targets = toTargets(collectTargets(false));
+
+  const exact = targets.find((t) => t.label.toLowerCase() === clean);
+  if (exact) {
+    if (!options.dryRun) activateTarget(exact.element);
+    return {
+      success: true,
+      label: exact.label,
+      ...(isTextField(exact.element) ? { field: "text" as const } : {}),
+    };
   }
 
-  if (match) {
-    flashElementHighlight(match.element);
-    match.element.scrollIntoView({ behavior: "smooth", block: "center" });
-    match.element.focus();
-    match.element.click();
-    return { success: true, label: match.label };
+  const partial = targets.filter((t) => {
+    const label = t.label.toLowerCase();
+    return label.includes(clean) || (clean.length > 4 && clean.includes(label) && label.length > 3);
+  });
+
+  const alternatives = Array.from(new Set(partial.map((t) => t.label)));
+
+  if (alternatives.length > 1) {
+    return { success: false, ambiguous: true, alternatives: alternatives.slice(0, 4) };
+  }
+
+  const single = partial.length === 1 ? partial[0] : undefined;
+  if (single) {
+    if (!options.dryRun) activateTarget(single.element);
+    return {
+      success: true,
+      label: single.label,
+      ...(isTextField(single.element) ? { field: "text" as const } : {}),
+    };
   }
 
   return { success: false };
@@ -274,7 +381,7 @@ export function executeSelectJobCard(position: number): { success: boolean; labe
   const label = card.getAttribute("aria-label") || getElementLabel(card);
   const detailsLink = card.querySelector<HTMLAnchorElement>("a[href*='/jobs/']");
   if (detailsLink) {
-    detailsLink.focus();
+    detailsLink.focus({ preventScroll: true });
     detailsLink.click();
   } else {
     card.click();
@@ -283,9 +390,7 @@ export function executeSelectJobCard(position: number): { success: boolean; labe
   return { success: true, label };
 }
 
-/**
- * Smoothly scrolls the window in the given direction.
- */
+/** Smoothly scrolls the window in the given direction. */
 export function executeScroll(direction: "down" | "up" | "top" | "bottom"): void {
   if (typeof window === "undefined") return;
 
@@ -303,12 +408,28 @@ export function executeScroll(direction: "down" | "up" | "top" | "bottom"): void
 }
 
 /**
- * Searches for an input on the current page, inputs the query, and triggers search.
+ * Writes a value the way a user typing would, so React's own state updates.
+ * A plain `input.value = x` is ignored by React's value tracker.
  */
-export function executeSearchQuery(query: string): boolean {
-  if (typeof document === "undefined") return false;
+function setNativeValue(
+  field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+  value: string,
+) {
+  const prototype =
+    field instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : field instanceof HTMLSelectElement
+        ? HTMLSelectElement.prototype
+        : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+  if (setter) setter.call(field, value);
+  else field.value = value;
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.dispatchEvent(new Event("change", { bubbles: true }));
+}
 
-  // Search input selectors
+/** Finds the first visible search or filter field on the page. */
+function findSearchField(): HTMLInputElement | null {
   const selectors = [
     'input[type="search"]',
     'input[placeholder*="search" i]',
@@ -318,104 +439,80 @@ export function executeSearchQuery(query: string): boolean {
     'input[type="text"]',
   ];
 
-  let input: HTMLInputElement | null = null;
-  for (const s of selectors) {
-    const found = document.querySelector<HTMLInputElement>(s);
-    if (found && isElementVisible(found)) {
-      input = found;
-      break;
-    }
+  for (const selector of selectors) {
+    const found = document.querySelector<HTMLInputElement>(selector);
+    if (found && isRendered(found)) return found;
   }
+  return null;
+}
 
+/** Fills a search field and runs the page's own search. */
+export function executeSearchQuery(query: string): boolean {
+  if (typeof document === "undefined") return false;
+  const input = findSearchField();
   if (!input) return false;
 
   flashElementHighlight(input);
-  input.focus();
-  input.value = query;
-
-  // Dispatch React-compatible events
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-
-  // Check for parent form or submit button
+  input.focus({ preventScroll: true });
+  setNativeValue(input, query);
   const form = input.closest("form");
   if (form) {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   } else {
-    // Send Enter key
     input.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }),
     );
   }
-
   return true;
 }
 
-/**
- * Types text into the currently active element if it's an input or textarea.
- */
+/** Types text into the focused field. */
 export function executeTypeText(text: string): boolean {
   if (typeof document === "undefined") return false;
   const active = document.activeElement;
 
   if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
-    active.value = active.value ? `${active.value} ${text}` : text;
-    active.dispatchEvent(new Event("input", { bubbles: true }));
-    active.dispatchEvent(new Event("change", { bubbles: true }));
+    setNativeValue(active, active.value ? `${active.value} ${text}` : text);
     return true;
   }
-
   return false;
 }
 
-/**
- * Clears the active or primary input field.
- */
+/** Clears the focused field, or the main search field. */
 export function executeClearInput(): boolean {
   if (typeof document === "undefined") return false;
   const active = document.activeElement;
 
   if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
-    active.value = "";
-    active.dispatchEvent(new Event("input", { bubbles: true }));
-    active.dispatchEvent(new Event("change", { bubbles: true }));
+    setNativeValue(active, "");
     return true;
   }
 
-  const searchInput = document.querySelector<HTMLInputElement>(
-    'input[type="search"], input[placeholder*="search" i]',
-  );
+  const searchInput = findSearchField();
   if (searchInput) {
-    searchInput.value = "";
-    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-    searchInput.dispatchEvent(new Event("change", { bubbles: true }));
+    setNativeValue(searchInput, "");
     return true;
   }
-
   return false;
 }
 
-/**
- * Extracts clean, readable text from the main page content for text-to-speech.
- */
+/** Extracts clean, readable text from the main page content for text-to-speech. */
 export function readMainPageContent(): string {
   if (typeof document === "undefined") return "";
 
   const main = document.getElementById("main") || document.querySelector("main") || document.body;
   if (!main) return "";
 
-  // Clone to avoid modifying DOM
   const clone = main.cloneNode(true) as HTMLElement;
 
-  // Remove script, style, svg, hidden elements
   const toRemove = clone.querySelectorAll(
-    "script, style, svg, noscript, [aria-hidden='true'], #jarvis-numbered-badges-overlay, nav, footer",
+    "script, style, svg, noscript, [aria-hidden='true'], #jarvis-numbered-badges-overlay, nav, footer, [data-voice-hud='true']",
   );
   toRemove.forEach((el) => el.remove());
 
   const text = (clone.innerText || clone.textContent || "")
     .replace(/\s+/g, " ")
-    .replace(/\[\d+\]/g, "") // remove badge tags
+    .replace(/\[\d+\]/g, "")
     .trim();
 
   return text.slice(0, 2000);

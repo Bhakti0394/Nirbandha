@@ -296,13 +296,7 @@ function Landing() {
               Job title, accommodation (screen reader, captions, wheelchair), or city.
             </p>
             <div className="mt-3">
-              <JobSearchBar
-                value={q}
-                onChange={setQ}
-                onSubmit={search}
-                id="hero-search"
-                compact
-              />
+              <JobSearchBar value={q} onChange={setQ} onSubmit={search} id="hero-search" compact />
             </div>
             <h3 className="mt-4 text-xs uppercase tracking-wider font-serif text-stone-500">
               Quick accessibility filters
@@ -416,7 +410,10 @@ function Landing() {
 
       {/* Multi-Modal Access Features */}
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-labelledby="multimodal-heading">
-        <h2 id="multimodal-heading" className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground">
+        <h2
+          id="multimodal-heading"
+          className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
+        >
           Multi-Modal Accessible Interaction
         </h2>
         <p className="mt-2 max-w-2xl text-sm sm:text-base text-stone-600 dark:text-stone-400 font-sans">
@@ -466,7 +463,10 @@ function Landing() {
       <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6" aria-labelledby="featured-heading">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
           <div>
-            <h2 id="featured-heading" className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground">
+            <h2
+              id="featured-heading"
+              className="font-serif text-xl sm:text-[1.65rem] font-normal text-foreground"
+            >
               Featured Accessible Roles
             </h2>
             <p className="mt-1 text-sm text-stone-600 dark:text-stone-400 font-sans">

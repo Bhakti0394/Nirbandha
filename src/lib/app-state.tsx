@@ -32,9 +32,9 @@ export type LineSpacing = "normal" | "relaxed" | "loose";
 export type HandsFreeInputs = { eye: boolean; gesture: boolean; voice: boolean };
 
 export const DEFAULT_HANDS_FREE_INPUTS: HandsFreeInputs = {
-  eye: true,
+  eye: false,
   gesture: true,
-  voice: true,
+  voice: false,
 };
 
 export type Profile = {
@@ -555,9 +555,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // Sensors always start off. The previous session's master switch is not
     // restored, so a camera or microphone never starts without a fresh choice.
     setHandsFreeEnabledState(false);
+    // Only one input is allowed, so an older saved state with several inputs on
+    // keeps the first one in priority order: Hand mode, then eye gaze, then voice.
+    const savedInputs = { ...DEFAULT_HANDS_FREE_INPUTS, ...(s.handsFreeInputs ?? {}) };
+    const selectedInput = savedInputs.gesture
+      ? "gesture"
+      : savedInputs.eye
+        ? "eye"
+        : savedInputs.voice
+          ? "voice"
+          : null;
     setHandsFreeInputs({
-      ...DEFAULT_HANDS_FREE_INPUTS,
-      ...(s.handsFreeInputs ?? {}),
+      eye: selectedInput === "eye",
+      gesture: selectedInput === "gesture",
+      voice: selectedInput === "voice",
     });
     if (s.gestureConfig) {
       setGestureConfig({
@@ -590,8 +601,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         ...s.voiceNavConfig,
         // Microphone requires explicit activation or preset selection each session
         enabled: false,
-        // Voice commands must always be deliberately addressed to JARVIS.
-        wakeWordRequired: true,
+        // Plain commands work when voice is on. Questions and confirmations
+        // still need the wake phrase or a clear yes.
+        wakeWordRequired: false,
       });
     }
     setTheme(s.theme ?? "light");
@@ -728,7 +740,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    document.documentElement.classList.toggle("dark", theme === "dark");
+    // High contrast uses the dark palette, so both classes stay in sync.
+    document.documentElement.classList.toggle("dark", theme === "dark" || highContrast);
     document.documentElement.classList.toggle("hc", highContrast);
     document.documentElement.dataset["fontSize"] = fontSize;
     document.documentElement.dataset["motion"] = motion;
@@ -774,42 +787,70 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const applyPreset = useCallback((preset: AccessibilityPreset) => {
     setActivePresetState(preset);
     if (preset === "blind") {
+      // Screen Reader mode: dark high-contrast palette, large text, calm motion,
+      // roomier lines and a quieter page. Subtitles stay on for spoken audio cues.
       setHighContrast(true);
-      setFontSize("x-large");
-      setMotion("reduced");
-      setLiveCaptions(true);
-      setDyslexiaFont(false);
-    } else if (preset === "motor") {
       setFontSize("large");
       setMotion("reduced");
+      setLineSpacing("relaxed");
+      setReducedDistraction(true);
+      setLiveCaptions(true);
+      setDyslexiaFont(false);
+      setReadingRuler(false);
+    } else if (preset === "motor") {
+      setHighContrast(false);
+      setFontSize("large");
+      setMotion("reduced");
+      setLineSpacing("normal");
+      setReducedDistraction(false);
       setLiveCaptions(false);
       setDyslexiaFont(false);
+      setReadingRuler(false);
       setVoiceAssistantOpen(false);
       setHandsFreeEnabledState(true);
       handsFreeEnabledRef.current = true;
-      setHandsFreeInputs((prev) => ({ ...prev, voice: true }));
+      handsFreeInputsRef.current = { eye: false, gesture: false, voice: true };
+      setHandsFreeInputs({ eye: false, gesture: false, voice: true });
+      setEyeTrackingConfig((c) => ({ ...c, enabled: false }));
       setVoiceNavConfig((c) => ({
         ...c,
         enabled: true,
-        wakeWordRequired: true,
+        wakeWordRequired: false,
         showNumberedBadges: true,
       }));
       // Motor mode is intentionally voice-first. Do not activate the camera or
       // require hand movement from people with limited or no hand mobility.
       setGestureConfig((c) => ({ ...c, enabled: false }));
     } else if (preset === "deaf") {
+      // Hearing mode: captions on, everything else back to a calm default.
       setLiveCaptions(true);
       setHighContrast(false);
+      setDyslexiaFont(false);
+      setMotion("normal");
+      setFontSize("medium");
+      setLineSpacing("normal");
+      setReducedDistraction(false);
+      setReadingRuler(false);
     } else if (preset === "cognitive") {
+      // Focus mode: easier reading and fewer visual distractions.
       setDyslexiaFont(true);
       setMotion("reduced");
       setFontSize("large");
+      setLineSpacing("relaxed");
+      setReducedDistraction(true);
+      setLiveCaptions(false);
+      setHighContrast(false);
+      setReadingRuler(false);
     } else if (preset === "custom") {
+      // Full reset, so no setting from an earlier preset stays behind.
       setHighContrast(false);
       setFontSize("medium");
       setMotion("normal");
       setDyslexiaFont(false);
+      setLineSpacing("normal");
+      setReducedDistraction(false);
       setLiveCaptions(false);
+      setReadingRuler(false);
       setVoiceAssistantOpen(false);
       setVoiceNavConfig((c) => ({ ...c, enabled: false, showNumberedBadges: false }));
     }
@@ -836,8 +877,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (enabled) {
       handsFreeEnabledRef.current = true;
       setHandsFreeEnabledState(true);
-      setHandsFreeInputs((prev) => ({ ...prev, gesture: true, eye: false }));
+      handsFreeInputsRef.current = { eye: false, gesture: true, voice: false };
+      setHandsFreeInputs({ eye: false, gesture: true, voice: false });
       setEyeTrackingConfig((c) => ({ ...c, enabled: false }));
+      setVoiceNavConfig((c) => ({ ...c, enabled: false }));
     }
     setGestureConfig((c) => ({ ...c, enabled }));
   }, []);
@@ -846,8 +889,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (enabled) {
       handsFreeEnabledRef.current = true;
       setHandsFreeEnabledState(true);
-      setHandsFreeInputs((prev) => ({ ...prev, eye: true, gesture: false }));
+      handsFreeInputsRef.current = { eye: true, gesture: false, voice: false };
+      setHandsFreeInputs({ eye: true, gesture: false, voice: false });
       setGestureConfig((c) => ({ ...c, enabled: false }));
+      setVoiceNavConfig((c) => ({ ...c, enabled: false }));
     }
     setEyeTrackingConfig((c) => ({ ...c, enabled }));
   }, []);
@@ -857,8 +902,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setHandsFreeInputs(inputs);
     handsFreeInputsRef.current = inputs;
 
-    if (disabled === "eye") setEyeTrackingConfig((c) => ({ ...c, enabled: false }));
-    if (disabled === "gesture") setGestureConfig((c) => ({ ...c, enabled: false }));
+    for (const key of disabled) {
+      if (key === "eye") setEyeTrackingConfig((c) => ({ ...c, enabled: false }));
+      if (key === "gesture") setGestureConfig((c) => ({ ...c, enabled: false }));
+      if (key === "voice") setVoiceNavConfig((c) => ({ ...c, enabled: false }));
+    }
 
     if (!handsFreeEnabledRef.current) return;
     if (input === "eye") setEyeTrackingConfig((c) => ({ ...c, enabled }));
@@ -879,7 +927,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (enabled) {
       handsFreeEnabledRef.current = true;
       setHandsFreeEnabledState(true);
-      setHandsFreeInputs((prev) => ({ ...prev, voice: true }));
+      handsFreeInputsRef.current = { eye: false, gesture: false, voice: true };
+      setHandsFreeInputs({ eye: false, gesture: false, voice: true });
+      setGestureConfig((c) => ({ ...c, enabled: false }));
+      setEyeTrackingConfig((c) => ({ ...c, enabled: false }));
     }
     setVoiceNavConfig((c) => ({ ...c, enabled }));
   }, []);

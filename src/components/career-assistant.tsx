@@ -112,7 +112,7 @@ function answer(q: string, profile: Profile, jobs: Job[]): { text: string; jobId
 }
 
 export function CareerAssistant() {
-  const { profile, allJobs, findJob } = useAppState();
+  const { profile, allJobs, findJob, handsFreeEnabled } = useAppState();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [msgs, setMsgs] = useState<Msg[]>([
@@ -152,7 +152,9 @@ export function CareerAssistant() {
     <>
       <button
         type="button"
-        className="fixed bottom-3 right-3 z-40 flex items-center gap-1.5 rounded-full border border-[#191716] bg-[#FFFDF9] dark:bg-[#201E1C] p-1 shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-transform"
+        className={`fixed right-3 z-40 flex items-center gap-1.5 rounded-full border border-[#191716] bg-[#FFFDF9] p-1 shadow-md transition-transform hover:-translate-y-0.5 active:translate-y-0 dark:bg-[#201E1C] ${
+          handsFreeEnabled ? "bottom-44 sm:bottom-32" : "bottom-3"
+        }`}
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-controls="career-assistant-panel"

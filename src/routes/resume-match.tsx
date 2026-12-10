@@ -66,7 +66,9 @@ function ResumeMatchPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">Resume to Job Match</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-[1.65rem]">
+            Resume to Job Match
+          </h1>
           <p className="mt-1 text-muted-foreground">
             Ableo AI analyzes your resume against target job requirements, identifying matched
             skills, missing criteria, and ATS recommendations.

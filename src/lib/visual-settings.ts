@@ -74,7 +74,8 @@ export function sanitizeVisualSettings(raw: unknown): VisualSettings {
  * Apply visual settings onto a root HTML element without altering unrelated DOM state.
  */
 export function applyVisualSettingsToDocument(root: HTMLElement, settings: VisualSettings): void {
-  root.classList.toggle("dark", settings.theme === "dark");
+  // High contrast is always a dark palette, so the dark theme tokens must apply too.
+  root.classList.toggle("dark", settings.theme === "dark" || settings.highContrast);
   root.classList.toggle("hc", settings.highContrast);
   root.dataset["fontSize"] = settings.fontSize;
   root.dataset["motion"] = settings.motion;
@@ -122,5 +123,5 @@ export function resolveToggleTheme(current: ThemeTransitionInput): ThemeTransiti
  * Synchronous pre-paint script injected in Document <head> to prevent light-to-dark/hc flash.
  */
 export function buildPreHydrationVisualScript(): string {
-  return `(function(){try{var k=${JSON.stringify(VISUAL_SETTINGS_STORAGE_KEY)};var raw=window.localStorage.getItem(k);if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||Array.isArray(s))return;var d=document.documentElement;var dark=s.theme==="dark";var hc=s.highContrast===true;d.classList.toggle("dark",dark);d.classList.toggle("hc",hc);var fs=s.fontSize;d.dataset.fontSize=(fs==="small"||fs==="medium"||fs==="large"||fs==="x-large")?fs:"medium";var mo=s.motion;d.dataset.motion=(mo==="normal"||mo==="reduced")?mo:"normal";d.dataset.dyslexia=s.dyslexiaFont===true?"true":"false";var ls=s.lineSpacing;d.dataset.lineSpacing=(ls==="normal"||ls==="relaxed"||ls==="loose")?ls:"normal";d.dataset.reducedDistraction=s.reducedDistraction===true?"true":"false";}catch(e){}})();`;
+  return `(function(){try{var k=${JSON.stringify(VISUAL_SETTINGS_STORAGE_KEY)};var raw=window.localStorage.getItem(k);if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||Array.isArray(s))return;var d=document.documentElement;var dark=s.theme==="dark";var hc=s.highContrast===true;var dark=s.theme==="dark"||hc;d.classList.toggle("dark",dark);d.classList.toggle("hc",hc);var fs=s.fontSize;d.dataset.fontSize=(fs==="small"||fs==="medium"||fs==="large"||fs==="x-large")?fs:"medium";var mo=s.motion;d.dataset.motion=(mo==="normal"||mo==="reduced")?mo:"normal";d.dataset.dyslexia=s.dyslexiaFont===true?"true":"false";var ls=s.lineSpacing;d.dataset.lineSpacing=(ls==="normal"||ls==="relaxed"||ls==="loose")?ls:"normal";d.dataset.reducedDistraction=s.reducedDistraction===true?"true":"false";}catch(e){}})();`;
 }

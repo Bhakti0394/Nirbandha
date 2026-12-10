@@ -59,8 +59,12 @@ export function JarvisVoiceHud() {
     lastActionFeedback,
     announcement,
     showBadges,
+    prompt,
     toggleStandby,
     toggleBadges,
+    cancelInteraction,
+    repeatPrompt,
+    retryListening,
   } = useJarvisVoice({
     config: voiceNavConfig,
     onConfigChange: setVoiceNavConfig,
@@ -106,6 +110,7 @@ export function JarvisVoiceHud() {
       </div>
 
       <aside
+        data-voice-hud="true"
         aria-label="Janvi Voice Navigation HUD"
         className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 rounded-2xl border-2 border-[#191716] bg-card/95 p-3.5 shadow-[4px_4px_0px_#191716] backdrop-blur-md max-w-sm w-[min(21rem,calc(100vw-2rem))] transition-all dark:border-stone-700"
       >
@@ -205,6 +210,35 @@ export function JarvisVoiceHud() {
         {/* Collapsible Body */}
         {!collapsed && (
           <div className="space-y-2.5 pt-1">
+            {/* Microphone problem: plain reason and a retry */}
+            {(status === "permission_denied" || status === "unsupported" || status === "error") && (
+              <div
+                role="status"
+                className="rounded-xl border border-destructive/40 bg-destructive/5 p-2.5 space-y-1.5"
+              >
+                <p className="flex items-start gap-1.5 text-[11px] font-semibold text-destructive">
+                  <MicOff className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{lastActionFeedback}</span>
+                </p>
+                {status !== "unsupported" && (
+                  <button
+                    type="button"
+                    onClick={retryListening}
+                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground"
+                  >
+                    <Mic className="size-3.5" aria-hidden="true" />
+                    Start listening again
+                  </button>
+                )}
+                {status === "unsupported" && (
+                  <p className="text-[11px] text-muted-foreground">
+                    This browser has no speech recognition. Use Chrome or Edge, or use the keyboard:
+                    Alt + H for Hands-free.
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Live Transcript / Feedback Strip */}
             <div className="rounded-xl border border-border/80 bg-background/80 p-2.5 space-y-1">
               <div className="flex items-center justify-between text-[10px] text-muted-foreground">
@@ -216,25 +250,56 @@ export function JarvisVoiceHud() {
                 )}
               </div>
 
-              <p className="text-xs font-medium text-foreground min-h-[1.25rem] truncate">
+              <p className="text-xs font-medium text-foreground min-h-[1.25rem] break-words">
                 {liveTranscript ? (
                   <span className="italic">"{liveTranscript}"</span>
                 ) : isSleeping ? (
                   <span className="text-muted-foreground italic">Sleeping… Say "Wake up"</span>
                 ) : (
                   <span className="text-muted-foreground italic">
-                    Say "Hey Janvi", then give commands for 5 seconds.
+                    Say "open job search", or ask a question after "Hey Janvi".
                   </span>
                 )}
               </p>
 
               {lastActionFeedback && (
-                <div className="mt-1 flex items-center gap-1.5 rounded-lg bg-[#7BD3C2]/20 border border-[#7BD3C2]/40 px-2 py-1 text-[11px] font-semibold text-[#141817] dark:text-[#7BD3C2]">
-                  <Sparkles className="size-3 shrink-0" />
-                  <span className="truncate">{lastActionFeedback}</span>
+                <div className="mt-1 flex items-start gap-1.5 rounded-lg bg-[#7BD3C2]/20 border border-[#7BD3C2]/40 px-2 py-1 text-[11px] font-semibold text-[#141817] dark:text-[#7BD3C2]">
+                  <Sparkles className="mt-0.5 size-3 shrink-0" />
+                  <span className="break-words">{lastActionFeedback}</span>
                 </div>
               )}
             </div>
+
+            {/* The one question Janvi is waiting on */}
+            {prompt && (
+              <div
+                role="status"
+                className="rounded-xl border border-[#191716] bg-[#7BD3C2]/30 p-2.5 space-y-1.5 dark:border-stone-700"
+              >
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Waiting for your answer
+                </p>
+                <p className="text-xs font-semibold text-foreground break-words">{prompt}</p>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={repeatPrompt}
+                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-semibold text-foreground"
+                  >
+                    <Volume2 className="size-3.5" aria-hidden="true" />
+                    Repeat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelInteraction}
+                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-semibold text-destructive"
+                  >
+                    <X className="size-3.5" aria-hidden="true" />
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Action Buttons Toolbar */}
             <div className="grid grid-cols-3 gap-1.5">
@@ -299,7 +364,7 @@ export function JarvisVoiceHud() {
             {/* Quick Prompt Hint */}
             <div className="flex items-center justify-between text-[10px] text-muted-foreground border-t border-border/50 pt-1.5 px-0.5">
               <span>
-                Try: <strong>"Hey Janvi, click 1"</strong>
+                Try: <strong>"open job search"</strong>
               </span>
               <button
                 type="button"
@@ -327,7 +392,8 @@ export function JarvisVoiceHud() {
 
           <p className="text-xs text-muted-foreground">
             Janvi gives people with zero motor function (no hands) complete, hands-free mastery over
-            Ableo. Speak naturally into your microphone.
+            Ableo. Speak normally. Plain commands work when voice is on. Questions need “Hey Janvi”
+            first, and actions that send or delete information ask for a clear yes.
           </p>
 
           <div className="space-y-4 pt-2 text-xs">
@@ -378,6 +444,9 @@ export function JarvisVoiceHud() {
                   • <strong>"Employer portal"</strong>
                 </div>
                 <div>
+                  • <strong>"Open accessibility settings"</strong>
+                </div>
+                <div>
                   • <strong>"Rights guide"</strong> / "Privacy"
                 </div>
                 <div>
@@ -426,13 +495,40 @@ export function JarvisVoiceHud() {
                   • <strong>"Search for React in Mumbai"</strong>
                 </div>
                 <div>
-                  • <strong>"Type [your text]"</strong>
+                  • <strong>"Select apply now"</strong> / "click save job"
                 </div>
                 <div>
                   • <strong>"Clear search"</strong>
                 </div>
                 <div>
-                  • <strong>"Submit form"</strong>
+                  • <strong>"Submit form"</strong> (asks to confirm)
+                </div>
+              </div>
+            </div>
+
+            {/* Question flow */}
+            <div className="rounded-xl border border-[#7BD3C2]/50 bg-[#7BD3C2]/10 p-3 space-y-1.5">
+              <h4 className="font-bold text-foreground flex items-center gap-1.5 text-sm">
+                <Sparkles className="size-4 text-brand" />
+                Questions and confirmations
+              </h4>
+              <p className="text-muted-foreground">
+                Say “open job search”. Janvi asks one question at a time: job title, then city.
+                Answer with “data analyst” and “Pune, or skip”. Before a form is submitted or a
+                delete, apply or send control runs, Janvi asks first.
+              </p>
+              <div className="grid grid-cols-2 gap-2 text-muted-foreground">
+                <div>
+                  • <strong>"Yes"</strong> / "Confirm"
+                </div>
+                <div>
+                  • <strong>"Cancel"</strong> / "Never mind"
+                </div>
+                <div>
+                  • <strong>"Repeat"</strong> / "Say again"
+                </div>
+                <div>
+                  • <strong>"Skip"</strong> (answer a location)
                 </div>
               </div>
             </div>

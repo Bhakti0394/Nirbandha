@@ -4,10 +4,9 @@ import {
   ArrowRight,
   Bookmark,
   Camera,
+  ChevronDown,
   CornerUpLeft,
-  Eye,
   FolderOpen,
-  Hand,
   Mic,
   Pause,
   Send,
@@ -15,6 +14,7 @@ import {
   ShieldCheck,
   Square,
   Volume2,
+  Power,
 } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
 import {
@@ -48,6 +48,13 @@ const ACTION_ICONS: Record<HandsFreeAction, ComponentType<{ className?: string }
   open_hands_free_settings: Settings2,
 };
 
+/** Quick actions, grouped under short headings. */
+const ACTION_GROUPS: { title: string; actions: HandsFreeAction[] }[] = [
+  { title: "Navigate", actions: ["previous_job", "next_job", "open_job", "back"] },
+  { title: "Act", actions: ["save_job", "apply"] },
+  { title: "Listen", actions: ["read_passport", "stop_reading"] },
+];
+
 /** Releases the MediaPipe models from memory when hands-free is turned off. */
 async function unloadHandsFreeModels() {
   try {
@@ -68,7 +75,7 @@ function shortcutParts(shortcut: string) {
 }
 
 /**
- * The single hands-free menu: one setup, one on/off control, one action bar.
+ * The single hands-free menu: one setup, one on/off control, one action dock.
  * Eye gaze, Hand mode and voice all stay behind this control.
  */
 export function HandsFreeMenu() {
@@ -146,6 +153,54 @@ export function HandsFreeMenu() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [shortcuts]);
 
+  /* One status line, in one place, with one meaning. */
+  const status = speaking
+    ? { tone: "info" as const, text: "Reading aloud. Press Stop, or say “stop reading”." }
+    : cameraRequested && !cameraActive
+      ? {
+          tone: "warn" as const,
+          text: "Camera starting or blocked. Allow camera access in your browser.",
+        }
+      : handsFreeInputs.gesture
+        ? { tone: "on" as const, text: "Hand mode is on. Point with one finger." }
+        : handsFreeInputs.eye
+          ? { tone: "on" as const, text: "Eye mode is on. Look at a control and hold." }
+          : handsFreeInputs.voice
+            ? { tone: "on" as const, text: "Voice is on. Say “Hey Janvi”, then a command." }
+            : { tone: "idle" as const, text: "Hands-free is on. Choose an input in Settings." };
+
+  const dotClass =
+    status.tone === "on"
+      ? "bg-emerald-500"
+      : status.tone === "warn"
+        ? "bg-amber-500"
+        : status.tone === "info"
+          ? "bg-brand"
+          : "bg-stone-400";
+
+  const actionButton = (action: HandsFreeAction, variant: "dock" | "menu") => {
+    const Icon = ACTION_ICONS[action];
+    const meta = HANDS_FREE_ACTION_META[action];
+    return (
+      <button
+        key={`${variant}-${action}`}
+        type="button"
+        onClick={() => runHandsFreeAction(action, "eye")}
+        data-hands-free-action={action}
+        title={`${meta.label} (${meta.shortcut})`}
+        aria-label={`${meta.label}, keyboard ${meta.shortcut}`}
+        className={
+          variant === "dock"
+            ? "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            : "inline-flex min-h-11 w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
+        }
+      >
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span>{meta.label}</span>
+      </button>
+    );
+  };
+
   return (
     <>
       <div aria-live="polite" aria-atomic="true" className="sr-only">
@@ -155,118 +210,135 @@ export function HandsFreeMenu() {
       {handsFreeEnabled ? (
         <aside
           aria-label="Hands-free controls"
-          className="fixed bottom-3 left-1/2 z-40 w-[min(34rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border-2 border-[#191716]/80 bg-card/95 p-2.5 shadow-[3px_3px_0px_#191716] backdrop-blur-md dark:border-stone-700"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-2 py-2 shadow-[0_-6px_24px_rgba(0,0,0,0.10)] backdrop-blur-md sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-[min(64rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:rounded-2xl sm:border sm:px-3 sm:py-2.5 sm:shadow-xl"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2 text-[10px]">
-            {cameraActive && (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-                </span>
-                <Camera className="size-3" aria-hidden="true" />
-                Camera active — on this device only
-              </span>
-            )}
-            {cameraRequested && !cameraActive && (
-              <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
-                <Camera className="size-3" aria-hidden="true" />
-                Camera starting or blocked
-              </span>
-            )}
-            {micActive && (
-              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <Mic className="size-3" aria-hidden="true" />
-                Mic listening
-              </span>
-            )}
-            {handsFreeInputs.eye && (
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <Eye className="size-3" aria-hidden="true" /> Eye
-              </span>
-            )}
-            {handsFreeInputs.gesture && (
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <Hand className="size-3" aria-hidden="true" /> Hand
-              </span>
-            )}
-            <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground">
-              <ShieldCheck
-                className="size-3 text-emerald-600 dark:text-emerald-400"
-                aria-hidden="true"
-              />
-              Video is never uploaded
-            </span>
-          </div>
+          {/* Row 1: one status line, pause, settings and turn off */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className={`size-2.5 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+              <p className="min-w-0 text-xs font-semibold text-foreground">
+                <span className="line-clamp-2 sm:line-clamp-1">{status.text}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => runHandsFreeAction("pause_gestures", "menu")}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-secondary/70 px-2.5 py-1.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-secondary"
+            >
+              <Pause className="size-4" aria-hidden="true" />
+              <span className="hidden md:inline">Pause / Resume</span>
+              <span className="sr-only md:hidden">Pause or resume</span>
+            </button>
 
-          {speaking && (
-            <p className="mb-1.5 rounded-lg bg-[#7BD3C2]/25 px-2 py-1 text-[11px] font-medium text-foreground">
-              Reading aloud… press stop or say “stop reading”.
-            </p>
-          )}
+            <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {HANDS_FREE_ACTION_ORDER.map((action) => {
-              const Icon = ACTION_ICONS[action];
-              const meta = HANDS_FREE_ACTION_META[action];
-              return (
-                <button
-                  key={action}
-                  type="button"
-                  onClick={() => runHandsFreeAction(action, "eye")}
-                  data-hands-free-action={action}
-                  title={`${meta.label} (${meta.shortcut})`}
-                  aria-label={`${meta.label}, keyboard ${meta.shortcut}`}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-secondary/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">{meta.label}</span>
-                </button>
-              );
-            })}
             <button
               type="button"
               onClick={() => setOpen(true)}
               aria-haspopup="dialog"
               aria-label="Open hands-free setup and settings"
-              className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-full border border-[#191716] bg-[#7BD3C2] px-2.5 py-1.5 text-xs font-semibold text-[#141817]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#191716] bg-[#7BD3C2] px-2.5 py-1.5 text-[11px] font-semibold text-[#141817]"
             >
-              <Settings2 className="size-3.5" aria-hidden="true" />
-              Setup
+              <Settings2 className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Settings</span>
             </button>
             <button
               type="button"
               onClick={() => toggle(false)}
-              className="inline-flex min-h-9 items-center rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs font-semibold text-destructive"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-[11px] font-semibold text-destructive"
             >
-              Turn off
+              <Power className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Turn off</span>
             </button>
           </div>
+
+          {/* Row 2: grouped quick actions */}
+          <div className="mt-2 flex flex-wrap items-end gap-1.5 border-t border-border/70 pt-2">
+            {ACTION_GROUPS.map((group, index) => (
+              <div
+                key={group.title}
+                className={`flex items-end gap-1.5 ${index === 0 ? "flex" : "hidden sm:flex"}`}
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="px-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {group.title}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {group.actions.map((action) => actionButton(action, "dock"))}
+                  </div>
+                </div>
+                {index < ACTION_GROUPS.length - 1 && (
+                  <span className="mb-1 hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
+                )}
+              </div>
+            ))}
+
+            {/* Small screens: remaining actions live in a More menu */}
+            <details className="relative flex sm:hidden">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-border bg-secondary/70 px-3 py-1.5 text-[11px] font-semibold text-foreground">
+                More
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </summary>
+              <div className="absolute bottom-full right-0 z-50 mb-2 w-60 space-y-2 rounded-xl border border-border bg-card p-2 shadow-xl">
+                {ACTION_GROUPS.slice(1).map((group) => (
+                  <div key={group.title} className="space-y-1">
+                    <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group.title}
+                    </p>
+                    {group.actions.map((action) => actionButton(action, "menu"))}
+                  </div>
+                ))}
+              </div>
+            </details>
+
+            <span className="ml-auto hidden flex-wrap items-center gap-x-2.5 gap-y-1 self-end pb-1.5 text-[10px] text-muted-foreground lg:flex">
+              <span className="inline-flex items-center gap-1">
+                <Camera className="size-3" aria-hidden="true" />
+                {cameraActive ? "Camera on — this device only" : "Camera off"}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Mic className="size-3" aria-hidden="true" />
+                {micActive ? "Mic on" : "Mic off"}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck
+                  className="size-3 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+                No video recorded
+              </span>
+            </span>
+          </div>
         </aside>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          className="fixed bottom-3 left-3 z-40 rounded-full border border-border bg-card/95 px-2.5 py-1 text-xs font-semibold text-foreground shadow-md backdrop-blur-md hover:bg-secondary"
-        >
-          Hands-free
-          <kbd className="ml-1.5 rounded border border-border bg-muted px-1 font-mono text-[10px]">
-            Alt H
-          </kbd>
-        </button>
-      )}
+      ) : /* Hands-free is opened from the Accessibility drawer; no separate floating trigger. */
+      null}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Hands-free</DialogTitle>
-            <DialogDescription className="text-xs">
-              One setup and one switch for eye gaze, Hand mode and voice. All three run the same
-              actions, and every action also has a keyboard equivalent.
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-1rem)] max-w-[480px] flex-col gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[94dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none">
+          <DialogHeader className="shrink-0 space-y-1.5 border-b border-border px-5 py-4 text-left">
+            <DialogTitle className="font-serif text-xl font-normal text-foreground">
+              Hands-free control
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
+              One setup for eye gaze, Hand mode and voice. Pick one; it runs the same actions.
             </DialogDescription>
           </DialogHeader>
-          <HandsFreeSetupContent />
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+            <HandsFreeSetupContent />
+          </div>
+
+          <div className="shrink-0 border-t border-border bg-card px-4 py-3 sm:px-5">
+            <button
+              type="button"
+              onClick={() => toggle(!handsFreeEnabled)}
+              aria-pressed={handsFreeEnabled}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#191716] bg-[#7BD3C2] px-4 py-2.5 text-sm font-semibold text-[#141817]"
+            >
+              <Power className="size-4" aria-hidden="true" />
+              {handsFreeEnabled ? "Turn hands-free off" : "Turn hands-free on"}
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
