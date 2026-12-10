@@ -1,9 +1,19 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Accessibility, ArrowRight, CheckCircle2, Settings2, ShieldCheck } from "lucide-react";
+import {
+  Accessibility,
+  ArrowRight,
+  Bookmark,
+  Briefcase,
+  CheckCircle2,
+  FileCheck2,
+  Settings2,
+  ShieldCheck,
+  UserCheck,
+} from "lucide-react";
 import { JobCard } from "@/components/job-card";
 import { useAppState } from "@/lib/app-state";
-import { rankJobs } from "@/lib/matching";
+import { averageMatch, rankJobs } from "@/lib/matching";
 import { NextStepCard } from "@/components/next-step-card";
 import { prefLabels } from "@/lib/accessibility";
 import { AccessibilitySheetTrigger } from "@/components/accessibility-toolbar";
@@ -27,10 +37,11 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function Dashboard() {
-  const { savedJobs, applications, profile, allJobs, findJob } = useAppState();
+  const { savedJobs, applications, profile, profileCompletion, allJobs, findJob } = useAppState();
 
   const rankedJobs = useMemo(() => rankJobs(profile, allJobs, 25), [profile, allJobs]);
   const roleCards = rankedJobs.slice(0, 5);
+  const avg = averageMatch(profile, allJobs);
 
   const accessPrefs = profile.accessibilityPreferences || [];
   const hasAccessNeeds = accessPrefs.length > 0;
@@ -57,6 +68,102 @@ function Dashboard() {
         </div>
         <AccessibilitySheetTrigger />
       </header>
+
+      {/* Stats strip */}
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-[#191716]/40">
+          <div>
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="font-serif text-[11px] uppercase tracking-wider">
+                Accessibility Fit
+              </span>
+              <Briefcase className="size-4 text-brand" aria-hidden="true" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <p className="font-serif text-4xl font-normal text-foreground">{avg}%</p>
+              <span className="rounded-full border border-[#7BD3C2]/40 bg-[#7BD3C2]/20 px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                Self-reported
+              </span>
+            </div>
+          </div>
+          <Link
+            to="/jobs"
+            search={{ q: "" }}
+            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-stone-600 hover:text-foreground dark:text-stone-400"
+          >
+            Explore {allJobs.length} roles →
+          </Link>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-[#191716]/40">
+          <div>
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="font-serif text-[11px] uppercase tracking-wider">
+                Profile Readiness
+              </span>
+              <UserCheck
+                className="size-4 text-emerald-600 dark:text-emerald-400"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="mt-2 font-serif text-4xl font-normal text-foreground">
+              {profileCompletion}%
+            </p>
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+              <div
+                className="h-full bg-[#7BD3C2] transition-all"
+                style={{ width: `${profileCompletion}%` }}
+              />
+            </div>
+          </div>
+          <Link
+            to="/profile"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-stone-600 hover:text-foreground dark:text-stone-400"
+          >
+            {profileCompletion < 100 ? "Complete profile →" : "Edit profile →"}
+          </Link>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-[#191716]/40">
+          <div>
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="font-serif text-[11px] uppercase tracking-wider">
+                Active Applications
+              </span>
+              <FileCheck2 className="size-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+            </div>
+            <p className="mt-2 font-serif text-4xl font-normal text-foreground">
+              {applications.length}
+            </p>
+          </div>
+          <Link
+            to="/applications"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-stone-600 hover:text-foreground dark:text-stone-400"
+          >
+            Track status ({applications.length}) →
+          </Link>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:border-[#191716]/40">
+          <div>
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="font-serif text-[11px] uppercase tracking-wider">
+                Bookmarked Roles
+              </span>
+              <Bookmark className="size-4 text-amber-500" aria-hidden="true" />
+            </div>
+            <p className="mt-2 font-serif text-4xl font-normal text-foreground">
+              {savedJobs.length}
+            </p>
+          </div>
+          <Link
+            to="/saved"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-stone-600 hover:text-foreground dark:text-stone-400"
+          >
+            View saved list →
+          </Link>
+        </div>
+      </div>
 
       {/* Access needs */}
       <section
