@@ -24,6 +24,7 @@ import { ReadingRuler } from "../components/reading-ruler";
 import { HandGestureIndicator } from "../components/hand-gesture-indicator";
 import { EyeGazeOverlay } from "../components/eye-gaze-overlay";
 import { HandsFreeMenu } from "../components/hands-free-menu";
+import { OnboardingGuide } from "../components/onboarding-guide";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { buildPreHydrationVisualScript } from "../lib/visual-settings";
 import { isPublicRoute, requiredRoleForPath } from "../lib/route-access";
@@ -185,6 +186,7 @@ function AppShell({
       <HandGestureIndicator />
       <EyeGazeOverlay />
       <HandsFreeMenu />
+      <OnboardingGuide />
       <Toaster />
     </div>
   );

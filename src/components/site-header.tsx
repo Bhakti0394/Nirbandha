@@ -11,8 +11,11 @@ import {
   Bookmark,
   LogOut,
   ChevronDown,
+  HelpCircle,
+  Compass,
 } from "lucide-react";
 import { AccessibilitySheetTrigger } from "./accessibility-toolbar";
+import { GUIDE_OPEN_EVENT } from "./onboarding-guide";
 import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
 import { useAppState } from "@/lib/app-state";
 import { useAuth } from "@/lib/auth-context";
@@ -42,6 +45,8 @@ const PRIMARY_NAV = [
   { to: "/jobs", label: "Jobs" },
   { to: "/applications", label: "Applications" },
   { to: "/saved", label: "Saved" },
+  { to: "/resume-builder", label: "Resume" },
+  { to: "/employer", label: "Employer" },
 ] as const;
 
 export function SiteHeader() {
@@ -94,6 +99,7 @@ export function SiteHeader() {
               <Link
                 key={item.to}
                 to={item.to}
+                data-tour={item.to}
                 className="whitespace-nowrap shrink-0 rounded-full px-2.5 py-2 text-[13px] font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
                 activeOptions={{ exact: true }}
                 activeProps={{
@@ -114,7 +120,20 @@ export function SiteHeader() {
           {/* Right: Actions, Accessibility, & User Menu */}
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2 lg:pl-2">
             {/* Quick A11y Suite Trigger */}
-            <AccessibilitySheetTrigger />
+            <span data-tour="accessibility" className="inline-flex shrink-0 rounded-full">
+              <AccessibilitySheetTrigger />
+            </span>
+
+            {/* Guided tour */}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(GUIDE_OPEN_EVENT))}
+              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary shrink-0"
+              aria-label="Start the guided tour"
+              title="Start the guided tour"
+            >
+              <Compass className="size-4" />
+            </button>
 
             {/* Post a Job Shortcut for Employers */}
             <Link
@@ -368,13 +387,14 @@ export function SiteHeader() {
 
                     <div className="my-2 border-t border-border pt-2 flex flex-col gap-1.5">
                       <SheetClose asChild>
-                        <Link
-                          to="/employer"
-                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-secondary"
+                        <button
+                          type="button"
+                          onClick={() => window.dispatchEvent(new Event(GUIDE_OPEN_EVENT))}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-secondary"
                         >
-                          <Building2 className="size-4 text-muted-foreground" />
-                          For Employers / Post a job
-                        </Link>
+                          <HelpCircle className="size-4 text-muted-foreground" />
+                          Start the guided tour
+                        </button>
                       </SheetClose>
                       <SheetClose asChild>
                         <Link

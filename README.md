@@ -96,6 +96,7 @@ Nirbandha does a different job: it makes the **job** transparent.
 | **Apply with an accommodation request** | Choose the support you need per application and decide what the employer sees. |
 | **Search with accessibility filters and read-aloud** | Filter by need, work mode and city; listen to any job page. |
 | **Adaptive accessibility settings** | Text size, spacing, contrast, dyslexia font, distraction-free mode, reading ruler, captions. |
+| **Guided tour** | A first-visit walk-through, a tour button in the header, and a help prompt when the page sits idle. |
 | **Resume builder and resume match** | Build an accessible resume, or import one and see skill coverage per job. |
 | **Employer portal with company approval** | Employers state accommodations honestly, answer questions and review applicants. |
 

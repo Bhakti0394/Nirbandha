@@ -6,7 +6,10 @@ import {
   Bookmark,
   Briefcase,
   CheckCircle2,
+  Eye,
   FileCheck2,
+  Hand,
+  Mic,
   Settings2,
   ShieldCheck,
   UserCheck,
@@ -56,18 +59,146 @@ function Dashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
-      {/* Welcome */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl font-normal text-foreground sm:text-4xl">
-            Welcome{profile.name ? `, ${profile.name.split(" ")[0]}` : ""}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Here is your next step and roles that fit your access needs.
-          </p>
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-[1.75rem] border border-border bg-[#F7F3EC] dark:bg-card">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none">
+          <div className="absolute -right-40 -top-52 size-[44rem] rounded-full bg-[#7BD3C2]/25 blur-3xl" />
+          <div className="absolute -left-32 top-24 size-[26rem] rounded-full bg-[#E5B34C]/10 blur-3xl" />
         </div>
-        <AccessibilitySheetTrigger />
-      </header>
+
+        <div className="relative grid items-center gap-8 px-6 py-9 sm:px-10 sm:py-11 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#191716]/20 bg-white/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-stone-700 backdrop-blur-sm dark:bg-stone-900/70 dark:text-stone-200">
+              <Accessibility aria-hidden="true" className="size-4" />
+              Built for disabled job seekers • Hands-free by design
+            </span>
+
+            <h1 className="mt-5 font-serif text-[2.4rem] font-normal leading-[1.04] tracking-tight text-foreground sm:text-[3.1rem] lg:text-[3.5rem]">
+              Work that{" "}
+              <span className="relative inline-block italic">
+                fits you
+                <svg
+                  aria-hidden="true"
+                  className="absolute -bottom-1 left-0 w-full"
+                  height="10"
+                  viewBox="0 0 200 12"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M3 8 C 50 2, 150 2, 197 6"
+                    fill="none"
+                    stroke="#7BD3C2"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              .
+            </h1>
+
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-stone-700 sm:text-base dark:text-stone-300">
+              Welcome{profile.name ? `, ${profile.name.split(" ")[0]}` : ""}. Tell Nirbandha your
+              access needs once. Every job then shows what is met, what is not met and what nobody
+              has answered.
+            </p>
+
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {[
+                "Hand gestures",
+                "Eye gaze",
+                "Voice control",
+                "Keyboard-first",
+                "Live captions",
+              ].map((badge) => (
+                <li
+                  key={badge}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#191716]/15 bg-card px-3 py-1.5 text-xs font-medium text-foreground"
+                >
+                  <CheckCircle2 className="size-3.5 text-[#3D8B6E]" aria-hidden="true" />
+                  {badge}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                to="/jobs"
+                search={{ q: "" }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#191716] bg-[#7BD3C2] px-6 py-3 text-sm font-semibold text-[#141817] shadow-[3px_3px_0px_#191817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] active:translate-y-0"
+              >
+                Find accessible jobs
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+              <Link
+                to="/profile"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#191716]/70 bg-card px-5 py-3 text-sm font-semibold text-foreground shadow-[2px_2px_0px_rgba(25,23,22,0.14)] transition-all hover:-translate-y-0.5 hover:bg-secondary active:translate-y-0"
+              >
+                <Accessibility
+                  className="size-4 text-stone-700 dark:text-stone-300"
+                  aria-hidden="true"
+                />
+                Configure access needs
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-[1.5rem] border border-[#191716]/12 bg-card p-5 shadow-[0_24px_60px_-32px_rgba(25,23,22,0.45)] sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-lg font-normal leading-snug text-foreground sm:text-xl">
+                  Use Nirbandha without a mouse
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
+                  One mode at a time. Camera and microphone stay on your device.
+                </p>
+              </div>
+              <AccessibilitySheetTrigger />
+            </div>
+            <ul className="mt-4 space-y-2">
+              {[
+                {
+                  icon: Hand,
+                  title: "Hand mode",
+                  body: "Point with one finger, hold still to click, a fist pauses.",
+                },
+                {
+                  icon: Eye,
+                  title: "Eye mode",
+                  body: "Look at a control and hold your gaze to select it.",
+                },
+                {
+                  icon: Mic,
+                  title: "Voice",
+                  body: 'Say "Hey Janvi", then "open jobs" or "click Save".',
+                },
+              ].map((mode) => (
+                <li
+                  key={mode.title}
+                  className="flex items-start gap-3 rounded-xl border border-border bg-background p-3"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#191716]/15 bg-[#7BD3C2]/25 text-foreground">
+                    <mode.icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-foreground">
+                      {mode.title}
+                    </span>
+                    <span className="block text-[11px] leading-snug text-stone-600 dark:text-stone-400">
+                      {mode.body}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[11px] text-stone-500">
+              <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-sans text-[10px] font-semibold">
+                Alt + H
+              </kbd>{" "}
+              opens the menu.
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* Stats strip */}
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
