@@ -16,10 +16,27 @@
 
 </div>
 
-Nirbandha (निर्बन्ध) means "unbound, free of restrictions". It is a job platform for disabled
-job seekers. A candidate writes their access needs once. Every job then shows which of those needs
-the employer meets, which are not met, and which nobody has answered yet — with a source and a
-date — before the candidate applies.
+Nirbandha (निर्बन्ध) means "unbound, free of restrictions".
+
+**Nirbandha is a job platform for disabled job seekers. It puts accessibility on the job, not on the
+person.**
+
+A candidate states their access needs once. After that, every job answers a simple question, before
+the candidate applies: *will this workplace work for me?* Each need is marked **met**, **not met** or
+**unknown**, with a source and a date. Unknown needs can be put to the employer as a public
+question, and the answer is saved for every candidate who looks at that job.
+
+That is the difference. Most job boards describe the role and the city. Nirbandha also describes the
+workplace — and it makes the employer keep a record of what they promised.
+
+What a candidate sees on one page:
+
+- A clear Passport: what is met, what is not met, and what nobody has answered.
+- Who said it, and when. No silent claims.
+- A trust level that grows from evidence, not from a label.
+- A way to ask about a gap and get a public answer.
+- A way to apply with the accommodation they need, shared only if they choose.
+- A way to use the whole platform with a keyboard, a screen reader, hand gestures, eye gaze or voice.
 
 ## The problem
 
@@ -28,7 +45,7 @@ the first week. Job boards list a role and a location. They do not say whether t
 with a screen reader, whether meetings are captioned, or whether the building is step-free. The
 candidate has to apply blind, then ask, then hope.
 
-The scale of the gap in India is large. The Tribune reported in February 2022 that India has about
+The scale of the gap is large. The Tribune reported in February 2022 that India has about
 21 million persons with disabilities, and that about 70% of them are unemployed or underemployed
 ([The Tribune, 4 February 2022](https://www.tribuneindia.com/news/jobscareers/indias-first-ai-based-job-platform-for-persons-with-disabilities-366971/)).
 The same article describes an IIT Hyderabad platform that suggests training and jobs for disabled
