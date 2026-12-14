@@ -27,7 +27,7 @@ export function JobCard({ job }: { job: Job }) {
       data-job-card="true"
       data-job-id={job.id}
       data-gaze-target="job-card"
-      className="rounded-2xl border border-border bg-card p-5 transition-all hover:border-[#191716]/30 shadow-[0_2px_8px_rgba(0,0,0,0.02)] data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand data-[active-card=true]:border-brand"
+      className="nb-lift rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:border-[#191716]/30 hover:shadow-[0_18px_40px_-26px_rgba(25,23,22,0.4)] data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand data-[active-card=true]:border-brand"
       aria-labelledby={`job-${job.id}-title`}
     >
       <h3 id={`job-${job.id}-title`} className="font-serif text-xl font-normal text-foreground">
@@ -62,7 +62,7 @@ export function JobCard({ job }: { job: Job }) {
           to="/jobs/$jobId"
           params={{ jobId: job.id }}
           aria-label={`View job: ${job.title} at ${job.company}`}
-          className="inline-flex min-h-9 items-center rounded-full border border-[#191716] bg-[#7BD3C2] px-4 py-1.5 text-xs font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] hover:bg-[#6ec2b1]"
+          className="inline-flex min-h-9 items-center rounded-full border border-[#191716] bg-[#7BD3C2] px-4 py-1.5 text-xs font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] active:translate-y-0"
         >
           View job
         </Link>

@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
-  Sun,
-  Moon,
+  Accessibility,
   Building2,
   User,
   Menu,
@@ -12,7 +11,6 @@ import {
   LogOut,
   ChevronDown,
   HelpCircle,
-  Compass,
 } from "lucide-react";
 import { AccessibilitySheetTrigger } from "./accessibility-toolbar";
 import { GUIDE_OPEN_EVENT } from "./onboarding-guide";
@@ -50,9 +48,28 @@ const PRIMARY_NAV = [
 ] as const;
 
 export function SiteHeader() {
-  const { savedJobs, theme, highContrast, toggleTheme } = useAppState();
+  const { savedJobs, theme, setTheme, highContrast, setHighContrast } = useAppState();
   const { user, isLoading, logout } = useAuth();
-  const isVisualDark = theme === "dark" || highContrast;
+  const themeChoices = [
+    {
+      id: "light",
+      label: "Light",
+      active: theme === "light" && !highContrast,
+      apply: () => {
+        setHighContrast(false);
+        setTheme("light");
+      },
+    },
+    {
+      id: "dark",
+      label: "Dark",
+      active: theme === "dark" && !highContrast,
+      apply: () => {
+        setHighContrast(false);
+        setTheme("dark");
+      },
+    },
+  ];
 
   return (
     <>
@@ -71,12 +88,12 @@ export function SiteHeader() {
               className="flex items-center gap-3 group min-w-0"
               aria-label="Nirbandha home: Work, without barriers."
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-foreground/80 bg-foreground text-background text-sm font-serif font-bold transition-transform group-hover:scale-105 shadow-xs">
-                Nb
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#7BD3C2] text-[#101C19] transition-transform group-hover:scale-105 shadow-xs">
+                <Accessibility className="size-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-serif text-xl font-bold tracking-tight text-foreground leading-none">
+                  <span className="font-serif text-2xl font-bold tracking-tight text-foreground leading-none">
                     Nirbandha
                   </span>
                   <span className="hidden 2xl:inline-block rounded-full bg-[#7BD3C2]/30 px-2 py-0.5 text-[10px] font-semibold text-foreground border border-[#7BD3C2]/50">
@@ -100,11 +117,10 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 data-tour={item.to}
-                className="whitespace-nowrap shrink-0 rounded-full px-2.5 py-2 text-[13px] font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
+                className="whitespace-nowrap shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
                 activeOptions={{ exact: true }}
                 activeProps={{
-                  className:
-                    "text-foreground font-semibold bg-secondary border border-border/70 shadow-xs",
+                  className: "bg-foreground text-background font-semibold shadow-xs",
                 }}
               >
                 {item.label}
@@ -124,17 +140,6 @@ export function SiteHeader() {
               <AccessibilitySheetTrigger />
             </span>
 
-            {/* Guided tour */}
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event(GUIDE_OPEN_EVENT))}
-              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary shrink-0"
-              aria-label="Start the guided tour"
-              title="Start the guided tour"
-            >
-              <Compass className="size-4" />
-            </button>
-
             {/* Post a Job Shortcut for Employers */}
             <Link
               to="/employer"
@@ -145,30 +150,28 @@ export function SiteHeader() {
               <span>Post a job</span>
             </Link>
 
-            {/* Quick Privacy / Help Guide */}
-            <Link
-              to="/privacy"
-              className="hidden sm:flex size-9 items-center justify-center rounded-full border border-border text-[13px] font-serif font-bold text-foreground transition-colors hover:bg-secondary shrink-0"
-              title="Accessibility & Privacy Guide"
-              aria-label="Accessibility & Privacy Guide"
+            {/* Colour theme choices */}
+            <div
+              role="group"
+              aria-label="Colour theme"
+              className="hidden items-center gap-0.5 sm:flex shrink-0"
             >
-              ?
-            </Link>
-
-            {/* Dark/Light Mode Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary shrink-0"
-              aria-label={isVisualDark ? "Switch to light mode" : "Switch to dark mode"}
-              title={isVisualDark ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {isVisualDark ? (
-                <Sun className="size-4 text-amber-400" />
-              ) : (
-                <Moon className="size-4 text-foreground" />
-              )}
-            </button>
+              {themeChoices.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={choice.apply}
+                  aria-pressed={choice.active}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium leading-none transition-colors whitespace-nowrap ${
+                    choice.active
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
 
             {/* User Profile Dropdown or Sign In */}
             {!isLoading &&
@@ -333,8 +336,8 @@ export function SiteHeader() {
                 >
                   <SheetHeader className="text-left border-b border-border pb-3">
                     <SheetTitle className="font-serif text-lg font-bold flex items-center gap-2">
-                      <span className="flex size-7 items-center justify-center rounded-full bg-foreground text-background text-xs font-serif font-bold">
-                        Nb
+                      <span className="flex size-7 items-center justify-center rounded-[8px] bg-[#7BD3C2] text-[#101C19]">
+                        <Accessibility className="size-4" aria-hidden="true" />
                       </span>
                       Nirbandha Navigation
                     </SheetTitle>

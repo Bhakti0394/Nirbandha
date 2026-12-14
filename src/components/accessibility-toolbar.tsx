@@ -550,12 +550,12 @@ export function AccessibilitySheetTrigger() {
       <SheetTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-secondary/80 px-3.5 text-[13px] font-medium leading-none text-foreground transition-all hover:bg-secondary hover:border-foreground/40 active:scale-95 whitespace-nowrap"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#191716]/15 bg-card px-3.5 text-[13px] font-medium leading-none text-foreground transition-all hover:bg-secondary hover:border-foreground/40 active:scale-95 whitespace-nowrap"
           aria-label="Open accessibility and display preferences"
           title="Open accessibility preferences"
         >
           <Accessibility className="size-4 text-foreground" />
-          <span className="font-sans font-semibold">A11y</span>
+          <span className="font-sans font-semibold">Ally</span>
           {activePreset !== "custom" && (
             <span className="size-1.5 rounded-full bg-[#191716] dark:bg-white" />
           )}
