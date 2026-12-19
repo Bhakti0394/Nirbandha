@@ -131,7 +131,7 @@ Scores are 1 to 5. "Before" is judged from the previous card code and the axe re
 
 ## 5. Tests added
 
-- `tests/passport.test.ts` (14 → 23 logic tests, plus 1 new server-flow test):
+- `tests/passport.test.ts` (26 tests, 12 of them new):
   - summary wording and exact counts;
   - every entry has a fixed source word, a matching label and a date label;
   - unknown never counted as met or not met;
