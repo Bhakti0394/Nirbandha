@@ -89,7 +89,7 @@ export function SiteHeader() {
               className="flex items-center gap-3 group min-w-0"
               aria-label="Nirbandha home: Work, without barriers."
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#7BD3C2] text-[#101C19] transition-transform group-hover:scale-105 shadow-xs">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand text-brand-foreground transition-transform group-hover:scale-105 shadow-xs">
                 <Accessibility className="size-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
@@ -315,7 +315,7 @@ export function SiteHeader() {
                   </Link>
                   <Link
                     to="/jobs"
-                    className="hidden sm:inline-flex rounded-full border border-[#191716] bg-[#7BD3C2] px-3.5 py-1.5 text-xs font-semibold text-[#141817] shadow-[1px_1.5px_0px_#141817] hover:bg-[#6ec2b1] whitespace-nowrap"
+                    className="nb-btn-primary hidden min-h-[48px] items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap sm:inline-flex"
                   >
                     Find Jobs
                   </Link>

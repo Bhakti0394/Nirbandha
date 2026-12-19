@@ -66,6 +66,7 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-highlight: var(--highlight);
@@ -79,38 +80,37 @@
 :root {
   --radius: 0.75rem;
 
-  --font-display: "Newsreader", "Playfair Display", "Georgia", serif;
-  --font-sans: "Plus Jakarta Sans", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", "Newsreader", "Georgia", serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* Warm natural ivory parchment paper palette from reference */
-  --background: #faf7f2;
-  --foreground: #191716;
+  /* Nirbandha palette: cream paper, deep ink, brand teal and soft mint. */
+  --background: #faf6ee;
+  --foreground: #14231f;
 
   --card: #ffffff;
-  --card-foreground: #191716;
+  --card-foreground: #14231f;
 
   --popover: #ffffff;
-  --popover-foreground: #191716;
+  --popover-foreground: #14231f;
 
-  /* Seafoam mint teal from reference screenshot pill buttons */
-  --primary: #7bd3c2;
-  --primary-foreground: #141817;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
 
-  --secondary: #f2ece4;
-  --secondary-foreground: #191716;
+  --secondary: #f2ede2;
+  --secondary-foreground: #14231f;
 
-  --muted: #f2ece4;
-  --muted-foreground: #6b655f;
+  --muted: #f2ede2;
+  --muted-foreground: #4a5a55;
 
-  --accent: #efe9e0;
-  --accent-foreground: #191716;
+  --accent: #ece5d8;
+  --accent-foreground: #14231f;
 
-  --destructive: #cf4e3d;
+  --destructive: #c0432e;
   --destructive-foreground: #ffffff;
 
-  --border: #e5dfd5;
-  --input: #e5dfd5;
-  --ring: #191716;
+  --border: #e4dccb;
+  --input: #d9d0bd;
+  --ring: #0f766e;
 
   --chart-1: #7bd3c2;
   --chart-2: #e5b34c;
@@ -118,68 +118,70 @@
   --chart-4: #4e9a7e;
   --chart-5: #6b7280;
 
-  --sidebar: #faf7f2;
-  --sidebar-foreground: #191716;
-  --sidebar-primary: #7bd3c2;
-  --sidebar-primary-foreground: #141817;
-  --sidebar-accent: #f2ece4;
-  --sidebar-accent-foreground: #191716;
-  --sidebar-border: #e5dfd5;
-  --sidebar-ring: #191716;
+  --sidebar: #faf6ee;
+  --sidebar-foreground: #14231f;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2ede2;
+  --sidebar-accent-foreground: #14231f;
+  --sidebar-border: #e4dccb;
+  --sidebar-ring: #0f766e;
 
-  --brand: #7bd3c2;
-  --brand-foreground: #141817;
-  --brand-soft: #e8f7f4;
+  --brand: #0f766e;
+  --brand-foreground: #ffffff;
+  --brand-soft: #ddf3ec;
+  --brand-ink: #0b5f58;
 
-  --success: #3d8b6e;
+  --success: #157a55;
   --success-foreground: #ffffff;
 
-  --warning: #dda843;
-  --warning-foreground: #141817;
+  --warning: #e0a21b;
+  --warning-foreground: #14231f;
 
-  --highlight: #e5b34c;
+  --highlight: #e0a21b;
 }
 
 .dark {
-  --background: #171615;
-  --foreground: #f5f2eb;
+  --background: #101a18;
+  --foreground: #f3f1ea;
 
-  --card: #201e1c;
-  --card-foreground: #f5f2eb;
+  --card: #17231f;
+  --card-foreground: #f3f1ea;
 
-  --popover: #201e1c;
-  --popover-foreground: #f5f2eb;
+  --popover: #17231f;
+  --popover-foreground: #f3f1ea;
 
-  --primary: #7bd3c2;
-  --primary-foreground: #141817;
+  --primary: #5fc9bb;
+  --primary-foreground: #0b1a17;
 
-  --secondary: #2a2724;
-  --secondary-foreground: #f5f2eb;
+  --secondary: #1e2b27;
+  --secondary-foreground: #f3f1ea;
 
-  --muted: #272422;
-  --muted-foreground: #a8a29e;
+  --muted: #1b2824;
+  --muted-foreground: #b7c6c0;
 
-  --accent: #2e2b28;
-  --accent-foreground: #f5f2eb;
+  --accent: #243430;
+  --accent-foreground: #f3f1ea;
 
-  --destructive: #cf4e3d;
-  --destructive-foreground: #ffffff;
+  --destructive: #f08572;
+  --destructive-foreground: #1a0d0a;
 
-  --border: #383430;
-  --input: #383430;
-  --ring: #7bd3c2;
+  --border: #2e413b;
+  --input: #3a4f48;
+  --ring: #5fc9bb;
 
-  --brand: #7bd3c2;
-  --brand-foreground: #141817;
-  --brand-soft: #7bd3c220;
+  --brand: #5fc9bb;
+  --brand-foreground: #0b1a17;
+  --brand-soft: #15332d;
+  --brand-ink: #8fe0d0;
 
-  --success: #4e9a7e;
-  --success-foreground: #141817;
+  --success: #5fc9a5;
+  --success-foreground: #0b1a17;
 
-  --warning: #e5b34c;
-  --warning-foreground: #141817;
+  --warning: #f0b84a;
+  --warning-foreground: #1a1205;
 
-  --highlight: #e5b34c;
+  --highlight: #f0b84a;
 
   --chart-1: #7bd3c2;
   --chart-2: #e5b34c;
@@ -187,14 +189,14 @@
   --chart-4: #4e9a7e;
   --chart-5: #a8a29e;
 
-  --sidebar: #1c1a18;
-  --sidebar-foreground: #f5f2eb;
-  --sidebar-primary: #7bd3c2;
-  --sidebar-primary-foreground: #141817;
-  --sidebar-accent: #2a2724;
-  --sidebar-accent-foreground: #f5f2eb;
-  --sidebar-border: #383430;
-  --sidebar-ring: #7bd3c2;
+  --sidebar: #14201d;
+  --sidebar-foreground: #f3f1ea;
+  --sidebar-primary: #5fc9bb;
+  --sidebar-primary-foreground: #0b1a17;
+  --sidebar-accent: #1e2b27;
+  --sidebar-accent-foreground: #f3f1ea;
+  --sidebar-border: #2e413b;
+  --sidebar-ring: #5fc9bb;
 }
 
 @layer base {
@@ -238,6 +240,7 @@
   --brand: oklch(0.9 0.2 100);
   --brand-foreground: oklch(0 0 0);
   --brand-soft: oklch(0.2 0 0);
+  --brand-ink: oklch(0.9 0.2 100);
   --success: oklch(0.85 0.2 145);
   --success-foreground: oklch(0 0 0);
   --warning: oklch(0.9 0.2 90);
@@ -293,19 +296,19 @@
    Large and extra-large stay clearly bigger for the accessibility text-size control. */
 html,
 html[data-font-size="medium"] {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 html[data-font-size="small"] {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 html[data-font-size="large"] {
-  font-size: 17px;
+  font-size: 19px;
 }
 
 html[data-font-size="x-large"] {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 html[data-motion="reduced"] *,
@@ -390,6 +393,33 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
   }
 }
 
+/* One icon set: every lucide icon uses a 1.8px stroke. */
+svg.lucide {
+  stroke-width: 1.8;
+}
+
+/* Page background: faint dot grid and a soft teal glow in the top right. */
+@utility nb-page-bg {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(
+      circle at 92% -8%,
+      color-mix(in oklab, var(--color-brand) 20%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px,
+      transparent 1.3px
+    );
+  background-size:
+    auto,
+    22px 22px;
+}
+
+.hc .nb-page-bg {
+  background-image: none;
+}
+
 /* Shared first-run and Jobs page utilities. Colours come from theme tokens so
    light, dark and high-contrast themes all follow the same classes. */
 @utility nb-btn-primary {
@@ -417,7 +447,54 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
   border-radius: 26px;
   box-shadow:
     0 1px 2px rgb(20 35 31 / 5%),
-    0 10px 30px -18px rgb(20 35 31 / 28%);
+    0 14px 34px -22px rgb(20 35 31 / 30%);
+}
+
+/* The search bar is the focal point: a tall pill with a soft shadow and a
+   teal focus ring. */
+@utility nb-search-pill {
+  min-height: 56px;
+  box-shadow:
+    0 2px 6px rgb(20 35 31 / 6%),
+    0 20px 44px -26px rgb(15 118 110 / 50%);
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--color-brand);
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--color-brand) 35%, transparent),
+      0 20px 44px -26px rgb(15 118 110 / 50%);
+  }
+}
+
+.hc .nb-search-pill:focus-within {
+  box-shadow: 0 0 0 4px #ffffff;
+}
+
+/* Job cards lift a little on hover and the top card gets a teal border. */
+.job-card {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .job-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 2px 4px rgb(20 35 31 / 6%),
+      0 24px 46px -26px rgb(20 35 31 / 38%);
+  }
+}
+
+.job-card[data-best-match="true"] {
+  border: 2px solid var(--color-brand);
+  box-shadow:
+    0 0 0 1px var(--color-brand),
+    0 20px 44px -28px rgb(15 118 110 / 55%);
 }
 
 @utility nb-mint-panel {
@@ -439,6 +516,26 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
 
 @utility nb-fade-up {
   animation: nb-fade-up 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-fade-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html[data-motion="reduced"] .nb-fade-up {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+
+.hc .nb-card,
+.hc .nb-search-pill,
+.hc .job-card {
+  box-shadow: none !important;
 }
 
 @utility surface-card {

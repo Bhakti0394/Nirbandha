@@ -3,11 +3,11 @@ import type { Job } from "@/lib/jobs-data";
 import { jobTrust, trustEvidenceLine } from "@/lib/passport";
 
 const STYLES: Record<number, string> = {
-  0: "bg-secondary text-muted-foreground border-border",
-  1: "bg-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/30",
-  2: "bg-blue-500/10 text-blue-800 dark:text-blue-200 border-blue-500/30",
-  3: "bg-success/15 text-foreground border-success/40",
-  4: "bg-brand/15 text-foreground border-brand/50",
+  0: "bg-secondary text-foreground border-border",
+  1: "bg-warning/15 text-foreground border-warning/60",
+  2: "bg-brand-soft text-brand-ink border-brand/40",
+  3: "bg-brand-soft text-brand-ink border-brand/50",
+  4: "bg-brand text-brand-foreground border-brand",
 };
 
 function TrustIcon({ level }: { level: number }) {

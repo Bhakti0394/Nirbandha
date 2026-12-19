@@ -37,7 +37,7 @@ export function JobCard({
       data-best-match={bestMatch ? "true" : undefined}
       data-gaze-target="job-card"
       style={style}
-      className={`job-card nb-card nb-fade-up p-4 sm:p-5 data-[best-match=true]:job-card-best data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand`}
+      className={`job-card nb-card nb-fade-up p-4 sm:p-5 data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand`}
       aria-labelledby={`job-${job.id}-title`}
     >
       {bestMatch ? (
