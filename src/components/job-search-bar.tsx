@@ -39,71 +39,67 @@ export function JobSearchBar({
     onSubmit?.(cleaned);
   });
 
+  const micLabel = !supported
+    ? "Voice search is not supported in this browser"
+    : listening
+      ? "Stop voice search"
+      : "Search jobs with your voice";
+
   return (
     <form
       role="search"
-      className="flex flex-col gap-2 sm:flex-row"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit?.(value);
       }}
     >
-      <div className="flex-1">
-        <label htmlFor={id} className={compact ? "sr-only" : "mb-1 block text-sm font-medium"}>
-          Search by job title, skill, company or location
+      <div>
+        <label
+          htmlFor={id}
+          className={compact ? "sr-only" : "mb-1.5 block text-base font-medium text-foreground"}
+        >
+          Search for a job
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-[8px] sm:flex-nowrap">
           <Input
             id={id}
             type="search"
             value={value}
-            placeholder="e.g. Data Analyst, React, Chennai"
+            placeholder="Job title, skill, company or city"
             onChange={(e) => onChange(e.target.value)}
-            className={compact ? "h-9" : "h-10"}
+            className="h-[48px] min-w-0 flex-1 text-base"
           />
           <Button
             type="button"
             variant={listening ? "default" : "outline"}
-            className={compact ? "h-9 min-w-9" : "h-10 min-w-10"}
+            className="h-[48px] w-[48px] shrink-0 p-0"
             aria-pressed={listening}
-            aria-label={
-              supported
-                ? listening
-                  ? "Stop voice search"
-                  : "Search jobs using your voice"
-                : "Voice search is not available in this browser"
-            }
+            aria-label={micLabel}
+            title={micLabel}
             disabled={!supported}
             onClick={() => (listening ? stop() : start())}
           >
-            {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+            {listening ? (
+              <MicOff aria-hidden="true" className="size-5" />
+            ) : (
+              <Mic aria-hidden="true" className="size-5" />
+            )}
+          </Button>
+          <Button type="submit" className="h-[48px] shrink-0 gap-[8px] px-5 text-base">
+            <Search aria-hidden="true" className="size-5" />
+            Find jobs
           </Button>
         </div>
-        {supported && !compact ? (
-          <p className="mt-1 text-xs text-muted-foreground">
-            Try: “Find remote frontend developer jobs with accessible interviews.”
-          </p>
-        ) : null}
       </div>
-      <div className="flex items-end">
-        <Button
-          type="submit"
-          className={compact ? "h-9 w-full sm:w-auto" : "h-10 w-full sm:w-auto"}
-        >
-          <Search aria-hidden="true" />
-          Find jobs
-        </Button>
-      </div>
-      <p aria-live="polite" className="sr-only">
+      <p aria-live="polite" className="text-base text-muted-foreground">
         {listening
-          ? "Listening. Say something like: remote software developer jobs in Chennai."
-          : status}
+          ? "Listening. Say something like: remote data analyst jobs."
+          : status ||
+            (supported
+              ? "Tip: use the mic to say a role, place or work mode."
+              : "Voice search is not supported in this browser. Type your search instead.")}
       </p>
-      {!supported ? (
-        <p className="text-xs text-muted-foreground sm:sr-only">
-          Voice search isn't available in this browser — text search works the same way.
-        </p>
-      ) : null}
     </form>
   );
 }

@@ -1,6 +1,7 @@
 import { CITIES, JOBS, type Job } from "./jobs-data";
 import type { Profile } from "./app-state";
 import { workSupportRank, type WorkSupportKey } from "./work-support";
+import { buildPassport } from "./passport";
 
 export type Filters = {
   q: string;
@@ -69,6 +70,68 @@ export function filterJobs(f: Filters, jobs: Job[] = JOBS, workSupport: WorkSupp
           workSupportRank(b.workDetails, workSupport) - workSupportRank(a.workDetails, workSupport),
       )
     : results;
+}
+
+export type SortKey = "best_fit" | "newest";
+
+function postedTime(job: Job): number {
+  if (!job.postedAt) return 0;
+  const time = new Date(job.postedAt).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+/**
+ * Removes duplicate listings that share title, company, city and work mode.
+ * The newest copy is kept so the list never shows the same role twice.
+ */
+export function dedupeJobs(jobs: Job[]): Job[] {
+  const best = new Map<string, Job>();
+  for (const job of jobs) {
+    const key = [job.title, job.company, job.city, job.workMode]
+      .join("|")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+    const existing = best.get(key);
+    if (!existing || postedTime(job) > postedTime(existing)) best.set(key, job);
+  }
+  return Array.from(best.values());
+}
+
+/**
+ * One ordering rule for the Jobs page.
+ *
+ * Best fit: fewest not-met needs first, then most confirmed (met) needs, then
+ * newest. Unknown needs never count for or against a job, and a job with
+ * unknown needs is never hidden. Without saved needs, the list is sorted by
+ * newest first.
+ */
+export function sortJobs(jobs: Job[], needs: string[], sort: SortKey = "best_fit"): Job[] {
+  const withPassport = jobs.map((job) => ({ job, passport: buildPassport(needs, job) }));
+  const byNewest = (a: Job, b: Job) =>
+    postedTime(b) - postedTime(a) || a.title.localeCompare(b.title);
+  if (sort === "newest" || !needs.length) {
+    return withPassport.map((item) => item.job).sort(byNewest);
+  }
+  return withPassport
+    .sort((a, b) => {
+      if (a.passport.notMet !== b.passport.notMet) return a.passport.notMet - b.passport.notMet;
+      if (a.passport.met !== b.passport.met) return b.passport.met - a.passport.met;
+      return byNewest(a.job, b.job);
+    })
+    .map((item) => item.job);
+}
+
+/** How many jobs match if one option of a filter group is switched on. */
+export function countOptionMatches(
+  filters: Filters,
+  jobs: Job[],
+  key: keyof Filters,
+  value: string,
+): number {
+  const current = filters[key] as string[];
+  const next = current.includes(value) ? current : [...current, value];
+  return filterJobs({ ...filters, [key]: next }, jobs).length;
 }
 
 export function recommendJobs(profile: Profile, limit = 6) {
