@@ -21,7 +21,13 @@ import { ACCESS_CATEGORIES, ACCESS_FEATURES, type AccessFeature } from "@/lib/jo
  * before anything else. Choices are stored with the local profile, so they work
  * without an account and can be changed or cleared at any time.
  */
-export function NeedsPicker({ compact = false }: { compact?: boolean }) {
+export function NeedsPicker({
+  compact = false,
+  inline = false,
+}: {
+  compact?: boolean;
+  inline?: boolean;
+}) {
   const { profile, saveProfile } = useAppState();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<AccessFeature[]>(
@@ -76,6 +82,10 @@ export function NeedsPicker({ compact = false }: { compact?: boolean }) {
             </Button>
           </div>
         ) : null
+      ) : inline ? (
+        <Button type="button" className="mt-0 gap-1.5" onClick={() => setOpen(true)}>
+          Choose my needs
+        </Button>
       ) : (
         <section
           aria-labelledby="needs-first-heading"
