@@ -42,11 +42,11 @@ export function AccessStrip({
         {passport.summary}
       </p>
       {showBar ? (
-        <div className="mt-2 flex gap-1" aria-hidden="true">
+        <div className="mt-2 flex gap-[6px]" aria-hidden="true" data-passport-bar="true">
           {segments.map((outcome, index) => (
             <span
               key={`${outcome}-${index}`}
-              className={cn("nb-fill h-1.5 flex-1 rounded-full", STATUS_VIEW[outcome].dotClass)}
+              className={cn("nb-fill h-[10px] flex-1 rounded-full", STATUS_VIEW[outcome].dotClass)}
             />
           ))}
         </div>
