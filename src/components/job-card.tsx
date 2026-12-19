@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Building2, MapPin } from "lucide-react";
 import type { Job } from "@/lib/jobs-data";
 import { useAppState } from "@/lib/app-state";
-import { accessibilityFit } from "@/lib/accessibility";
 import { JobTrustBadge } from "@/components/job-trust";
+import { AccessStrip } from "@/components/access-strip";
 
 /**
  * One compact card: title, company, city, work mode, a plain-language
@@ -13,14 +13,6 @@ import { JobTrustBadge } from "@/components/job-trust";
  */
 export function JobCard({ job }: { job: Job }) {
   const { profile } = useAppState();
-  const fit = accessibilityFit(profile.accessibilityPreferences, job);
-  const answered = fit.availableCount + fit.notMetCount;
-
-  const needsSummary = !fit.hasPreferences
-    ? "Set your access needs to see what this role meets."
-    : answered > 0
-      ? `${fit.availableCount} of ${answered} answered needs met, ${fit.unknownCount} unknown.`
-      : "The employer has not answered your needs yet.";
 
   return (
     <article
@@ -54,7 +46,9 @@ export function JobCard({ job }: { job: Job }) {
         </span>
       </div>
 
-      <p className="mt-3 text-sm text-foreground">{needsSummary}</p>
+      <div className="mt-3">
+        <AccessStrip job={job} needs={profile.accessibilityPreferences} />
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
         <JobTrustBadge job={job} />

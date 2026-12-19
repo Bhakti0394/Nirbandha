@@ -15,7 +15,7 @@ import { useAppState } from "@/lib/app-state";
 import { MatchScoreCard, WhyThisJob } from "@/components/match-insights";
 import { scoreJob } from "@/lib/matching";
 import { accessibilityFit } from "@/lib/accessibility";
-import { AccessibilityFitCard, AccessibilityTransparencyCard } from "@/components/transparency";
+import { AccessibilityTransparencyCard } from "@/components/transparency";
 import { AccessibleJobView } from "@/components/accessible-job-view";
 import { JobListen } from "@/components/job-listen";
 import { BeforeYouApply } from "@/components/before-you-apply";
@@ -105,7 +105,7 @@ function JobDetails() {
       <Link
         to="/jobs"
         search={{ q: "" }}
-        className="text-sm font-medium text-brand hover:underline"
+        className="text-sm font-medium text-foreground underline decoration-brand underline-offset-2"
       >
         ← Back to job search
       </Link>
@@ -157,13 +157,9 @@ function JobDetails() {
       </header>
 
       {/* Accessibility Passport — the main section */}
-      <section aria-labelledby="passport-heading" className="mt-6">
-        <h2 id="passport-heading" className="mb-3 font-serif text-2xl font-normal">
-          Accessibility Passport
-        </h2>
+      <div className="mt-6">
         <div className="space-y-4">
           <AccessibilityPassportCard job={job} />
-          <AccessibilityFitCard job={job} preferences={profile.accessibilityPreferences} />
           <AccessibilityTransparencyCard job={job} />
           <WorkplaceCompass job={job} />
           <div>
@@ -178,7 +174,7 @@ function JobDetails() {
             </Button>
           </div>
         </div>
-      </section>
+      </div>
 
       {/* Listen */}
       <div className="mt-6">

@@ -551,7 +551,7 @@ export function AccessibilitySheetTrigger() {
         <button
           type="button"
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#191716]/15 bg-card px-3.5 text-[13px] font-medium leading-none text-foreground transition-all hover:bg-secondary hover:border-foreground/40 active:scale-95 whitespace-nowrap"
-          aria-label="Open accessibility and display preferences"
+          aria-label="Ally: open accessibility and display preferences"
           title="Open accessibility preferences"
         >
           <Accessibility className="size-4 text-foreground" />

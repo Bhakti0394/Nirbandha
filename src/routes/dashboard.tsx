@@ -30,7 +30,9 @@ import {
 } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
 import { averageMatch, rankJobs } from "@/lib/matching";
-import { accessibilityFit, normalisePrefs } from "@/lib/accessibility";
+import { normalisePrefs } from "@/lib/accessibility";
+import { AccessStrip } from "@/components/access-strip";
+import { STATUS_LABELS, STATUS_VIEW } from "@/lib/passport-view";
 import { ACCESS_FEATURES, type AccessFeature, type Job } from "@/lib/jobs-data";
 import { jobTrust, TRUST_LEVELS } from "@/lib/passport";
 import { nextStep } from "@/components/next-step-card";
@@ -382,18 +384,15 @@ function Dashboard() {
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-[11px] text-stone-600 dark:text-stone-400">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#3F8E72]" aria-hidden="true" />
-                Met
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#E5B34C]" aria-hidden="true" />
-                Unknown
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#C0504D]" aria-hidden="true" />
-                Not met
-              </span>
+              {(["met", "unknown", "not_met"] as const).map((outcome) => (
+                <span key={outcome} className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`size-2 rounded-full ${STATUS_VIEW[outcome].dotClass}`}
+                    aria-hidden="true"
+                  />
+                  {STATUS_LABELS[outcome]}
+                </span>
+              ))}
               <Link
                 to="/jobs"
                 search={{ q: "" }}
@@ -411,7 +410,7 @@ function Dashboard() {
           </div>
 
           <p className="mt-4 text-[11px] text-stone-500 dark:text-stone-400">
-            Each bar segment is one of your five access needs. Unknown is not a “no”.
+            Each bar segment is one of your access needs. Unknown is not a “no”.
           </p>
         </section>
 
@@ -594,25 +593,7 @@ function StatCard({
 }
 
 function RoleFitCard({ job, needs, match }: { job: Job; needs: string[]; match?: boolean }) {
-  const fit = accessibilityFit(needs, job);
   const trust = jobTrust(job);
-  const met = fit.availableCount;
-  const unknown = fit.unknownCount;
-  const notMet = fit.notMetCount;
-
-  const segments: ("met" | "unknown" | "notmet" | "empty")[] = [
-    ...Array<"met">(met).fill("met"),
-    ...Array<"unknown">(unknown).fill("unknown"),
-    ...Array<"notmet">(notMet).fill("notmet"),
-  ].slice(0, 5);
-  while (segments.length < 5) segments.push("empty");
-
-  const colour = {
-    met: "#3F8E72",
-    unknown: "#E5B34C",
-    notmet: "#C0504D",
-    empty: "#E7E1D6",
-  } as const;
 
   return (
     <article
@@ -650,38 +631,7 @@ function RoleFitCard({ job, needs, match }: { job: Job; needs: string[]; match?:
         {job.company} · {job.city}
       </p>
 
-      <p className="mt-3 text-[11px]">
-        <span className="font-semibold" style={{ color: colour.met }}>
-          {met} met
-        </span>
-        <span className="mx-1 text-stone-400">·</span>
-        <span className="font-semibold" style={{ color: "#B8892E" }}>
-          {unknown} unknown
-        </span>
-        {notMet > 0 && (
-          <>
-            <span className="mx-1 text-stone-400">·</span>
-            <span className="font-semibold" style={{ color: colour.notmet }}>
-              {notMet} not met
-            </span>
-          </>
-        )}
-      </p>
-
-      <div className="mt-2 flex gap-1" aria-hidden="true">
-        {segments.map((segment, index) => (
-          <span
-            key={index}
-            className="nb-fill h-1.5 flex-1 rounded-full"
-            style={
-              {
-                backgroundColor: colour[segment],
-                animationDelay: `${index * 70}ms`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
+      <AccessStrip job={job} needs={needs} className="mt-3" />
 
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
         <Link
