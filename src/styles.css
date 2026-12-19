@@ -538,7 +538,7 @@ svg.lucide {
 /* The search bar is the focal point: a tall pill with a soft shadow and a
    teal focus ring. */
 @utility nb-search-pill {
-  min-height: 56px;
+  min-height: 64px;
   box-shadow:
     0 2px 6px rgb(20 35 31 / 6%),
     0 20px 44px -26px rgb(15 118 110 / 50%);

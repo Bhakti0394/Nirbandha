@@ -5,8 +5,9 @@ import { parseVoiceQuery, type QueryChip } from "@/lib/voice-query";
 import type { Filters } from "@/lib/search";
 
 /**
- * The one large search bar on /jobs. It is a pill 56px or taller, with the
- * voice mic and the Find jobs button inside it and a teal focus ring.
+ * The one large white pill search bar in the Jobs hero band. It is 64px tall,
+ * with a leading search icon, the voice mic (existing behaviour only) and a
+ * mint "Find jobs" button inside the pill.
  */
 export function JobSearchBar({
   value,
@@ -22,7 +23,7 @@ export function JobSearchBar({
   /** When provided, spoken queries become structured filters instead of plain text. */
   onVoiceParse?: (result: { filters: Filters; chips: QueryChip[]; heard: string }) => void;
   id?: string;
-  /** Hide the visible label and hint so a surrounding card can stay short. */
+  /** Hide the visible helper line so the surrounding band can stay short. */
   compact?: boolean;
 }) {
   const [status, setStatus] = useState("");
@@ -54,6 +55,7 @@ export function JobSearchBar({
       (supported
         ? "Tip: use the mic to say a role, place or work mode."
         : "Voice search is not supported in this browser. Type your search instead.");
+  const showHelper = !compact && (listening || status.length > 0);
 
   return (
     <form
@@ -64,13 +66,13 @@ export function JobSearchBar({
         onSubmit?.(value);
       }}
     >
-      <label htmlFor={id} className={compact ? "sr-only" : "sr-only"}>
+      <label htmlFor={id} className="sr-only">
         Search for a job
       </label>
-      <div className="nb-search-pill flex items-center gap-[8px] rounded-full border border-border bg-card p-1 pl-4 sm:pl-5">
+      <div className="nb-search-pill flex min-h-[64px] items-center gap-[8px] rounded-full border border-border bg-pill p-1.5 pl-4 text-pill-foreground sm:pl-5">
         <Search
           aria-hidden="true"
-          className="size-5 shrink-0 text-muted-foreground"
+          className="size-5 shrink-0 text-pill-muted"
           strokeWidth={1.8}
         />
         <input
@@ -79,7 +81,7 @@ export function JobSearchBar({
           value={value}
           placeholder="Job title, skill, company or city"
           onChange={(e) => onChange(e.target.value)}
-          className="h-[48px] min-w-0 flex-1 border-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+          className="h-[48px] min-w-0 flex-1 border-0 bg-transparent text-base text-pill-foreground outline-none placeholder:text-pill-muted focus-visible:outline-none"
         />
         <button
           type="button"
@@ -97,8 +99,8 @@ export function JobSearchBar({
           }}
           className={`inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             listening
-              ? "border-brand bg-brand text-brand-foreground"
-              : "border-border bg-background text-foreground hover:bg-secondary"
+              ? "border-band bg-band text-band-foreground"
+              : "border-border bg-pill text-pill-foreground hover:bg-secondary"
           } ${supported ? "" : "opacity-70"}`}
         >
           {listening ? (
@@ -109,18 +111,15 @@ export function JobSearchBar({
         </button>
         <button
           type="submit"
-          className="nb-btn-primary inline-flex h-[48px] shrink-0 items-center gap-[8px] rounded-full px-5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-[48px] shrink-0 items-center gap-[8px] rounded-full bg-band-accent px-4 text-base font-semibold text-band transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
         >
-          <span className="hidden sm:inline">Find jobs</span>
-          <span className="sm:hidden">Find</span>
+          Find jobs
         </button>
       </div>
       <p
         aria-live="polite"
         role="status"
-        className={`mt-1.5 text-sm text-muted-foreground ${
-          compact ? "hidden" : listening || !supported || status ? "" : "max-sm:sr-only"
-        }`}
+        className={`mt-2 text-sm text-band-muted ${showHelper ? "" : "sr-only"}`}
       >
         {helper}
       </p>

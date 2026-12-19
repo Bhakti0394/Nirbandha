@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Check, Info, Pencil, SlidersHorizontal, WifiOff, X } from "lucide-react";
+import { Accessibility, Check, Info, SlidersHorizontal, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -13,7 +13,6 @@ import {
 import { JobCard } from "@/components/job-card";
 import { JobSearchBar } from "@/components/job-search-bar";
 import { CoachMarks } from "@/components/coach-marks";
-import { ThreeStepStrip } from "@/components/three-step-strip";
 import { EmptyIllustration } from "@/components/empty-illustration";
 import { NeedsEditorDialog } from "@/components/needs-picker";
 import { ACCESS_FEATURES, INCLUSION_FEATURES } from "@/lib/jobs-data";
@@ -29,7 +28,7 @@ import {
 import { normalisePrefs } from "@/lib/prefs";
 import { useAppState } from "@/lib/app-state";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { NEED_ICONS } from "@/lib/need-icons";
+import { NEED_ICONS, shortNeedLabel } from "@/lib/need-icons";
 import { markProgress } from "@/lib/first-run";
 import type { QueryChip } from "@/lib/voice-query";
 import { WEB_RESULT_TAG, type WebJobResult } from "@/lib/web-search";
@@ -319,111 +318,114 @@ function JobsPage() {
 
   return (
     <div className="nb-page-bg min-h-screen">
-      <div className="mx-auto max-w-5xl px-4 pb-10 pt-2 sm:px-6 sm:pt-6">
-        <header>
-          <h1 className="font-serif text-2xl font-normal leading-tight tracking-tight text-foreground sm:text-4xl">
-            Find a job that works for you
-          </h1>
-          <p className="mt-0.5 max-w-2xl text-base text-muted-foreground">
-            Search jobs. See how each supports your needs.
-          </p>
-        </header>
-
-        {!online ? (
-          <p
-            role="status"
-            className="mt-3 flex items-center gap-[8px] rounded-2xl border border-warning/50 bg-warning/10 px-4 py-3 text-base text-foreground"
-          >
-            <WifiOff aria-hidden="true" className="size-4" strokeWidth={1.8} />
-            You are offline. The list below may be out of date.
-          </p>
-        ) : null}
-
-        <div className="mt-3">
-          <JobSearchBar
-            value={query}
-            onChange={setQuery}
-            onSubmit={(value) => {
-              setQuery(value);
-              setWebQuery(value);
-              setLimit(PAGE_SIZE);
-            }}
-            onVoiceParse={(result) => setPending(result)}
-          />
+      {/* Hero band: full width dark brand colour, decorative rings behind content. */}
+      <section data-jobs-hero="true" className="nb-hero-band relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <span className="absolute -right-28 top-1/2 size-[430px] -translate-y-1/2 rounded-full border border-band-muted/20" />
+          <span className="absolute -right-12 top-1/2 size-[310px] -translate-y-1/2 rounded-full border border-band-muted/25" />
+          <span className="absolute right-4 top-1/2 size-[200px] -translate-y-1/2 rounded-full border border-band-muted/30" />
         </div>
+        <div className="relative mx-auto w-full max-w-[1240px] px-4 pb-6 pt-6 sm:px-6 sm:pb-8 sm:pt-9">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-band-accent">
+            Job search
+          </p>
+          <h1 className="mt-2 font-serif text-[34px] font-normal leading-[1.1] tracking-tight text-band-foreground sm:text-[52px]">
+            Find a job that <span className="italic text-band-accent">works for you.</span>
+          </h1>
+          <p className="mt-2 max-w-2xl text-base text-band-muted">
+            Search jobs. See how each one supports your needs before you apply.
+          </p>
 
-        {/* One source of truth for access needs: the saved profile needs. */}
-        {needs.length ? (
-          <section
-            aria-labelledby="needs-line-heading"
-            className="nb-mint-panel mt-2 flex flex-wrap items-center gap-x-3 rounded-[22px] border px-3 py-1 sm:px-4 sm:py-1.5"
-          >
-            <h2
+          {!online ? (
+            <p
+              role="status"
+              className="mt-3 flex items-center gap-[8px] rounded-2xl border border-warning/60 bg-band px-4 py-3 text-base text-band-foreground"
+            >
+              <WifiOff aria-hidden="true" className="size-4" strokeWidth={1.8} />
+              You are offline. The list below may be out of date.
+            </p>
+          ) : null}
+
+          <div className="mt-4 max-w-3xl">
+            <JobSearchBar
+              value={query}
+              onChange={setQuery}
+              compact
+              onSubmit={(value) => {
+                setQuery(value);
+                setWebQuery(value);
+                setLimit(PAGE_SIZE);
+              }}
+              onVoiceParse={(result) => setPending(result)}
+            />
+          </div>
+
+          {/* One source of truth for access needs: the saved profile needs. */}
+          <div className="mt-3">
+            <p
               id="needs-line-heading"
-              className="order-1 inline-flex items-center gap-1.5 text-base font-semibold text-brand-ink"
+              className="text-xs font-semibold uppercase tracking-[0.16em] text-band-accent"
             >
-              <Check aria-hidden="true" className="size-4" strokeWidth={2} />
               Matching your needs
-            </h2>
-            <button
-              type="button"
-              onClick={() => setNeedsOpen(true)}
-              className="order-2 ml-auto inline-flex min-h-[48px] items-center gap-1.5 rounded-full px-3 text-base font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:order-3 sm:ml-0"
-            >
-              <Pencil aria-hidden="true" className="size-4" strokeWidth={1.8} />
-              Edit
-            </button>
-            <ul className="order-3 flex basis-full flex-wrap gap-[6px] sm:order-2 sm:basis-auto">
-              {needs.map((key) => {
-                const Icon = NEED_ICONS[key];
-                return (
-                  <li
-                    key={key}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-card px-2.5 py-0.5 text-sm text-foreground"
-                  >
-                    <Icon aria-hidden="true" className="size-4 text-brand-ink" strokeWidth={1.8} />
-                    {ACCESS_FEATURES[key]}
-                  </li>
-                );
-              })}
-            </ul>
-            <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
-          </section>
-        ) : (
-          <section
-            id="what-helps"
-            aria-labelledby="needs-line-heading"
-            className="nb-mint-panel mt-2 rounded-[22px] border p-4 sm:flex sm:items-center sm:justify-between sm:gap-4"
-          >
-            <div className="min-w-0">
-              <h2
-                id="needs-line-heading"
-                className="font-serif text-xl font-normal text-foreground"
-              >
-                Tell us what helps you work, 30 seconds
-              </h2>
-              <p className="mt-1 text-base text-muted-foreground">
-                Then each job shows what it confirms, what it does not, and what to ask about.
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Saved on this device. Sign up to keep it.
-              </p>
-            </div>
-            <div className="mt-3 shrink-0 sm:mt-0">
-              <button
-                type="button"
-                onClick={() => setNeedsOpen(true)}
-                className="nb-btn-primary inline-flex min-h-[48px] items-center rounded-full px-5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Choose my needs
-              </button>
-            </div>
-            <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
-          </section>
-        )}
+            </p>
+            {needs.length ? (
+              <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-2">
+                <ul
+                  aria-labelledby="needs-line-heading"
+                  className="flex flex-wrap items-center gap-[8px]"
+                >
+                  {needs.map((key) => {
+                    const Icon = NEED_ICONS[key];
+                    return (
+                      <li
+                        key={key}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-band-muted/30 bg-band-foreground/10 px-3 py-1 text-sm text-band-foreground"
+                      >
+                        <Icon
+                          aria-hidden="true"
+                          className="size-4 text-band-accent"
+                          strokeWidth={1.8}
+                        />
+                        {shortNeedLabel(key)}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <button
+                  type="button"
+                  data-needs-edit="true"
+                  onClick={() => setNeedsOpen(true)}
+                  className="inline-flex min-h-[48px] items-center rounded-full px-2 text-base font-semibold text-band-accent underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
+                >
+                  Edit
+                </button>
+              </div>
+            ) : (
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <button
+                  type="button"
+                  data-needs-edit="true"
+                  onClick={() => setNeedsOpen(true)}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-band-accent bg-band-foreground/10 px-4 text-base font-semibold text-band-foreground hover:bg-band-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
+                >
+                  <Accessibility aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                  Set your access needs
+                </button>
+                <p className="text-sm text-band-muted">
+                  Tell us what helps you work, 30 seconds.
+                </p>
+              </div>
+            )}
+          </div>
+          {/* The one needs editor for this page. */}
+          <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
+        </div>
+      </section>
 
-        {!needs.length ? <ThreeStepStrip className="mt-3" /> : null}
-
+      <div className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-6">
         {/* One compact filter row: work mode, job type, More filters. */}
         <div className="mt-2 flex flex-wrap items-end gap-x-2 gap-y-2 sm:mt-3">
           <fieldset className="min-w-0">
