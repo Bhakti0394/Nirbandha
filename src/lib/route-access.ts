@@ -1,6 +1,6 @@
 export type PortalRole = "candidate" | "employer";
 
-const PUBLIC_EXACT_ROUTES = new Set(["/", "/login", "/privacy"]);
+const PUBLIC_EXACT_ROUTES = new Set(["/", "/login", "/privacy", "/welcome"]);
 
 /** Drop trailing slashes so "/jobs/" behaves like "/jobs". */
 function normalisePath(pathname: string): string {

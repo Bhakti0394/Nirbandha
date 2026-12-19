@@ -390,6 +390,57 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
   }
 }
 
+/* Shared first-run and Jobs page utilities. Colours come from theme tokens so
+   light, dark and high-contrast themes all follow the same classes. */
+@utility nb-btn-primary {
+  background-color: var(--color-foreground);
+  color: var(--color-background);
+  border: 1px solid var(--color-foreground);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    background-color: color-mix(in oklab, var(--color-foreground) 88%, var(--color-background));
+  }
+}
+
+@utility nb-chip {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+@utility nb-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 26px;
+  box-shadow:
+    0 1px 2px rgb(20 35 31 / 5%),
+    0 10px 30px -18px rgb(20 35 31 / 28%);
+}
+
+@utility nb-mint-panel {
+  background-color: var(--color-brand-soft);
+  border-color: color-mix(in oklab, var(--color-brand) 35%, var(--color-border));
+}
+
+@keyframes nb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility nb-fade-up {
+  animation: nb-fade-up 150ms ease-out both;
+}
+
 @utility surface-card {
   background-color: var(--color-card);
   border: 1px solid var(--color-border);

@@ -29,6 +29,7 @@ import { runHandsFreeAction } from "@/lib/hands-free/actions";
 import { NeedsPicker } from "@/components/needs-picker";
 import { StatusChip } from "@/components/passport-status";
 import { STATUS_VIEW } from "@/lib/passport-view";
+import { markProgress } from "@/lib/first-run";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -152,6 +153,7 @@ export function AccessibilityPassportCard({ job }: { job: Job }) {
     try {
       const result = await requestAccessNeed({ data: { jobId: job.id, need } });
       if (result.ok) {
+        markProgress({ askedEmployer: true });
         setAsked((current) => (current.includes(need) ? current : [...current, need]));
         setPendingQuestions((current) => current + 1);
         toast.success("Question sent. The answer appears here with its date.");
@@ -413,7 +415,7 @@ export function AccessibilityPassportCard({ job }: { job: Job }) {
             </div>
           </details>
 
-          <ul className="mt-4 space-y-2">
+          <ul id="ask-employer" className="mt-4 space-y-2">
             {passport.entries.map((entry, index) => {
               const view = STATUS_VIEW[entry.outcome];
               const open = expanded[entry.key] === true;

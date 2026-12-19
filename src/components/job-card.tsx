@@ -89,7 +89,7 @@ export function JobCard({ job }: { job: Job }) {
         </button>
       </div>
 
-      <div className="mt-3">
+      <div className="mt-3" data-passport-strip="true">
         <AccessStrip job={job} needs={needs} />
       </div>
 
@@ -112,14 +112,26 @@ export function JobCard({ job }: { job: Job }) {
             </span>
           ) : null}
         </div>
-        <Link
-          to="/jobs/$jobId"
-          params={{ jobId: job.id }}
-          aria-label={`View job: ${job.title} at ${job.company}`}
-          className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#191716] bg-[#7BD3C2] px-5 py-2 text-base font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0"
-        >
-          View job
-        </Link>
+        <div className="flex flex-wrap items-center gap-[8px]">
+          <Link
+            to="/jobs/$jobId"
+            params={{ jobId: job.id }}
+            hash="ask-employer"
+            data-ask-employer="true"
+            aria-label={`Ask employer: ${job.title} at ${job.company}`}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-border bg-background px-5 py-2 text-base font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Ask employer
+          </Link>
+          <Link
+            to="/jobs/$jobId"
+            params={{ jobId: job.id }}
+            aria-label={`View job: ${job.title} at ${job.company}`}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#191716] bg-[#7BD3C2] px-5 py-2 text-base font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0"
+          >
+            View job
+          </Link>
+        </div>
       </div>
     </article>
   );

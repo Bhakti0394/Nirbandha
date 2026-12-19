@@ -19,6 +19,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResumeBuilderRouteImport } from './routes/resume-builder'
 import { Route as ResumeMatchRouteImport } from './routes/resume-match'
 import { Route as SavedRouteImport } from './routes/saved'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApplyJobIdRouteImport } from './routes/apply.$jobId'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
@@ -73,6 +74,11 @@ const SavedRoute = SavedRouteImport.update({
   path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApplyJobIdRoute = ApplyJobIdRouteImport.update({
   id: '/apply/$jobId',
   path: '/apply/$jobId',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/resume-builder': typeof ResumeBuilderRoute
   '/resume-match': typeof ResumeMatchRoute
   '/saved': typeof SavedRoute
+  '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/': typeof JobsIndexRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/resume-builder': typeof ResumeBuilderRoute
   '/resume-match': typeof ResumeMatchRoute
   '/saved': typeof SavedRoute
+  '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs': typeof JobsIndexRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   '/resume-builder': typeof ResumeBuilderRoute
   '/resume-match': typeof ResumeMatchRoute
   '/saved': typeof SavedRoute
+  '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/': typeof JobsIndexRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/resume-builder'
     | '/resume-match'
     | '/saved'
+    | '/welcome'
     | '/apply/$jobId'
     | '/jobs/$jobId'
     | '/jobs/'
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/resume-builder'
     | '/resume-match'
     | '/saved'
+    | '/welcome'
     | '/apply/$jobId'
     | '/jobs/$jobId'
     | '/jobs'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/resume-builder'
     | '/resume-match'
     | '/saved'
+    | '/welcome'
     | '/apply/$jobId'
     | '/jobs/$jobId'
     | '/jobs/'
@@ -194,6 +206,7 @@ export interface RootRouteChildren {
   ResumeBuilderRoute: typeof ResumeBuilderRoute
   ResumeMatchRoute: typeof ResumeMatchRoute
   SavedRoute: typeof SavedRoute
+  WelcomeRoute: typeof WelcomeRoute
   ApplyJobIdRoute: typeof ApplyJobIdRoute
   JobsJobIdRoute: typeof JobsJobIdRoute
   JobsIndexRoute: typeof JobsIndexRoute
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apply/$jobId': {
       id: '/apply/$jobId'
       path: '/apply/$jobId'
@@ -306,6 +326,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResumeBuilderRoute: ResumeBuilderRoute,
   ResumeMatchRoute: ResumeMatchRoute,
   SavedRoute: SavedRoute,
+  WelcomeRoute: WelcomeRoute,
   ApplyJobIdRoute: ApplyJobIdRoute,
   JobsJobIdRoute: JobsJobIdRoute,
   JobsIndexRoute: JobsIndexRoute,

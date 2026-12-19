@@ -17,6 +17,8 @@ import { JobCard } from "@/components/job-card";
 import { Hero } from "@/components/hero";
 import { HandsFreeShowcase } from "@/components/hands-free-showcase";
 import { Reveal } from "@/components/reveal";
+import { ThreeStepStrip } from "@/components/three-step-strip";
+import { NeedsFirstRun } from "@/components/needs-first-run";
 import { JOBS } from "@/lib/jobs-data";
 
 export const Route = createFileRoute("/")({
@@ -125,6 +127,12 @@ function Landing() {
   return (
     <>
       <Hero />
+
+      <NeedsFirstRun />
+
+      <div className="mx-auto w-full max-w-7xl px-5 pt-6 sm:px-8">
+        <ThreeStepStrip />
+      </div>
 
       {/* Hands-free showcase */}
       <HandsFreeShowcase />

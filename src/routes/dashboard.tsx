@@ -38,6 +38,7 @@ import { ACCESS_FEATURES, type AccessFeature, type Job } from "@/lib/jobs-data";
 import { jobTrust, TRUST_LEVELS } from "@/lib/passport";
 import { nextStep } from "@/components/next-step-card";
 import { Hero } from "@/components/hero";
+import { StartHereCard } from "@/components/start-here-card";
 import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
 
 export const Route = createFileRoute("/dashboard")({
@@ -141,6 +142,7 @@ function Dashboard() {
 
   return (
     <div className="pb-4">
+      <StartHereCard />
       <Hero />
 
       {/* Proof band */}

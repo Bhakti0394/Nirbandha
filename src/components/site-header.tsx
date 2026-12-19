@@ -13,6 +13,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { AccessibilitySheetTrigger } from "./accessibility-toolbar";
+import { HowItWorksButton } from "./how-it-works";
 import { GUIDE_OPEN_EVENT } from "./onboarding-guide";
 import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
 import { useAppState } from "@/lib/app-state";
@@ -135,6 +136,9 @@ export function SiteHeader() {
 
           {/* Right: Actions, Accessibility, & User Menu */}
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2 lg:pl-2">
+            {/* How it works: the 4-step story in one short panel */}
+            <HowItWorksButton />
+
             {/* Quick A11y Suite Trigger */}
             <span data-tour="accessibility" className="inline-flex shrink-0 rounded-full">
               <AccessibilitySheetTrigger />

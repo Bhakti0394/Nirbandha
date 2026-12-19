@@ -11,6 +11,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { JobCard } from "@/components/job-card";
+import { CoachMarks } from "@/components/coach-marks";
+import { ThreeStepStrip } from "@/components/three-step-strip";
+import { markProgress } from "@/lib/first-run";
 import { JobSearchBar } from "@/components/job-search-bar";
 import { NeedsEditorDialog } from "@/components/needs-picker";
 import { ACCESS_FEATURES, INCLUSION_FEATURES } from "@/lib/jobs-data";
@@ -113,6 +116,11 @@ function JobsPage() {
 
   const needs = normalisePrefs(profile.accessibilityPreferences);
   const query = filters.q || searchQ;
+
+  // Real progress for the dashboard "Start here" card.
+  useEffect(() => {
+    if (needs.length > 0) markProgress({ sawJobs: true });
+  }, [needs.length]);
 
   useEffect(() => {
     const update = () => setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
@@ -284,7 +292,8 @@ function JobsPage() {
 
   const jobCountLabel = needs.length
     ? `${results.length} ${results.length === 1 ? "job fits" : "jobs fit"} your needs`
-    : `${results.length} ${results.length === 1 ? "job" : "jobs"}`;
+    : "Not matched to your needs yet";
+  const plainCount = `${results.length} ${results.length === 1 ? "job" : "jobs"}`;
   const shown = results.slice(0, limit);
 
   return (
@@ -305,6 +314,8 @@ function JobsPage() {
           You are offline. The list below may be out of date.
         </p>
       ) : null}
+
+      {!needs.length ? <ThreeStepStrip className="mt-4" /> : null}
 
       <div className="mt-5">
         <JobSearchBar
@@ -337,7 +348,9 @@ function JobsPage() {
               ))}
             </ul>
           ) : (
-            <span className="text-base text-muted-foreground">None chosen yet</span>
+            <span className="text-base text-muted-foreground">
+              Tell us what helps you work. It takes 30 seconds.
+            </span>
           )}
           <Button
             type="button"
@@ -345,9 +358,14 @@ function JobsPage() {
             className="ml-auto min-h-[48px] gap-1.5"
             onClick={() => setNeedsOpen(true)}
           >
-            {needs.length ? "Edit" : "Choose needs"}
+            {needs.length ? "Edit" : "Tell us what helps you work (30 seconds)"}
           </Button>
         </div>
+        {!needs.length ? (
+          <p className="mt-2 text-base text-muted-foreground">
+            Saved on this device. Sign up to keep it.
+          </p>
+        ) : null}
         <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
       </section>
 
@@ -523,9 +541,16 @@ function JobsPage() {
 
       <section aria-labelledby="results-heading" className="mt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="results-heading" className="text-xl font-semibold text-foreground">
-            {jobCountLabel}
-          </h2>
+          <div>
+            <h2 id="results-heading" className="text-xl font-semibold text-foreground">
+              {jobCountLabel}
+            </h2>
+            {!needs.length ? (
+              <p aria-live="polite" role="status" className="text-base text-muted-foreground">
+                Showing {plainCount}. Add your needs to see how each job fits you.
+              </p>
+            ) : null}
+          </div>
           <div className="flex items-center gap-[8px]">
             <label htmlFor="jobs-sort" className="text-base font-medium text-foreground">
               Sort by
@@ -723,6 +748,8 @@ function JobsPage() {
           </>
         )}
       </section>
+
+      <CoachMarks />
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent
