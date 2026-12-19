@@ -73,6 +73,15 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
 
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-band-accent: var(--band-accent);
+  --color-pill: var(--pill);
+  --color-pill-foreground: var(--pill-foreground);
+  --color-pill-muted: var(--pill-muted);
+  --color-ring-track: var(--ring-track);
+
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
 }
@@ -139,6 +148,34 @@
   --warning-foreground: #14231f;
 
   --highlight: #e0a21b;
+
+  /* Jobs band: dark brand colour behind the hero search pill. */
+  --band: #0e2f2b;
+  --band-foreground: #ffffff;
+  --band-muted: #b9d9d2;
+  --band-accent: #8fe3d2;
+
+  /* Search pill inside the band. */
+  --pill: #ffffff;
+  --pill-foreground: #14231f;
+  --pill-muted: #4a5a55;
+
+  /* Fit ring track. */
+  --ring-track: #e4dccb;
+
+  /* Six monogram tint pairs. Each pair is 4.5:1 or better on the initials. */
+  --mono-1-bg: #ddf3ec;
+  --mono-1-fg: #0b5f58;
+  --mono-2-bg: #fde8c4;
+  --mono-2-fg: #6b4708;
+  --mono-3-bg: #dbe7fb;
+  --mono-3-fg: #1a3f7a;
+  --mono-4-bg: #fadcd6;
+  --mono-4-fg: #7a2415;
+  --mono-5-bg: #e6dff7;
+  --mono-5-fg: #3f2a76;
+  --mono-6-bg: #e3eed6;
+  --mono-6-fg: #2f5a1a;
 }
 
 .dark {
@@ -182,6 +219,30 @@
   --warning-foreground: #1a1205;
 
   --highlight: #f0b84a;
+
+  --band: #0a2521;
+  --band-foreground: #f3f1ea;
+  --band-muted: #b7c6c0;
+  --band-accent: #6fe0cc;
+
+  --pill: #f3f1ea;
+  --pill-foreground: #14231f;
+  --pill-muted: #4a5a55;
+
+  --ring-track: #2e413b;
+
+  --mono-1-bg: #15332d;
+  --mono-1-fg: #8fe0d0;
+  --mono-2-bg: #33270f;
+  --mono-2-fg: #f3c66b;
+  --mono-3-bg: #16263f;
+  --mono-3-fg: #a9c8f5;
+  --mono-4-bg: #3a1c17;
+  --mono-4-fg: #f5b0a0;
+  --mono-5-bg: #2a2147;
+  --mono-5-fg: #cdbdf5;
+  --mono-6-bg: #20301a;
+  --mono-6-fg: #b9dc9c;
 
   --chart-1: #7bd3c2;
   --chart-2: #e5b34c;
@@ -246,6 +307,30 @@
   --warning: oklch(0.9 0.2 90);
   --warning-foreground: oklch(0 0 0);
   --highlight: oklch(0.9 0.2 100);
+
+  --band: oklch(0 0 0);
+  --band-foreground: oklch(1 0 0);
+  --band-muted: oklch(1 0 0);
+  --band-accent: oklch(0.9 0.2 100);
+
+  --pill: oklch(0 0 0);
+  --pill-foreground: oklch(1 0 0);
+  --pill-muted: oklch(1 0 0);
+
+  --ring-track: oklch(0.85 0 0);
+
+  --mono-1-bg: oklch(0.12 0 0);
+  --mono-1-fg: oklch(1 0 0);
+  --mono-2-bg: oklch(0.12 0 0);
+  --mono-2-fg: oklch(1 0 0);
+  --mono-3-bg: oklch(0.12 0 0);
+  --mono-3-fg: oklch(1 0 0);
+  --mono-4-bg: oklch(0.12 0 0);
+  --mono-4-fg: oklch(1 0 0);
+  --mono-5-bg: oklch(0.12 0 0);
+  --mono-5-fg: oklch(1 0 0);
+  --mono-6-bg: oklch(0.12 0 0);
+  --mono-6-fg: oklch(1 0 0);
 
   color-scheme: dark;
 }
@@ -500,6 +585,48 @@ svg.lucide {
 @utility nb-mint-panel {
   background-color: var(--color-brand-soft);
   border-color: color-mix(in oklab, var(--color-brand) 35%, var(--color-border));
+}
+
+/* Monogram tiles: colour picked by a hash of the company name. */
+@utility nb-mono-1 {
+  background-color: var(--mono-1-bg);
+  color: var(--mono-1-fg);
+}
+@utility nb-mono-2 {
+  background-color: var(--mono-2-bg);
+  color: var(--mono-2-fg);
+}
+@utility nb-mono-3 {
+  background-color: var(--mono-3-bg);
+  color: var(--mono-3-fg);
+}
+@utility nb-mono-4 {
+  background-color: var(--mono-4-bg);
+  color: var(--mono-4-fg);
+}
+@utility nb-mono-5 {
+  background-color: var(--mono-5-bg);
+  color: var(--mono-5-fg);
+}
+@utility nb-mono-6 {
+  background-color: var(--mono-6-bg);
+  color: var(--mono-6-fg);
+}
+
+/* Jobs hero band. The glow and rings come from theme tokens only. */
+@utility nb-hero-band {
+  background-color: var(--color-band);
+  color: var(--color-band-foreground);
+  background-image: radial-gradient(
+    circle at 88% 35%,
+    color-mix(in oklab, var(--color-band-accent) 26%, transparent),
+    transparent 45%
+  );
+}
+
+.hc .nb-hero-band {
+  background-image: none;
+  border-bottom: 2px solid var(--color-band-foreground);
 }
 
 @keyframes nb-fade-up {
