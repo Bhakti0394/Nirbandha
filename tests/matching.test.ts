@@ -208,7 +208,8 @@ describe("Accessibility Taxonomy, Canonicalization & Fit", () => {
     expect(result).toContain("flexible_hours");
     expect(result).toContain("rest_breaks");
     expect(result).toContain("leave_flexibility");
-    expect(result).toContain("remote_days");
+    // remote_days and remote_hybrid_option now share the remote_work key.
+    expect(result).toContain("remote_work");
     expect(result).toContain("sign_interpreter");
     expect(result).toContain("captioned_meetings");
     expect(result).toContain("step_free_access");
@@ -248,6 +249,8 @@ describe("Accessibility Taxonomy, Canonicalization & Fit", () => {
         },
       ],
     });
+    // "Captions-first meetings" was merged into "Captioned meetings" and old
+    // answers stored under the old key still count.
     expect(notMet.score).toBe(0);
     expect(notMet.missing.length).toBe(1);
     expect(notMet.unknown.length).toBe(0);
