@@ -956,6 +956,9 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
   >();
   const confirmationsByCompany = new Map<string, { count: number; last: string }>();
   const votesByJob = new Map<string, { confirms: number; disputes: number }>();
+  // Per-need vote counts, so the list and the Passport card agree on which
+  // answers applied candidates confirmed or disputed.
+  const votesByAnswer = new Map<string, { confirms: number; disputes: number }>();
 
   const addVote = (row: Record<string, unknown>) => {
     const jobId = String(row["jobId"] ?? row["job_id"] ?? "");
@@ -964,6 +967,13 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
     if (row["vote"] === "confirm") current.confirms += 1;
     else if (row["vote"] === "dispute") current.disputes += 1;
     votesByJob.set(jobId, current);
+    const need = String(row["need"] ?? "");
+    if (!need) return;
+    const key = `${jobId}:${need}`;
+    const answer = votesByAnswer.get(key) ?? { confirms: 0, disputes: 0 };
+    if (row["vote"] === "confirm") answer.confirms += 1;
+    else if (row["vote"] === "dispute") answer.disputes += 1;
+    votesByAnswer.set(key, answer);
   };
 
   const addAnswer = (row: Record<string, unknown>) => {
@@ -1043,6 +1053,11 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
     safely(`SELECT * FROM job_access_answers WHERE job_id IN (${placeholders})`, jobIds).forEach(
       addAnswer,
     );
+    // Votes are read before answers are mapped so each answer carries counts.
+    safely(
+      `SELECT job_id, need, vote FROM job_access_answer_votes WHERE job_id IN (${placeholders})`,
+      jobIds,
+    ).forEach(addVote);
     safely(`SELECT * FROM job_access_audits WHERE job_id IN (${placeholders})`, jobIds).forEach(
       addAudit,
     );
@@ -1065,7 +1080,14 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
     const votes = votesByJob.get(job.id);
     const decorated: EmployerJob = {
       ...job,
-      ...(answers && answers.length ? { accessAnswers: answers } : {}),
+      ...(answers && answers.length
+        ? {
+            accessAnswers: answers.map((answer) => {
+              const counts = votesByAnswer.get(`${job.id}:${answer.key}`);
+              return counts ? { ...answer, ...counts } : answer;
+            }),
+          }
+        : {}),
       ...(audit ? { audit } : {}),
       candidateConfirmations: confirmation?.count ?? 0,
       ...(confirmation?.last ? { lastCandidateConfirmation: confirmation.last } : {}),

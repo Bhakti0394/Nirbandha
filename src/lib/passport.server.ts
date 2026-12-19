@@ -604,7 +604,10 @@ export async function getJobAccessDetailHandler(
   let askedNeeds: AccessFeature[] = [];
   let canReview = false;
   let myVotes: Record<string, "confirm" | "dispute"> = {};
-  const user = explicitToken ? await getSessionUser(explicitToken) : null;
+  // Always read the session, from the cookie when no token is passed. Without
+  // this the candidate never sees "Question sent", their own confirm/dispute
+  // buttons, or their earlier votes after a reload.
+  const user = await getSessionUser(explicitToken);
   if (user) {
     [canReview, myVotes] = await Promise.all([
       hasAppliedToJob(job.id, user.id),
@@ -635,7 +638,10 @@ export async function getJobAccessDetailHandler(
     }
   }
 
-  const pendingQuestions = Math.max(0, (await countRequests(job.id)) - answers.length);
+  const pendingQuestions = await countOpenRequests(
+    job.id,
+    answers.map((answer) => answer.key),
+  );
 
   return {
     ok: true,
@@ -651,11 +657,18 @@ export async function getJobAccessDetailHandler(
   };
 }
 
-async function countRequests(jobId: string): Promise<number> {
+/**
+ * Questions that are still waiting for an answer. A question about a need the
+ * employer has already answered is not pending, even if several candidates
+ * asked the same thing.
+ */
+async function countOpenRequests(jobId: string, answeredKeys: string[]): Promise<number> {
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
-      return await mongo.collection("job_access_requests").countDocuments({ jobId });
+      return await mongo
+        .collection("job_access_requests")
+        .countDocuments({ jobId, need: { $nin: answeredKeys } });
     } catch {
       // fall through
     }
@@ -663,9 +676,18 @@ async function countRequests(jobId: string): Promise<number> {
   await ensurePassportTables();
   const db = await getDatabase();
   try {
+    if (!answeredKeys.length) {
+      const row = db
+        .prepare("SELECT COUNT(*) AS count FROM job_access_requests WHERE job_id = ?")
+        .get(jobId) as { count: number } | undefined;
+      return row?.count ?? 0;
+    }
+    const placeholders = answeredKeys.map(() => "?").join(", ");
     const row = db
-      .prepare("SELECT COUNT(*) AS count FROM job_access_requests WHERE job_id = ?")
-      .get(jobId) as { count: number } | undefined;
+      .prepare(
+        `SELECT COUNT(*) AS count FROM job_access_requests WHERE job_id = ? AND need NOT IN (${placeholders})`,
+      )
+      .get(jobId, ...answeredKeys) as { count: number } | undefined;
     return row?.count ?? 0;
   } catch {
     return 0;

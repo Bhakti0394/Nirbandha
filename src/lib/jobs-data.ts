@@ -139,6 +139,8 @@ export type Job = {
   category: Category;
   salary?: string | undefined;
   posted: string;
+  /** ISO date the listing was posted, when known. Used for the Passport source date. */
+  postedAt?: string | undefined;
   about: string;
   responsibilities: string[];
   workDetails?: WorkDetails | undefined;
@@ -273,6 +275,9 @@ export function employerJobToJob(ej: EmployerJobInput): Job {
     category: "Software",
     salary: ej.salaryRange,
     posted,
+    ...(ej.createdAt && !Number.isNaN(new Date(ej.createdAt).getTime())
+      ? { postedAt: new Date(ej.createdAt).toISOString() }
+      : {}),
     about: ej.description,
     responsibilities: [],
     workDetails: ej.workDetails,

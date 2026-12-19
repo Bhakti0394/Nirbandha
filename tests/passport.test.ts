@@ -20,9 +20,14 @@ import {
   buildPassport,
   employerAccessScore,
   hasAccessCommitment,
+  isStale,
   jobTrust,
+  SOURCE_LABELS,
+  STALE_AFTER_DAYS,
+  STATUS_LABELS,
   TRUST_LEVELS,
 } from "@/lib/passport";
+import { accessibilityFit } from "@/lib/accessibility";
 import { employerJobToJob, JOBS } from "@/lib/jobs-data";
 
 const SOURCE = "Confirmed with facilities on 4 Dec 2026";
@@ -44,7 +49,11 @@ describe("Accessibility Passport logic", () => {
     expect(passport.met).toBe(1);
     expect(passport.notMet).toBe(1);
     expect(passport.unknown).toBe(1);
-    expect(passport.entries.find((e) => e.key === "captioned_meetings")?.source).toBe(SOURCE);
+    const entry = passport.entries.find((e) => e.key === "captioned_meetings");
+    expect(entry?.source).toBe("employer_statement");
+    expect(entry?.sourceLabel).toBe(SOURCE_LABELS.employer_statement);
+    expect(entry?.sourceNote).toBe(SOURCE);
+    expect(entry?.dateLabel).toBe("4 December 2026");
     expect(passport.unanswered).toEqual(["step_free_access"]);
   });
 
@@ -123,6 +132,261 @@ describe("Accessibility Passport logic", () => {
     };
     expect(hasAccessCommitment({ ...covered, access: [...covered.access] })).toBe(true);
     expect(hasAccessCommitment({ ...covered, access: [...covered.access.slice(1)] })).toBe(false);
+  });
+});
+
+describe("Accessibility Passport audit rules", () => {
+  const NOW = Date.UTC(2026, 11, 19, 12, 0, 0);
+  const DAY = 24 * 60 * 60 * 1000;
+  const recent = new Date(NOW - 5 * DAY).toISOString();
+  const old = new Date(NOW - 400 * DAY).toISOString();
+
+  function employerJob(overrides: Partial<(typeof JOBS)[number]> = {}) {
+    return {
+      ...JOBS[0]!,
+      source: "employer" as const,
+      workMode: "Hybrid" as const,
+      postedAt: recent,
+      access: [],
+      accessAnswers: [],
+      ...overrides,
+    };
+  }
+
+  it("writes the fit summary as confirmed, not met and unknown with exact counts", () => {
+    const job = employerJob({
+      access: ["screen_reader", "keyboard_friendly", "flexible_work"],
+      accessAnswers: [
+        {
+          key: "captioned_meetings",
+          status: "not_met",
+          source: "Team said no",
+          answeredAt: recent,
+        },
+        { key: "remote_work", status: "met", source: "Policy says yes", answeredAt: recent },
+        {
+          key: "written_instructions",
+          status: "met",
+          source: "Brief is written",
+          answeredAt: recent,
+        },
+      ],
+    });
+    const passport = buildPassport(
+      ["screen_reader", "keyboard_friendly", "flexible_work", "remote_work"],
+      job,
+      NOW,
+    );
+    expect(passport.summary).toBe("4 of 4 confirmed · 0 not met · 0 unknown");
+    expect(passport.met).toBe(4);
+
+    const mixed = buildPassport(
+      ["screen_reader", "keyboard_friendly", "captioned_meetings", "step_free_access"],
+      job,
+      NOW,
+    );
+    expect(mixed.met).toBe(2);
+    expect(mixed.notMet).toBe(1);
+    expect(mixed.unknown).toBe(1);
+    expect(mixed.summary).toBe("2 of 4 confirmed · 1 not met · 1 unknown");
+  });
+
+  it("gives every entry one of the fixed source words and a date label", () => {
+    const job = employerJob({
+      access: ["screen_reader"],
+      accessAnswers: [
+        {
+          key: "captioned_meetings",
+          status: "met",
+          source: "Checked with HR",
+          answeredAt: recent,
+          confirms: 1,
+          disputes: 0,
+        },
+        { key: "remote_work", status: "not_met", source: "No remote", answeredAt: recent },
+      ],
+    });
+    const passport = buildPassport(
+      ["screen_reader", "captioned_meetings", "remote_work", "quiet_workspace"],
+      job,
+      NOW,
+    );
+    const allowed = Object.keys(SOURCE_LABELS);
+    for (const entry of passport.entries) {
+      expect(allowed).toContain(entry.source);
+      expect(entry.sourceLabel).toBe(SOURCE_LABELS[entry.source]);
+      expect(entry.dateLabel.length).toBeGreaterThan(0);
+      expect(entry.sentence).toContain(STATUS_LABELS[entry.outcome]);
+      expect(entry.sentence).toContain(entry.sourceLabel);
+    }
+    expect(passport.entries.find((e) => e.key === "screen_reader")?.source).toBe("employer_claim");
+    expect(passport.entries.find((e) => e.key === "captioned_meetings")?.source).toBe(
+      "candidate_confirmed",
+    );
+    expect(passport.entries.find((e) => e.key === "quiet_workspace")?.source).toBe("not_stated");
+  });
+
+  it("never counts unknown as met or as not met", () => {
+    const job = employerJob();
+    const passport = buildPassport(
+      ["screen_reader", "captioned_meetings", "quiet_workspace"],
+      job,
+      NOW,
+    );
+    expect(passport.met).toBe(0);
+    expect(passport.notMet).toBe(0);
+    expect(passport.unknown).toBe(3);
+    expect(passport.summary).toBe("0 of 3 confirmed · 0 not met · 3 unknown");
+    const fit = accessibilityFit(["screen_reader", "captioned_meetings", "quiet_workspace"], job);
+    expect(fit.availableCount).toBe(0);
+    expect(fit.notMetCount).toBe(0);
+    expect(fit.unknownCount).toBe(3);
+    expect(fit.score).toBe(0);
+  });
+
+  it("handles a user with no needs set", () => {
+    const passport = buildPassport([], employerJob(), NOW);
+    expect(passport.hasNeeds).toBe(false);
+    expect(passport.total).toBe(0);
+    expect(passport.summary).toBe("Choose your needs to see how this job fits you.");
+  });
+
+  it("reports a job with no accessibility data as an honest no-information state", () => {
+    const passport = buildPassport(["screen_reader", "captioned_meetings"], employerJob(), NOW);
+    expect(passport.noInfo).toBe(true);
+    expect(passport.entries.every((entry) => entry.source === "not_stated")).toBe(true);
+    expect(passport.entries.every((entry) => entry.outcome === "unknown")).toBe(true);
+    expect(passport.unanswered).toEqual(["screen_reader", "captioned_meetings"]);
+  });
+
+  it("handles an employer who entered nothing but a listed need exists", () => {
+    const passport = buildPassport(["screen_reader", "quiet_workspace"], employerJob(), NOW);
+    expect(passport.noInfo).toBe(true);
+    expect(passport.met).toBe(0);
+    const withListing = buildPassport(
+      ["screen_reader", "quiet_workspace"],
+      employerJob({ access: ["screen_reader"] }),
+      NOW,
+    );
+    expect(withListing.noInfo).toBe(false);
+    expect(withListing.met).toBe(1);
+  });
+
+  it("does not count a disputed employer answer as met", () => {
+    const disputed = employerJob({
+      accessAnswers: [
+        {
+          key: "step_free_access",
+          status: "met",
+          source: "HR said yes",
+          answeredAt: recent,
+          confirms: 0,
+          disputes: 2,
+        },
+      ],
+    });
+    const lost = buildPassport(["step_free_access"], disputed, NOW);
+    expect(lost.entries[0]?.outcome).toBe("unknown");
+    expect(lost.entries[0]?.contested).toBe(true);
+    expect(lost.met).toBe(0);
+    expect(lost.unknown).toBe(1);
+    expect(lost.summary).toBe("0 of 1 confirmed · 0 not met · 1 unknown");
+    expect(lost.entries[0]?.sentence).toContain("Disputed");
+
+    const confirmed = employerJob({
+      accessAnswers: [
+        {
+          key: "step_free_access",
+          status: "met",
+          source: "HR said yes",
+          answeredAt: recent,
+          confirms: 2,
+          disputes: 1,
+        },
+      ],
+    });
+    const kept = buildPassport(["step_free_access"], confirmed, NOW);
+    expect(kept.entries[0]?.outcome).toBe("met");
+    expect(kept.entries[0]?.contested).toBe(false);
+    expect(kept.entries[0]?.source).toBe("candidate_confirmed");
+  });
+
+  it("marks a statement older than a year as stale and stops counting it as met", () => {
+    expect(isStale(old, NOW)).toBe(true);
+    expect(isStale(recent, NOW)).toBe(false);
+    expect(isStale(new Date(NOW - (STALE_AFTER_DAYS - 1) * DAY).toISOString(), NOW)).toBe(false);
+    expect(isStale(undefined, NOW)).toBe(false);
+
+    const job = employerJob({
+      access: ["screen_reader"],
+      accessAnswers: [
+        { key: "captioned_meetings", status: "met", source: "Old answer", answeredAt: old },
+      ],
+    });
+    const staleListing = employerJob({ access: ["keyboard_friendly"], postedAt: old });
+    const mixed = buildPassport(
+      ["captioned_meetings", "keyboard_friendly"],
+      { ...job, access: [...job.access, ...staleListing.access], postedAt: old },
+      NOW,
+    );
+    for (const entry of mixed.entries) {
+      expect(entry.stale).toBe(true);
+      expect(entry.outcome).toBe("unknown");
+      expect(entry.sentence).toContain("Stale");
+    }
+    expect(mixed.met).toBe(0);
+    expect(mixed.unknown).toBe(2);
+  });
+
+  it("keeps a need that may not apply to a remote role, with a clear note", () => {
+    const job = employerJob({ workMode: "Remote" as const, access: [] });
+    const passport = buildPassport(["step_free_access", "screen_reader"], job, NOW);
+    const physical = passport.entries.find((e) => e.key === "step_free_access");
+    const desk = passport.entries.find((e) => e.key === "screen_reader");
+    expect(physical?.outcome).toBe("unknown");
+    expect(physical?.applies).toBe(false);
+    expect(physical?.note).toMatch(/remote/i);
+    expect(desk?.applies).toBe(true);
+  });
+
+  it("sorts not met first, then unknown, then met", () => {
+    const job = employerJob({
+      access: ["screen_reader"],
+      accessAnswers: [
+        { key: "captioned_meetings", status: "not_met", source: "No captions", answeredAt: recent },
+      ],
+    });
+    const passport = buildPassport(
+      ["screen_reader", "quiet_workspace", "captioned_meetings"],
+      job,
+      NOW,
+    );
+    expect(passport.entries.map((e) => e.outcome)).toEqual(["not_met", "unknown", "met"]);
+  });
+
+  it("keeps the fit helpers and the Passport in agreement for the same job", () => {
+    const job = employerJob({
+      access: ["screen_reader", "keyboard_friendly"],
+      accessAnswers: [
+        { key: "captioned_meetings", status: "not_met", source: "No captions", answeredAt: recent },
+        { key: "remote_work", status: "met", source: "Remote first", answeredAt: recent },
+      ],
+    });
+    const needs = [
+      "screen_reader",
+      "keyboard_friendly",
+      "captioned_meetings",
+      "remote_work",
+      "quiet_workspace",
+    ];
+    const passport = buildPassport(needs, job, NOW);
+    const fit = accessibilityFit(needs, job);
+    expect(fit.availableCount).toBe(passport.met);
+    expect(fit.notMetCount).toBe(passport.notMet);
+    expect(fit.unknownCount).toBe(passport.unknown);
+    expect(fit.summary).toBe(passport.summary);
+    expect(fit.availableCount + fit.notMetCount + fit.unknownCount).toBe(needs.length);
+    expect(fit.score).toBe(Math.round((passport.met / (passport.met + passport.notMet)) * 100));
   });
 });
 
@@ -301,6 +565,52 @@ describe("Accessibility Passport server flow", () => {
     expect(listing?.accessAnswers?.some((a) => a.key === "step_free_access")).toBe(true);
     const job = listing ? employerJobToJob(listing) : null;
     expect(job && jobTrust(job).level).toBeGreaterThanOrEqual(2);
+  });
+
+  it("counts only unanswered questions as pending and serves the same answers everywhere", async () => {
+    const second = await requestAccessNeedHandler(
+      { jobId, need: "written_instructions" },
+      candidateToken,
+    );
+    expect(second.ok).toBe(true);
+    const openDetail = await getJobAccessDetailHandler(jobId, candidateToken);
+    expect(openDetail.ok && openDetail.pendingQuestions).toBe(1);
+
+    const answered = await answerAccessNeedHandler(
+      {
+        jobId,
+        need: "written_instructions",
+        status: "not_met",
+        source: "Interview is verbal only",
+      },
+      employerToken,
+    );
+    expect(answered.ok).toBe(true);
+
+    const detail = await getJobAccessDetailHandler(jobId, candidateToken);
+    const publicJobs = await listPublicJobsHandler();
+    const listing = publicJobs.jobs.find((job) => job.id === jobId);
+    const job = listing ? employerJobToJob(listing) : null;
+    if (!detail.ok || !job) throw new Error("Expected detail and public job");
+    expect(detail.pendingQuestions).toBe(0);
+
+    const fromDetail = detail.answers
+      .map((a) => `${a.key}:${a.status}:${a.source}:${a.answeredAt}`)
+      .sort();
+    const fromList = (job.accessAnswers ?? [])
+      .map((a) => `${a.key}:${a.status}:${a.source}:${a.answeredAt}`)
+      .sort();
+    expect(fromList).toEqual(fromDetail);
+
+    const needs = ["step_free_access", "written_instructions", "quiet_workspace"];
+    const fromListPassport = buildPassport(needs, job, Date.now());
+    const fromDetailPassport = buildPassport(
+      needs,
+      { ...job, accessAnswers: detail.answers },
+      Date.now(),
+    );
+    expect(fromDetailPassport.summary).toBe(fromListPassport.summary);
+    expect(fromDetailPassport.notMet).toBe(1);
   });
 
   it("lets only an applicant confirm or dispute an employer answer", async () => {
