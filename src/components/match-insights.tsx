@@ -80,8 +80,9 @@ export function MatchScoreCard({ match }: { match: MatchResult }) {
 
       <p className="mt-4 text-xs text-muted-foreground">
         Scores use only job-related evidence: skills, experience, education, career interests,
-        location and work-mode preference. Disability, assistive-technology use, accommodation
-        requests and gender identity never change a score.
+        location and work-mode preference. The skills match score never uses disability, access
+        needs, assistive-technology use, accommodation requests or gender identity. Access needs are
+        used only to show you how well each job supports you.
       </p>
     </section>
   );

@@ -1,5 +1,10 @@
 import { ACCESS_FEATURES, type AccessFeature, type Job } from "./jobs-data";
-import { normalisePrefs } from "./prefs";
+import { needAliases, normalisePrefs } from "./prefs";
+
+/** True when the listing states the need, or an old name for the same need. */
+export function jobHasAccess(job: Job, key: AccessFeature): boolean {
+  return needAliases(key).some((alias) => job.access.includes(alias));
+}
 
 /**
  * Accessibility Passport + evidence-based trust.
@@ -134,7 +139,8 @@ export type Passport = {
 };
 
 export function answerFor(job: Job, key: AccessFeature): AccessAnswer | null {
-  return job.accessAnswers?.find((answer) => answer.key === key) ?? null;
+  const aliases = needAliases(key);
+  return job.accessAnswers?.find((answer) => aliases.includes(answer.key)) ?? null;
 }
 
 export function buildPassport(needs: string[], job: Job, now: number = Date.now()): Passport {
@@ -143,7 +149,7 @@ export function buildPassport(needs: string[], job: Job, now: number = Date.now(
   const entries: PassportEntry[] = keys.map((key) => {
     const label = ACCESS_FEATURES[key];
     const answer = answerFor(job, key);
-    const listed = job.access.includes(key);
+    const listed = jobHasAccess(job, key);
     const applies = !(job.workMode === "Remote" && PHYSICAL_NEEDS.includes(key));
     const note = applies
       ? undefined
@@ -252,6 +258,30 @@ export function buildPassport(needs: string[], job: Job, now: number = Date.now(
     summary,
     unanswered: entries.filter((e) => e.outcome === "unknown").map((e) => e.key),
   };
+}
+
+/**
+ * One plain-language line that says why a job fits the chosen needs.
+ * Uses the same Passport outcomes as the card summary, so the words agree.
+ */
+export function fitReasonLine(needs: string[], job: Job): string {
+  const passport = buildPassport(needs, job);
+  if (!passport.hasNeeds) return "";
+  const parts: string[] = [];
+  const met = passport.entries.filter((e) => e.outcome === "met");
+  const notMet = passport.entries.filter((e) => e.outcome === "not_met");
+  const unknown = passport.entries.filter((e) => e.outcome === "unknown");
+  if (notMet.length) {
+    parts.push(`${notMet[0]!.label} is not offered.`);
+  }
+  if (met.length) {
+    const names = met.slice(0, 2).map((e) => e.label.toLowerCase());
+    parts.push(`Confirms ${names.join(" and ")}.`);
+  }
+  if (unknown.length) {
+    parts.push(`${unknown[0]!.label} not stated yet.`);
+  }
+  return parts.join(" ");
 }
 
 // ---------------------------------------------------------------------------

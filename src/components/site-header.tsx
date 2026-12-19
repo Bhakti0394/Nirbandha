@@ -120,7 +120,7 @@ export function SiteHeader() {
                 className="whitespace-nowrap shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
                 activeOptions={{ exact: true }}
                 activeProps={{
-                  className: "bg-foreground text-background font-semibold shadow-xs",
+                  className: "bg-foreground text-background! font-semibold shadow-xs",
                 }}
               >
                 {item.label}

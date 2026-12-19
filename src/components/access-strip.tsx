@@ -23,7 +23,7 @@ export function AccessStrip({
 
   if (!passport.hasNeeds) {
     return (
-      <p className={cn("text-sm text-muted-foreground", className)}>
+      <p className={cn("text-base text-muted-foreground", className)}>
         Set your access needs to see what this role meets.
       </p>
     );
@@ -38,7 +38,7 @@ export function AccessStrip({
 
   return (
     <div className={cn("min-w-0", className)}>
-      <p className="text-sm font-semibold text-foreground" data-passport-summary="true">
+      <p className="text-base font-semibold text-foreground" data-passport-summary="true">
         {passport.summary}
       </p>
       {showBar ? (

@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Accessibility,
@@ -32,6 +32,7 @@ import { useAppState } from "@/lib/app-state";
 import { averageMatch, rankJobs } from "@/lib/matching";
 import { normalisePrefs } from "@/lib/accessibility";
 import { AccessStrip } from "@/components/access-strip";
+import { NeedsEditorDialog } from "@/components/needs-picker";
 import { STATUS_LABELS, STATUS_VIEW } from "@/lib/passport-view";
 import { ACCESS_FEATURES, type AccessFeature, type Job } from "@/lib/jobs-data";
 import { jobTrust, TRUST_LEVELS } from "@/lib/passport";
@@ -96,7 +97,7 @@ const PROOF_CARDS = [
   },
   {
     title: "Fair by design",
-    body: "The match score never uses disability. Good access needs only change what is shown, never your ranking.",
+    body: "The skills match score never uses disability. Access needs are used only to show you how well each job supports you. They are not shared with employers unless you agree when you apply.",
   },
   {
     title: "Private by default",
@@ -106,6 +107,7 @@ const PROOF_CARDS = [
 
 function Dashboard() {
   const { savedJobs, applications, profile, profileCompletion, allJobs } = useAppState();
+  const [needsOpen, setNeedsOpen] = useState(false);
 
   const rankedJobs = useMemo(() => rankJobs(profile, allJobs, 25), [profile, allJobs]);
   const roleCards = rankedJobs.slice(0, 4);
@@ -256,12 +258,13 @@ function Dashboard() {
               >
                 Your access needs
               </h2>
-              <Link
-                to="/profile"
-                className="text-xs font-semibold text-stone-600 underline hover:text-foreground"
+              <button
+                type="button"
+                onClick={() => setNeedsOpen(true)}
+                className="inline-flex min-h-12 items-center px-2 text-sm font-semibold text-stone-700 underline hover:text-foreground dark:text-stone-300"
               >
                 Edit
-              </Link>
+              </button>
             </div>
 
             {hasAccessNeeds ? (
@@ -292,12 +295,13 @@ function Dashboard() {
                 <p className="text-sm text-stone-600 dark:text-stone-300">
                   No access needs set yet. Add them to see how well each role fits you.
                 </p>
-                <Link
-                  to="/profile"
-                  className="mt-3 inline-flex min-h-9 items-center rounded-full border border-[#191716] bg-[#7BD3C2] px-4 py-1.5 text-xs font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] transition-all hover:bg-[#6ec2b1]"
+                <button
+                  type="button"
+                  onClick={() => setNeedsOpen(true)}
+                  className="mt-3 inline-flex min-h-12 items-center rounded-full border border-[#191716] bg-[#7BD3C2] px-4 py-2 text-sm font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] transition-all hover:bg-[#6ec2b1]"
                 >
                   Set access needs
-                </Link>
+                </button>
               </div>
             )}
 
@@ -308,6 +312,7 @@ function Dashboard() {
               />
               <span>Private by default — never shared without your permission.</span>
             </div>
+            <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
           </section>
 
           <section

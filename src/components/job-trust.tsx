@@ -27,7 +27,7 @@ export function AccessCommitmentsBadge({ job }: { job: Job }) {
   if (!job.accessCommitment) return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/15 px-2.5 py-1 text-xs font-semibold text-foreground"
+      className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/15 px-2.5 py-1 text-base font-semibold text-foreground"
       title="All six core access needs are listed or answered by this employer for this role."
     >
       <BadgeCheck aria-hidden="true" className="size-3.5" />
@@ -41,7 +41,7 @@ export function JobTrustBadge({ job, showEvidence = false }: { job: Job; showEvi
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${STYLES[trust.level]}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-base font-semibold ${STYLES[trust.level]}`}
         title={trust.description}
       >
         <TrustIcon level={trust.level} />
@@ -49,7 +49,7 @@ export function JobTrustBadge({ job, showEvidence = false }: { job: Job; showEvi
       </span>
       <AccessCommitmentsBadge job={job} />
       {showEvidence ? (
-        <span className="text-xs text-muted-foreground">{trustEvidenceLine(trust)}</span>
+        <span className="text-base text-muted-foreground">{trustEvidenceLine(trust)}</span>
       ) : null}
     </div>
   );

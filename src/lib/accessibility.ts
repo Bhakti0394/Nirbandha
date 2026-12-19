@@ -5,7 +5,7 @@ import {
   type InclusionFeature,
   type Job,
 } from "./jobs-data";
-import { buildPassport } from "./passport";
+import { buildPassport, jobHasAccess } from "./passport";
 import { normalisePrefs, prefLabels } from "./prefs";
 
 export { normalisePrefs, prefLabels };
@@ -15,9 +15,10 @@ export { normalisePrefs, prefLabels };
  *
  * PRINCIPLE: nothing here is a "disability score". We only compare the
  * accessibility features an employer has stated for a role against the
- * accessibility preferences a candidate has explicitly chosen. Identity,
- * disability and gender are never inputs, and Accessibility Fit never changes
- * the professional match score or any ranking of candidates.
+ * access needs a candidate has explicitly chosen. The skills match score never
+ * uses disability or access needs. Access needs are used only to show the
+ * candidate how well each job supports them, and are not shared with employers
+ * unless the candidate agrees when they apply.
  */
 
 /**
@@ -56,7 +57,7 @@ export function accessTransparency(job: Job): TransparencyRow[] {
   return (Object.entries(ACCESS_FEATURES) as [AccessFeature, string][]).map(([key, label]) => ({
     key,
     label,
-    level: levelFor(job, job.access.includes(key)),
+    level: levelFor(job, jobHasAccess(job, key)),
   }));
 }
 

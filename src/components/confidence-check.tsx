@@ -141,7 +141,7 @@ export function ConfidenceCheck({ job, profile }: { job: Job; profile: Profile }
 
       <p className="mt-3 text-xs text-muted-foreground">
         This readiness check is based on the information in your profile and this listing. It does
-        not evaluate your qualifications and never affects your match score.
+        not evaluate your qualifications. The skills match score never uses your access needs.
       </p>
     </section>
   );

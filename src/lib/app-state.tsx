@@ -248,6 +248,8 @@ type State = {
   addFeedback: (f: Omit<Feedback, "id" | "date" | "status">) => void;
   hasFeedback: (jobId: string) => boolean;
   allJobs: Job[];
+  publicJobsError: boolean;
+  reloadPublicJobs: () => void;
   findJob: (id: string) => Job | undefined;
   /* Disability & Multi-Modal Accessibility Features */
   dyslexiaFont: boolean;
@@ -352,6 +354,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [applications, setApplications] = useState<Application[]>([]);
   const [employerJobs, setEmployerJobs] = useState<Job[]>([]);
   const [publicJobsLoaded, setPublicJobsLoaded] = useState(false);
+  const [publicJobsError, setPublicJobsError] = useState(false);
+  const [publicJobsReloadKey, setPublicJobsReloadKey] = useState(0);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   /* Disability & Multi-Modal Accessibility Features */
   const [dyslexiaFont, setDyslexiaFont] = useState(false);
@@ -492,6 +496,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     async function loadPublicJobs() {
+      if (publicJobsReloadKey > 0) {
+        setPublicJobsLoaded(false);
+        setPublicJobsError(false);
+      }
       try {
         const { listPublicJobs } = await import("./jobs.functions");
         const res = await listPublicJobs({ data: undefined });
@@ -503,9 +511,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             const localOnly = prev.filter((j) => !serverIds.has(j.id));
             return [...converted, ...localOnly];
           });
+        } else if (!cancelled) {
+          setPublicJobsError(true);
         }
       } catch {
-        // Fall back gracefully to local/demo state
+        if (!cancelled) setPublicJobsError(true);
       } finally {
         if (!cancelled) setPublicJobsLoaded(true);
       }
@@ -514,7 +524,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [publicJobsReloadKey]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -878,6 +888,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       ]),
     hasFeedback: (jobId) => feedback.some((f) => f.jobId === jobId),
     allJobs,
+    publicJobsError,
+    reloadPublicJobs: () => setPublicJobsReloadKey((k) => k + 1),
     findJob: (id) => allJobs.find((j) => j.id === id),
     accessUpdates,
     updateJobAccess: (jobId, keys) =>

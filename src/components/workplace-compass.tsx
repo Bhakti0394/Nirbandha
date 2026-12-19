@@ -140,9 +140,9 @@ export function WorkplaceCompass({ job }: { job: Job }) {
         <p className="mt-2 text-sm text-muted-foreground">{fit.summary}</p>
       )}
       <p className="mt-2 text-xs text-muted-foreground">
-        This comparison uses your selected preferences and available workplace information. It is
-        not an employability score, it never affects your match score, and it never uses protected
-        identity.
+        This comparison uses your access needs and the workplace information on this job. It is not
+        an employability score. The skills match score never uses your access needs, and access
+        needs are not shared with employers unless you agree when you apply.
       </p>
 
       <DecisionCard
