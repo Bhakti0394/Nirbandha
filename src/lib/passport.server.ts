@@ -73,7 +73,7 @@ type JobRecord = {
 
 let tablesReady = false;
 
-async function ensurePassportTables(): Promise<void> {
+export async function ensurePassportTables(): Promise<void> {
   if (tablesReady) return;
   const db = await getDatabase();
   db.exec(`

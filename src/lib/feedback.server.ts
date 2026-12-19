@@ -57,7 +57,7 @@ type FeedbackDoc = {
 
 let tableReady = false;
 
-async function ensureFeedbackTable(): Promise<void> {
+export async function ensureFeedbackTable(): Promise<void> {
   if (tableReady) return;
   const db = await getDatabase();
   db.exec(`

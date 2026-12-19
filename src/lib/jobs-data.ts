@@ -4,38 +4,42 @@ import type { AccessAnswer } from "./passport";
 export const ACCESS_FEATURES = {
   // Visual & Screen Access
   screen_reader: "Screen-reader friendly",
-  accessible_application: "Accessible website/application",
+  accessible_application: "Accessible website and forms",
   keyboard_friendly: "Keyboard-friendly application",
-  assistive_tech: "Assistive technology support",
+  assistive_tech: "Help to use your own devices and software",
 
   // Hearing Support
-  sign_interpreter: "Sign-language interpreter / video interview",
-  captions_first: "Captions-first meetings",
+  sign_interpreter: "Sign-language interpreter",
+  // Merged into captioned_meetings (kept so old saved choices still work).
+  captions_first: "Captioned meetings",
   captioned_meetings: "Captioned meetings",
   text_communication: "Text-based communication",
-  chat_interviews: "Chat-based interviews",
+  // Merged into text_communication (kept so old saved choices still work).
+  chat_interviews: "Text-based communication",
 
   // Mobility & Physical Access
   step_free_access: "Step-free workplace access",
   accessible_washrooms: "Accessible washrooms",
-  accessible_transport: "Accessible parking / transport nearby",
+  accessible_transport: "Accessible parking or transport nearby",
   accessible_workplace: "Accessible workplace",
-  remote_hybrid_option: "Remote or hybrid options",
+  // Merged into remote_work (kept so old saved choices still work).
+  remote_hybrid_option: "Remote or hybrid work",
 
   // Cognitive & Neurodivergent Support
   plain_language: "Plain-language job descriptions",
-  clear_interview_formats: "Clear interview formats shared in advance",
+  clear_interview_formats: "Interview format shared in advance",
   quiet_workspace: "Quiet workspace",
   written_instructions: "Written instructions",
-  extended_time_assessments: "Extended time for assessments",
+  extended_time_assessments: "Extra time for tests",
 
   // Invisible & Chronic Conditions Support
   flexible_hours: "Flexible hours",
-  remote_days: "Remote days",
+  // Merged into remote_work and flexible_hours (kept so old choices still work).
+  remote_days: "Remote or hybrid work",
   rest_breaks: "Rest breaks",
-  leave_flexibility: "Leave flexibility",
-  flexible_work: "Flexible work",
-  remote_work: "Remote work",
+  leave_flexibility: "Flexible leave",
+  flexible_work: "Flexible hours",
+  remote_work: "Remote or hybrid work",
   accessible_interview: "Accessible interview process",
 } as const;
 
@@ -57,13 +61,7 @@ export const ACCESS_CATEGORIES: {
     id: "hearing",
     name: "Hearing & Deaf Support",
     description: "Captions, sign language interpreters, and text-first communication",
-    features: [
-      "sign_interpreter",
-      "captions_first",
-      "captioned_meetings",
-      "text_communication",
-      "chat_interviews",
-    ],
+    features: ["sign_interpreter", "captioned_meetings", "text_communication"],
   },
   {
     id: "mobility",
@@ -74,7 +72,6 @@ export const ACCESS_CATEGORIES: {
       "accessible_washrooms",
       "accessible_transport",
       "accessible_workplace",
-      "remote_hybrid_option",
     ],
   },
   {
@@ -88,6 +85,8 @@ export const ACCESS_CATEGORIES: {
       "written_instructions",
       "extended_time_assessments",
     ],
+    // remote_work is listed in the chronic category because energy and
+    // stamina needs often decide remote or hybrid work.
   },
   {
     id: "chronic",
@@ -95,11 +94,9 @@ export const ACCESS_CATEGORIES: {
     description: "Flexible hours, rest breaks, remote days, and adaptable leave",
     features: [
       "flexible_hours",
-      "remote_days",
+      "remote_work",
       "rest_breaks",
       "leave_flexibility",
-      "flexible_work",
-      "remote_work",
       "accessible_interview",
     ],
   },
@@ -154,6 +151,8 @@ export type Job = {
   accessUpdated?: boolean;
   /** Where this job came from: static seed data or employer-posted via server. */
   source?: "static" | "employer";
+  /** True for the built-in sample listings (demo-job-*), shown with a Sample tag. */
+  sample?: boolean;
   /** Employer-posted jobs link back to the poster. */
   employerId?: string;
   /** Employer-posted jobs have a publication status. */
@@ -224,16 +223,16 @@ export type EmployerJobInput = {
 };
 
 export function jobListingSource(job: Job): string {
+  if (job.sample || job.source === "static") return "Sample listing";
   if (job.source === "employer") return "Employer-posted listing";
-  if (job.source === "static") return "Demo listing";
   return "Listing source unavailable";
 }
 
 export function jobAccessAttribution(job: Job): string {
-  if (job.source === "static") {
+  if (job.sample || job.source === "static") {
     return job.accessSource === "Discovered via web search"
-      ? "Demo listing. Accessibility details are not confirmed."
-      : "Bundled example. Accessibility details are illustrative.";
+      ? "Sample listing. Accessibility details are not confirmed."
+      : "Sample listing. Accessibility details are illustrative.";
   }
   if (job.source === "employer" && !job.accessUpdated && job.access.length) {
     return "Accessibility support reported in the employer listing.";
@@ -287,6 +286,7 @@ export function employerJobToJob(ej: EmployerJobInput): Job {
     inclusion: (ej.inclusionFeatures as InclusionFeature[]) || [],
     accessSource,
     source: "employer",
+    sample: ej.id.startsWith("demo-job-"),
     employerId: ej.employerId,
     jobStatus: ej.status,
     ...(ej.applicationUrl ? { applicationUrl: ej.applicationUrl } : {}),

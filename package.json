@@ -27,7 +27,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "reset-demo": "node scripts/reset-demo.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
