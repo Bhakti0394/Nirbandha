@@ -8,8 +8,8 @@ type Rect = { top: number; left: number; width: number; height: number };
 
 const COPY: Record<Step, { title: string; body: string; button: string }> = {
   strip: {
-    title: "Read the colour bar",
-    body: "Green is confirmed, amber is unknown, red is not met.",
+    title: "Read the need labels",
+    body: "Teal with a tick is confirmed, amber with a question mark is unknown, red with a cross is not met.",
     button: "Next",
   },
   ask: {
