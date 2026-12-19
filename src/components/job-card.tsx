@@ -37,21 +37,15 @@ export function JobCard({
       data-best-match={bestMatch ? "true" : undefined}
       data-gaze-target="job-card"
       style={style}
-      className={`job-card nb-card nb-fade-up p-4 sm:p-5 data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand`}
+      className={`job-card nb-card nb-fade-up p-2 sm:p-5 data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand`}
       aria-labelledby={`job-${job.id}-title`}
     >
-      {bestMatch ? (
-        <p className="mb-2 inline-flex items-center rounded-full bg-brand px-3 py-1 text-sm font-bold uppercase tracking-[0.12em] text-brand-foreground">
-          Best match
-        </p>
-      ) : null}
-
       <div className="flex flex-wrap items-start justify-between gap-[8px]">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-[8px]">
             <h3
               id={`job-${job.id}-title`}
-              className="font-serif text-2xl font-normal leading-tight text-foreground"
+              className="font-serif text-xl font-normal leading-tight text-foreground sm:text-2xl"
             >
               <Link
                 to="/jobs/$jobId"
@@ -61,29 +55,35 @@ export function JobCard({
                 {job.title}
               </Link>
             </h3>
+          </div>
+
+          <div className="mt-0.5 flex flex-wrap items-center gap-[3px] text-sm text-muted-foreground">
+            {bestMatch ? (
+              <span className="inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-sm font-bold uppercase tracking-[0.08em] text-brand-foreground">
+                Best match
+              </span>
+            ) : null}
             {job.sample ? (
-              <span className="rounded-full border border-border bg-secondary px-2.5 py-1 text-sm font-medium text-foreground">
+              <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-sm font-medium text-foreground">
                 Sample listing
               </span>
             ) : null}
-          </div>
-
-          <div className="mt-1 flex flex-wrap items-center gap-[8px] text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-foreground">
-              <Building2 aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-foreground">
+              <Building2 aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
               {job.company}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-foreground">
-              <MapPin aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-foreground">
+              <MapPin aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
               {job.city}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-foreground">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-foreground">
               {job.workMode}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            <span className="inline-flex items-center gap-1">
+              <Clock aria-hidden="true" className="size-3.5" strokeWidth={1.8} />
               {postedLabel}
             </span>
+            <JobTrustBadge job={job} />
           </div>
         </div>
 
@@ -106,22 +106,21 @@ export function JobCard({
         </button>
       </div>
 
-      <div className="mt-3" data-passport-strip="true">
+      <div className="mt-1" data-passport-strip="true">
         <AccessStrip job={job} needs={needs} />
       </div>
 
       {reason ? (
-        <p className="mt-2 text-base text-foreground" data-fit-reason="true">
+        <p className="mt-1 text-base text-foreground" data-fit-reason="true">
           {reason}
         </p>
       ) : (
-        <p className="mt-2 text-base text-muted-foreground">
+        <p className="mt-1 text-base text-muted-foreground">
           Choose your needs above to see how this job fits you.
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-[8px] border-t border-border/60 pt-3">
-        <JobTrustBadge job={job} />
+      <div className="mt-1 flex flex-wrap items-center justify-end gap-[8px] border-t border-border/60 pt-1">
         <div className="flex flex-wrap items-center gap-[8px]">
           <Link
             to="/jobs/$jobId"
@@ -129,7 +128,7 @@ export function JobCard({
             hash="ask-employer"
             data-ask-employer="true"
             aria-label={`Ask employer: ${job.title} at ${job.company}`}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-border bg-background px-4 text-base font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-border bg-background px-3 text-base font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
           >
             Ask employer
           </Link>
@@ -137,7 +136,7 @@ export function JobCard({
             to="/jobs/$jobId"
             params={{ jobId: job.id }}
             aria-label={`View job: ${job.title} at ${job.company}`}
-            className="nb-btn-primary inline-flex min-h-[48px] items-center justify-center rounded-full px-5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="nb-btn-primary inline-flex min-h-[48px] items-center justify-center rounded-full px-4 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
           >
             View job
           </Link>

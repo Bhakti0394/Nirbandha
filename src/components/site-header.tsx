@@ -81,20 +81,20 @@ export function SiteHeader() {
         Skip to main content
       </a>
       <header className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md transition-colors">
-        <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-2 sm:gap-4 sm:px-6 sm:py-2.5 lg:px-8">
           {/* Left: Brand Identity */}
-          <div className="flex min-w-0 shrink-0 items-center gap-4">
+          <div className="flex min-w-0 shrink-0 items-center gap-3 sm:gap-4">
             <Link
               to="/"
-              className="flex items-center gap-3 group min-w-0"
+              className="flex items-center gap-2 group min-w-0 sm:gap-3"
               aria-label="Nirbandha home: Work, without barriers."
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand text-brand-foreground transition-transform group-hover:scale-105 shadow-xs">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-brand text-brand-foreground transition-transform group-hover:scale-105 shadow-xs sm:size-9">
                 <Accessibility className="size-5" aria-hidden="true" />
               </span>
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-serif text-2xl font-bold tracking-tight text-foreground leading-none">
+                  <span className="font-serif text-xl font-bold tracking-tight text-foreground leading-none sm:text-2xl">
                     Nirbandha
                   </span>
                   <span className="hidden 2xl:inline-block rounded-full bg-[#7BD3C2]/30 px-2 py-0.5 text-[10px] font-semibold text-foreground border border-[#7BD3C2]/50">
@@ -309,7 +309,7 @@ export function SiteHeader() {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Link
                     to="/login"
-                    className="inline-flex min-h-[48px] items-center rounded-full border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary whitespace-nowrap"
+                    className="hidden min-h-[48px] items-center rounded-full border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary whitespace-nowrap sm:inline-flex"
                   >
                     Sign in
                   </Link>

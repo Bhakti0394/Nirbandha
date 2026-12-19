@@ -118,7 +118,9 @@ export function JobSearchBar({
       <p
         aria-live="polite"
         role="status"
-        className={`mt-2 text-sm text-muted-foreground ${compact ? "hidden" : ""}`}
+        className={`mt-1.5 text-sm text-muted-foreground ${
+          compact ? "hidden" : listening || !supported || status ? "" : "max-sm:sr-only"
+        }`}
       >
         {helper}
       </p>

@@ -65,11 +65,19 @@ const SORT_HELP =
   "Best fit puts the jobs with the fewest needs not met first. Then it shows the jobs with the most needs confirmed. Then it shows the newest job. Unknown needs never count against a job, and those jobs are never hidden.";
 
 const MORE_GROUPS: {
-  key: "cities" | "experience" | "inclusion";
+  key: "cities" | "employment" | "experience" | "inclusion";
   legend: string;
   options: { value: string; label: string }[];
 }[] = [
   { key: "cities", legend: "City", options: [] },
+  {
+    key: "employment",
+    legend: "Job type",
+    options: [
+      { value: "", label: "Any job type" },
+      ...EMPLOYMENT_TYPES.map((v) => ({ value: v, label: v })),
+    ],
+  },
   {
     key: "experience",
     legend: "Experience",
@@ -285,6 +293,7 @@ function JobsPage() {
     setFilters((prev) => ({
       ...prev,
       cities: draft.cities,
+      employment: draft.employment,
       experience: draft.experience,
       inclusion: draft.inclusion,
     }));
@@ -293,7 +302,13 @@ function JobsPage() {
   };
 
   const clearMoreDraft = () => {
-    setDraft((prev) => ({ ...prev, cities: [], experience: [], inclusion: [] }));
+    setDraft((prev) => ({
+      ...prev,
+      cities: [],
+      employment: [],
+      experience: [],
+      inclusion: [],
+    }));
   };
 
   const jobCountLabel = needs.length
@@ -304,13 +319,13 @@ function JobsPage() {
 
   return (
     <div className="nb-page-bg min-h-screen">
-      <div className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
+      <div className="mx-auto max-w-5xl px-4 pb-10 pt-2 sm:px-6 sm:pt-6">
         <header>
-          <h1 className="font-serif text-3xl font-normal leading-tight tracking-tight text-foreground sm:text-4xl">
+          <h1 className="font-serif text-2xl font-normal leading-tight tracking-tight text-foreground sm:text-4xl">
             Find a job that works for you
           </h1>
-          <p className="mt-1 max-w-2xl text-base text-muted-foreground">
-            Search jobs, then see how well each one supports your access needs.
+          <p className="mt-0.5 max-w-2xl text-base text-muted-foreground">
+            Search jobs. See how each supports your needs.
           </p>
         </header>
 
@@ -324,7 +339,7 @@ function JobsPage() {
           </p>
         ) : null}
 
-        <div className="mt-4">
+        <div className="mt-3">
           <JobSearchBar
             value={query}
             onChange={setQuery}
@@ -341,43 +356,37 @@ function JobsPage() {
         {needs.length ? (
           <section
             aria-labelledby="needs-line-heading"
-            className="nb-mint-panel mt-2 rounded-[22px] border px-3 py-2 sm:px-4"
+            className="nb-mint-panel mt-2 flex flex-wrap items-center gap-x-3 rounded-[22px] border px-3 py-1 sm:px-4 sm:py-1.5"
           >
-            <div className="flex flex-wrap items-center gap-[8px]">
-              <h2
-                id="needs-line-heading"
-                className="inline-flex items-center gap-1.5 text-base font-semibold text-brand-ink"
-              >
-                <Check aria-hidden="true" className="size-4" strokeWidth={2} />
-                Matching your needs
-              </h2>
-              <ul className="flex flex-wrap gap-[8px]">
-                {needs.map((key) => {
-                  const Icon = NEED_ICONS[key];
-                  return (
-                    <li
-                      key={key}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-card px-3 py-1 text-sm text-foreground"
-                    >
-                      <Icon
-                        aria-hidden="true"
-                        className="size-4 text-brand-ink"
-                        strokeWidth={1.8}
-                      />
-                      {ACCESS_FEATURES[key]}
-                    </li>
-                  );
-                })}
-              </ul>
-              <button
-                type="button"
-                onClick={() => setNeedsOpen(true)}
-                className="ml-auto inline-flex min-h-[48px] items-center gap-1.5 rounded-full px-4 text-base font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Pencil aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                Edit
-              </button>
-            </div>
+            <h2
+              id="needs-line-heading"
+              className="order-1 inline-flex items-center gap-1.5 text-base font-semibold text-brand-ink"
+            >
+              <Check aria-hidden="true" className="size-4" strokeWidth={2} />
+              Matching your needs
+            </h2>
+            <button
+              type="button"
+              onClick={() => setNeedsOpen(true)}
+              className="order-2 ml-auto inline-flex min-h-[48px] items-center gap-1.5 rounded-full px-3 text-base font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:order-3 sm:ml-0"
+            >
+              <Pencil aria-hidden="true" className="size-4" strokeWidth={1.8} />
+              Edit
+            </button>
+            <ul className="order-3 flex basis-full flex-wrap gap-[6px] sm:order-2 sm:basis-auto">
+              {needs.map((key) => {
+                const Icon = NEED_ICONS[key];
+                return (
+                  <li
+                    key={key}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-card px-2.5 py-0.5 text-sm text-foreground"
+                  >
+                    <Icon aria-hidden="true" className="size-4 text-brand-ink" strokeWidth={1.8} />
+                    {ACCESS_FEATURES[key]}
+                  </li>
+                );
+              })}
+            </ul>
             <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
           </section>
         ) : (
@@ -415,10 +424,12 @@ function JobsPage() {
 
         {!needs.length ? <ThreeStepStrip className="mt-3" /> : null}
 
-        {/* One compact filter row: work mode, job type, More filters, Sort. */}
-        <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+        {/* One compact filter row: work mode, job type, More filters. */}
+        <div className="mt-2 flex flex-wrap items-end gap-x-2 gap-y-2 sm:mt-3">
           <fieldset className="min-w-0">
-            <legend className="mb-1 text-sm font-semibold text-foreground">Work mode</legend>
+            <legend className="sr-only text-sm font-semibold text-foreground sm:not-sr-only sm:mb-1 sm:block">
+              Work mode
+            </legend>
             <div className="flex flex-wrap gap-[8px]">
               {WORK_MODES.map((mode) => {
                 const checked = filters.workModes.includes(mode);
@@ -447,12 +458,16 @@ function JobsPage() {
             </div>
           </fieldset>
 
-          <div>
-            <label htmlFor="jobs-type" className="mb-1 block text-sm font-semibold text-foreground">
+          <div className="hidden sm:block">
+            <label
+              htmlFor="jobs-type"
+              className="sr-only text-sm font-semibold text-foreground sm:not-sr-only sm:mb-1 sm:block"
+            >
               Job type
             </label>
             <select
               id="jobs-type"
+              aria-label="Job type"
               className="h-[48px] rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={filters.employment[0] ?? ""}
               onChange={(event) => {
@@ -480,45 +495,6 @@ function JobsPage() {
             <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={1.8} />
             More filters{moreActiveCount > 0 ? ` (${moreActiveCount})` : ""}
           </Button>
-
-          <div className="flex items-center gap-[4px] sm:ml-auto">
-            <div>
-              <label
-                htmlFor="jobs-sort"
-                className="mb-1 block text-sm font-semibold text-foreground"
-              >
-                Sort
-              </label>
-              <select
-                id="jobs-sort"
-                className="h-[48px] rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-describedby="jobs-sort-help"
-                value={sort}
-                onChange={(event) => {
-                  const next = event.target.value as SortKey;
-                  setSort(next);
-                  setAnnouncement(
-                    next === "best_fit"
-                      ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
-                      : "Sorted by newest.",
-                  );
-                }}
-              >
-                <option value="best_fit">Best fit</option>
-                <option value="newest">Newest</option>
-              </select>
-            </div>
-            <button
-              type="button"
-              aria-label="How Best fit sorts jobs"
-              aria-expanded={sortHelpOpen}
-              aria-controls="jobs-sort-help"
-              onClick={() => setSortHelpOpen((open) => !open)}
-              className="mt-5 inline-flex h-[48px] w-[48px] items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Info aria-hidden="true" className="size-4" strokeWidth={1.8} />
-            </button>
-          </div>
         </div>
 
         {sortHelpOpen ? (
@@ -634,20 +610,59 @@ function JobsPage() {
           </section>
         ) : null}
 
-        <section aria-labelledby="results-heading" className="mt-4">
-          <h2
-            id="results-heading"
-            role="status"
-            aria-live="polite"
-            className="font-serif text-2xl font-normal text-foreground"
-          >
-            {jobCountLabel}
-          </h2>
-          {!needs.length ? (
-            <p className="mt-0.5 text-base text-muted-foreground">
-              Showing {plainCount}. Add your needs to see how each job fits you.
-            </p>
-          ) : null}
+        <section aria-labelledby="results-heading" className="mt-2 sm:mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-[8px]">
+            <div role="status" aria-live="polite">
+              <h2 id="results-heading" className="font-serif text-2xl font-normal text-foreground">
+                {jobCountLabel}
+              </h2>
+              {!needs.length ? (
+                <p className="mt-0.5 text-base text-muted-foreground">
+                  Showing {plainCount}. Add your needs to see how each job fits you.
+                </p>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-[2px]">
+              <label
+                htmlFor="jobs-sort"
+                className="sr-only text-sm font-semibold text-foreground sm:not-sr-only sm:mr-1 sm:block"
+              >
+                Sort
+              </label>
+              <select
+                id="jobs-sort"
+                aria-label="Sort jobs"
+                title={SORT_HELP}
+                className="h-[48px] rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={sort}
+                onChange={(event) => {
+                  const next = event.target.value as SortKey;
+                  setSort(next);
+                  setAnnouncement(
+                    next === "best_fit"
+                      ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
+                      : "Sorted by newest.",
+                  );
+                }}
+              >
+                <option value="best_fit">Best fit</option>
+                <option value="newest">Newest</option>
+              </select>
+              <button
+                type="button"
+                aria-label="How Best fit sorts jobs"
+                aria-expanded={sortHelpOpen}
+                aria-controls="jobs-sort-help"
+                onClick={() => setSortHelpOpen((open) => !open)}
+                className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground sr-only focus:not-sr-only focus:static focus:ring-2 focus:ring-ring"
+              >
+                <Info aria-hidden="true" className="size-4" strokeWidth={1.8} />
+              </button>
+            </div>
+          </div>
+          <p id="jobs-sort-rule" className="sr-only">
+            {SORT_HELP}
+          </p>
 
           {query.trim() || webOptIn ? (
             <label className="mt-2 flex min-h-[48px] cursor-pointer items-center gap-[8px] text-base text-foreground">
@@ -795,7 +810,7 @@ function JobsPage() {
             </div>
           ) : (
             <>
-              <ul className="mt-3 grid gap-3">
+              <ul className="mt-1.5 grid gap-3 sm:mt-3" aria-describedby="jobs-sort-rule">
                 {shown.map((job, index) => (
                   <li key={job.id}>
                     <JobCard
@@ -877,6 +892,35 @@ function JobsPage() {
                         group.key,
                         opt.value,
                       );
+                      if (group.key === "employment") {
+                        const radioId = `more-employment-${opt.value || "any"}`;
+                        return (
+                          <li key={radioId} className="flex min-h-[48px] items-center gap-3">
+                            <input
+                              id={radioId}
+                              type="radio"
+                              name="more-employment"
+                              className="size-5 accent-current"
+                              checked={(draft.employment[0] ?? "") === opt.value}
+                              onChange={() =>
+                                setDraft((prev) => ({
+                                  ...prev,
+                                  employment: opt.value ? [opt.value] : [],
+                                }))
+                              }
+                            />
+                            <label
+                              htmlFor={radioId}
+                              className="flex flex-1 cursor-pointer items-center justify-between gap-[8px] text-base text-foreground"
+                            >
+                              <span>{opt.label}</span>
+                              <span aria-hidden="true" className="text-base text-muted-foreground">
+                                {count}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      }
                       return (
                         <li key={id} className="flex min-h-[48px] items-center gap-3">
                           <Checkbox

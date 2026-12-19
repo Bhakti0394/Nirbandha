@@ -37,12 +37,19 @@ export function AccessStrip({
   ];
 
   return (
-    <div className={cn("min-w-0", className)}>
-      <p className="text-base font-semibold text-foreground" data-passport-summary="true">
+    <div className={cn("min-w-0 max-sm:flex max-sm:items-center max-sm:gap-[8px]", className)}>
+      <p
+        className="text-base font-semibold text-foreground max-sm:flex-1 max-sm:text-sm max-sm:leading-5"
+        data-passport-summary="true"
+      >
         {passport.summary}
       </p>
       {showBar ? (
-        <div className="mt-2 flex gap-[6px]" aria-hidden="true" data-passport-bar="true">
+        <div
+          className="mt-1 flex gap-[4px] max-sm:mt-0 max-sm:w-12 max-sm:flex-none max-sm:shrink-0"
+          aria-hidden="true"
+          data-passport-bar="true"
+        >
           {segments.map((outcome, index) => (
             <span
               key={`${outcome}-${index}`}
