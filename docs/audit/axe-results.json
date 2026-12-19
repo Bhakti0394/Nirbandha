@@ -1,0 +1,17 @@
+[
+  {
+    "viewport": "1440",
+    "url": "http://127.0.0.1:8080/jobs/demo-job-kaveri-analyst",
+    "violations": []
+  },
+  {
+    "viewport": "768",
+    "url": "http://127.0.0.1:8080/jobs/demo-job-kaveri-analyst",
+    "violations": []
+  },
+  {
+    "viewport": "390",
+    "url": "http://127.0.0.1:8080/jobs/demo-job-kaveri-analyst",
+    "violations": []
+  }
+]
