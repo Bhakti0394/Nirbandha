@@ -141,8 +141,9 @@ export function WorkplaceCompass({ job }: { job: Job }) {
       )}
       <p className="mt-2 text-xs text-muted-foreground">
         This comparison uses your access needs and the workplace information on this job. It is not
-        an employability score. The skills match score never uses your access needs, and access
-        needs are not shared with employers unless you agree when you apply.
+        an employability score. The skills match score never uses disability. Access needs are used
+        only to show you how well each job supports you. They are not shared with employers unless
+        you agree when you apply.
       </p>
 
       <DecisionCard

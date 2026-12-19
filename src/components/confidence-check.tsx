@@ -141,7 +141,9 @@ export function ConfidenceCheck({ job, profile }: { job: Job; profile: Profile }
 
       <p className="mt-3 text-xs text-muted-foreground">
         This readiness check is based on the information in your profile and this listing. It does
-        not evaluate your qualifications. The skills match score never uses your access needs.
+        not evaluate your qualifications. The skills match score never uses disability. Access needs
+        are used only to show you how well each job supports you. They are not shared with employers
+        unless you agree when you apply.
       </p>
     </section>
   );

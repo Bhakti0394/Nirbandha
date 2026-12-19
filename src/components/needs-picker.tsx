@@ -58,7 +58,9 @@ export function NeedsEditorDialog({
           <DialogTitle>What do you need to apply and work?</DialogTitle>
           <DialogDescription>
             Choose any that apply. “Unknown” on a job only means the employer has not said yet. It
-            is never counted against a job. Your skills match score never uses your access needs.
+            is never counted against a job. The skills match score never uses disability. Access
+            needs are used only to show you how well each job supports you. They are not shared with
+            employers unless you agree when you apply.
           </DialogDescription>
         </DialogHeader>
 

@@ -481,46 +481,49 @@ function JobsPage() {
             More filters{moreActiveCount > 0 ? ` (${moreActiveCount})` : ""}
           </Button>
 
-          <div className="flex items-end gap-[8px] sm:ml-auto">
+          <div className="flex items-center gap-[4px] sm:ml-auto">
             <div>
               <label
                 htmlFor="jobs-sort"
-                className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-foreground"
+                className="mb-1 block text-sm font-semibold text-foreground"
               >
                 Sort
-                <button
-                  type="button"
-                  aria-label="How Best fit sorts jobs"
-                  aria-expanded={sortHelpOpen}
-                  onClick={() => setSortHelpOpen((open) => !open)}
-                  className="inline-flex h-[48px] w-[48px] items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Info aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                </button>
               </label>
+              <select
+                id="jobs-sort"
+                className="h-[48px] rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-describedby="jobs-sort-help"
+                value={sort}
+                onChange={(event) => {
+                  const next = event.target.value as SortKey;
+                  setSort(next);
+                  setAnnouncement(
+                    next === "best_fit"
+                      ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
+                      : "Sorted by newest.",
+                  );
+                }}
+              >
+                <option value="best_fit">Best fit</option>
+                <option value="newest">Newest</option>
+              </select>
             </div>
-            <select
-              id="jobs-sort"
-              className="h-[48px] rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              value={sort}
-              onChange={(event) => {
-                const next = event.target.value as SortKey;
-                setSort(next);
-                setAnnouncement(
-                  next === "best_fit"
-                    ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
-                    : "Sorted by newest.",
-                );
-              }}
+            <button
+              type="button"
+              aria-label="How Best fit sorts jobs"
+              aria-expanded={sortHelpOpen}
+              aria-controls="jobs-sort-help"
+              onClick={() => setSortHelpOpen((open) => !open)}
+              className="mt-5 inline-flex h-[48px] w-[48px] items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="best_fit">Best fit</option>
-              <option value="newest">Newest</option>
-            </select>
+              <Info aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            </button>
           </div>
         </div>
 
         {sortHelpOpen ? (
           <p
+            id="jobs-sort-help"
             role="note"
             className="mt-2 rounded-2xl border border-border bg-card px-4 py-3 text-base text-foreground"
           >

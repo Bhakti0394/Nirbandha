@@ -63,7 +63,7 @@ export function JobCard({
             </h3>
             {job.sample ? (
               <span className="rounded-full border border-border bg-secondary px-2.5 py-1 text-sm font-medium text-foreground">
-                Sample
+                Sample listing
               </span>
             ) : null}
           </div>

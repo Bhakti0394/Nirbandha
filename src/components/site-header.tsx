@@ -166,7 +166,7 @@ export function SiteHeader() {
                   type="button"
                   onClick={choice.apply}
                   aria-pressed={choice.active}
-                  className={`rounded-full px-3 py-1.5 text-[13px] font-medium leading-none transition-colors whitespace-nowrap ${
+                  className={`inline-flex min-h-[48px] items-center rounded-full px-3 text-sm font-medium leading-none transition-colors whitespace-nowrap ${
                     choice.active
                       ? "bg-foreground text-background"
                       : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -184,7 +184,7 @@ export function SiteHeader() {
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="flex h-9 items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-3 text-[13px] font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
+                      className="flex h-[48px] items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-3 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
                       aria-label="User account menu"
                     >
                       <span className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-[11px] shadow-xs">
@@ -309,7 +309,7 @@ export function SiteHeader() {
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Link
                     to="/login"
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary whitespace-nowrap"
+                    className="inline-flex min-h-[48px] items-center rounded-full border border-border px-4 text-sm font-semibold text-foreground hover:bg-secondary whitespace-nowrap"
                   >
                     Sign in
                   </Link>
@@ -328,7 +328,7 @@ export function SiteHeader() {
                 <SheetTrigger asChild>
                   <button
                     type="button"
-                    className="flex size-9 items-center justify-center rounded-full border border-border text-foreground hover:bg-secondary"
+                    className="flex size-[48px] items-center justify-center rounded-full border border-border text-foreground hover:bg-secondary"
                     aria-label="Open Navigation Menu"
                   >
                     <Menu className="size-4" />
