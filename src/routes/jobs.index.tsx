@@ -554,24 +554,12 @@ function JobsPage() {
 
           {/* One source of truth for access needs: the saved profile needs. */}
           <div className="mt-1.5 sm:mt-3">
-            <div className="flex items-center justify-between gap-2">
-              <p
-                id="needs-line-heading"
-                className="text-sm font-semibold uppercase tracking-[0.16em] text-band-accent"
-              >
-                Matching your needs
-              </p>
-              {needs.length ? (
-                <button
-                  type="button"
-                  data-needs-edit="true"
-                  onClick={() => setNeedsOpen(true)}
-                  className="inline-flex min-h-[48px] items-center rounded-full px-2 text-base font-semibold text-band-accent underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
-                >
-                  Edit
-                </button>
-              ) : null}
-            </div>
+            <p
+              id="needs-line-heading"
+              className="text-sm font-semibold uppercase tracking-[0.16em] text-band-accent"
+            >
+              Matching your needs
+            </p>
             {needs.length ? (
               <ul
                 aria-labelledby="needs-line-heading"
@@ -593,6 +581,16 @@ function JobsPage() {
                     </li>
                   );
                 })}
+                <li>
+                  <button
+                    type="button"
+                    data-needs-edit="true"
+                    onClick={() => setNeedsOpen(true)}
+                    className="inline-flex min-h-[48px] items-center rounded-full px-3 text-sm font-semibold text-band-accent no-underline hover:text-band-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
+                  >
+                    Edit
+                  </button>
+                </li>
               </ul>
             ) : (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
