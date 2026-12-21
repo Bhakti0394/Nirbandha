@@ -46,7 +46,7 @@ export function JobCard({
       data-best-match={bestMatch ? "true" : undefined}
       data-gaze-target="job-card"
       style={style}
-      className={`job-card nb-card nb-fade-up relative rounded-[28px] p-4 data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand sm:p-6`}
+      className={`job-card nb-card nb-fade-up relative rounded-[28px] p-3 data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand sm:p-6`}
       aria-labelledby={`job-${job.id}-title`}
     >
       {bestMatch ? (
@@ -58,7 +58,7 @@ export function JobCard({
         </span>
       ) : null}
 
-      <div className="flex items-start gap-3 sm:gap-4">
+      <div className="flex items-start gap-2 sm:gap-4">
         <div
           aria-hidden="true"
           className={`flex size-12 shrink-0 items-center justify-center rounded-2xl font-serif text-lg font-semibold sm:size-14 sm:text-xl ${tint}`}
@@ -69,7 +69,7 @@ export function JobCard({
         <div className="min-w-0 flex-1">
           <h3
             id={`job-${job.id}-title`}
-            className="font-serif text-xl font-normal leading-tight text-foreground sm:text-2xl"
+            className="font-serif text-lg font-normal leading-tight text-foreground sm:text-2xl"
           >
             <Link
               to="/jobs/$jobId"
@@ -98,7 +98,7 @@ export function JobCard({
           </p>
         </div>
 
-        <div className="flex shrink-0 items-start gap-1 sm:items-center sm:gap-2">
+        <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row sm:items-center sm:gap-2">
           {passport.hasNeeds ? (
             <div
               className="flex flex-col items-center"
@@ -108,7 +108,7 @@ export function JobCard({
               <div
                 role="img"
                 aria-label={ring.label}
-                className="relative inline-flex size-16 items-center justify-center sm:size-[76px]"
+                className="relative inline-flex size-14 items-center justify-center sm:size-[76px]"
               >
                 <svg viewBox="0 0 76 76" aria-hidden="true" className="size-full -rotate-90">
                   <circle
@@ -162,12 +162,12 @@ export function JobCard({
         </div>
       </div>
 
-      <div className="mt-4" data-passport-strip="true" data-need-pills="true">
+      <div className="mt-2 sm:mt-4" data-passport-strip="true" data-need-pills="true">
         {passport.hasNeeds ? (
           <>
             <ul
               aria-label="Your needs for this job"
-              className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+              className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2"
             >
               {passport.entries.map((entry) => (
                 <li key={entry.key} className="min-w-0">
@@ -175,12 +175,12 @@ export function JobCard({
                     outcome={entry.outcome}
                     label={shortNeedLabel(entry.key)}
                     dataCardChip
-                    className="w-full justify-start px-3 py-1.5 text-sm sm:w-auto"
+                    className="w-full justify-start gap-1 px-2 py-0.5 text-sm sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
                   />
                 </li>
               ))}
             </ul>
-            <div className="mt-3">
+            <div className="mt-1 sm:mt-3">
               <AccessStrip job={job} needs={needs} showBar={false} />
             </div>
           </>
@@ -192,16 +192,16 @@ export function JobCard({
       </div>
 
       {reason ? (
-        <p className="mt-1 text-base text-foreground" data-fit-reason="true">
+        <p className="mt-1 text-sm text-foreground sm:text-base" data-fit-reason="true">
           {reason}
         </p>
       ) : null}
 
-      <div className="mt-4 flex flex-col gap-3 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-2 flex flex-col gap-2 border-t border-border/70 pt-2 sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
         <div data-card-chip="trust" className="flex min-w-0 flex-wrap items-center gap-2">
           <JobTrustBadge job={job} />
         </div>
-        <div className="flex flex-col gap-[8px] max-sm:w-full sm:flex-row sm:items-center">
+        <div className="flex w-full flex-row items-center gap-[8px] sm:w-auto">
           {passport.unknown > 0 ? (
             <Link
               to="/jobs/$jobId"
@@ -209,7 +209,7 @@ export function JobCard({
               hash="ask-employer"
               data-ask-employer="true"
               aria-label={`Ask employer: ${job.title} at ${job.company}`}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full border border-border bg-card px-5 text-base font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-border bg-card px-3 text-base font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none sm:px-5"
             >
               Ask employer
             </Link>
@@ -218,7 +218,7 @@ export function JobCard({
             to="/jobs/$jobId"
             params={{ jobId: job.id }}
             aria-label={`View job: ${job.title} at ${job.company}`}
-            className="nb-btn-primary inline-flex min-h-[48px] w-full items-center justify-center rounded-full px-5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto"
+            className="nb-btn-primary inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full px-3 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none sm:px-5"
           >
             View job
           </Link>

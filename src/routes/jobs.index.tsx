@@ -211,12 +211,14 @@ function FilterPanel({
         </summary>
         <div className="space-y-4 pb-3">
           <div className="flex min-h-[48px] items-center gap-3">
-            <Checkbox
-              id={`${idPrefix}-hide-samples`}
-              className="size-5"
-              checked={hideSamples}
-              onCheckedChange={(checked) => onHideSamples(checked === true)}
-            />
+            <label className="flex min-h-[48px] min-w-[48px] items-center justify-center">
+              <Checkbox
+                id={`${idPrefix}-hide-samples`}
+                className="size-5"
+                checked={hideSamples}
+                onCheckedChange={(checked) => onHideSamples(checked === true)}
+              />
+            </label>
             <label
               htmlFor={`${idPrefix}-hide-samples`}
               className="cursor-pointer text-sm text-foreground"
@@ -515,14 +517,14 @@ function JobsPage() {
           <span className="absolute -right-12 top-1/2 size-[310px] -translate-y-1/2 rounded-full border border-band-muted/25" />
           <span className="absolute right-4 top-1/2 size-[200px] -translate-y-1/2 rounded-full border border-band-muted/30" />
         </div>
-        <div className="relative mx-auto w-full max-w-[1240px] px-4 pb-6 pt-6 sm:px-6 sm:pb-8 sm:pt-9">
+        <div className="relative mx-auto w-full max-w-[1240px] px-4 pb-3 pt-3 sm:px-6 sm:pb-8 sm:pt-9">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-band-accent">
             Job search
           </p>
-          <h1 className="mt-2 font-serif text-[34px] font-normal leading-[1.1] tracking-tight text-band-foreground sm:text-[52px]">
+          <h1 className="mt-1 font-serif text-[34px] font-normal leading-[1.08] tracking-tight text-band-foreground sm:mt-2 sm:text-[52px]">
             Find a job that <span className="italic text-band-accent">works for you.</span>
           </h1>
-          <p className="mt-2 max-w-2xl text-base text-band-muted">
+          <p className="mt-2 hidden max-w-2xl text-base text-band-muted sm:block">
             Search jobs. See how each one supports your needs before you apply.
           </p>
 
@@ -536,7 +538,7 @@ function JobsPage() {
             </p>
           ) : null}
 
-          <div className="mt-4 max-w-3xl">
+          <div className="mt-2 max-w-3xl sm:mt-4">
             <JobSearchBar
               value={query}
               onChange={setQuery}
@@ -551,36 +553,15 @@ function JobsPage() {
           </div>
 
           {/* One source of truth for access needs: the saved profile needs. */}
-          <div className="mt-3">
-            <p
-              id="needs-line-heading"
-              className="text-sm font-semibold uppercase tracking-[0.16em] text-band-accent"
-            >
-              Matching your needs
-            </p>
-            {needs.length ? (
-              <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-2">
-                <ul
-                  aria-labelledby="needs-line-heading"
-                  className="flex flex-wrap items-center gap-[8px]"
-                >
-                  {needs.map((key) => {
-                    const Icon = NEED_ICONS[key];
-                    return (
-                      <li
-                        key={key}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-band-muted/30 bg-band-foreground/10 px-3 py-1 text-sm text-band-foreground"
-                      >
-                        <Icon
-                          aria-hidden="true"
-                          className="size-4 text-band-accent"
-                          strokeWidth={1.8}
-                        />
-                        {shortNeedLabel(key)}
-                      </li>
-                    );
-                  })}
-                </ul>
+          <div className="mt-1.5 sm:mt-3">
+            <div className="flex items-center justify-between gap-2">
+              <p
+                id="needs-line-heading"
+                className="text-sm font-semibold uppercase tracking-[0.16em] text-band-accent"
+              >
+                Matching your needs
+              </p>
+              {needs.length ? (
                 <button
                   type="button"
                   data-needs-edit="true"
@@ -589,9 +570,32 @@ function JobsPage() {
                 >
                   Edit
                 </button>
-              </div>
+              ) : null}
+            </div>
+            {needs.length ? (
+              <ul
+                aria-labelledby="needs-line-heading"
+                className="flex flex-wrap items-center gap-[8px]"
+              >
+                {needs.map((key) => {
+                  const Icon = NEED_ICONS[key];
+                  return (
+                    <li
+                      key={key}
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-band-muted/30 bg-band-foreground/10 px-2.5 py-0.5 text-sm text-band-foreground sm:min-h-[36px] sm:px-3 sm:py-1"
+                    >
+                      <Icon
+                        aria-hidden="true"
+                        className="size-4 text-band-accent"
+                        strokeWidth={1.8}
+                      />
+                      {shortNeedLabel(key)}
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <button
                   type="button"
                   data-needs-edit="true"
@@ -610,7 +614,7 @@ function JobsPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1240px] px-4 pb-10 pt-6 sm:px-6">
+      <div className="mx-auto max-w-[1240px] px-4 pb-8 pt-3 sm:px-6">
         <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8">
           {/* Desktop filter rail. Below 1024px the same controls open in a bottom sheet. */}
           <aside
@@ -647,30 +651,17 @@ function JobsPage() {
           </aside>
 
           <div className="min-w-0">
-            <div className="mb-3 flex lg:hidden">
-              <Button
-                type="button"
-                variant="outline"
-                aria-haspopup="dialog"
-                onClick={openSheet}
-                className="h-[48px] gap-[8px] rounded-full border-border bg-card px-5 text-base"
-              >
-                <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-              </Button>
-            </div>
-
             <p aria-live="polite" role="status" className="sr-only">
               {announcement}
             </p>
 
             <section aria-labelledby="results-heading">
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-                <div className="min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-2 sm:gap-x-4 sm:gap-y-3">
+                <div className="order-2 w-full min-w-0 sm:order-1 sm:w-auto sm:flex-1">
                   <div role="status" aria-live="polite">
                     <h2
                       id="results-heading"
-                      className="font-serif text-2xl font-normal leading-tight text-foreground sm:text-[28px]"
+                      className="font-serif text-xl font-normal leading-tight text-foreground sm:text-[28px]"
                     >
                       {jobCountLabel}
                     </h2>
@@ -681,40 +672,55 @@ function JobsPage() {
                     </p>
                   ) : null}
                 </div>
-                <div className="flex shrink-0 items-center gap-[8px]">
-                  <label htmlFor="jobs-sort" className="text-sm font-medium text-muted-foreground">
-                    Sort:
-                  </label>
-                  <select
-                    id="jobs-sort"
-                    aria-label="Sort jobs"
-                    title={SORT_HELP}
-                    className="h-[48px] rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    value={sort}
-                    onChange={(event) => {
-                      const next = event.target.value as SortKey;
-                      setSort(next);
-                      setAnnouncement(
-                        next === "best_fit"
-                          ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
-                          : "Sorted by newest.",
-                      );
-                    }}
-                  >
-                    <option value="best_fit">Best fit</option>
-                    <option value="newest">Newest</option>
-                  </select>
-                  <button
+                <div className="order-1 flex w-full items-center justify-between gap-2 sm:order-2 sm:w-auto sm:justify-end sm:gap-[8px]">
+                  <Button
                     type="button"
-                    data-sort-info="true"
-                    aria-label="How Best fit sorts jobs"
-                    aria-expanded={sortHelpOpen}
-                    aria-controls="jobs-sort-help"
-                    onClick={() => setSortHelpOpen((open) => !open)}
-                    className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    variant="outline"
+                    aria-haspopup="dialog"
+                    onClick={openSheet}
+                    className="h-[48px] gap-[8px] rounded-full border-border bg-card px-4 text-base lg:hidden"
                   >
-                    <Info aria-hidden="true" className="size-5" strokeWidth={1.8} />
-                  </button>
+                    <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                    Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                  </Button>
+                  <div className="flex shrink-0 items-center gap-[8px]">
+                    <label
+                      htmlFor="jobs-sort"
+                      className="sr-only text-sm font-medium text-muted-foreground sm:not-sr-only"
+                    >
+                      Sort:
+                    </label>
+                    <select
+                      id="jobs-sort"
+                      aria-label="Sort jobs"
+                      title={SORT_HELP}
+                      className="h-[48px] rounded-full border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+                      value={sort}
+                      onChange={(event) => {
+                        const next = event.target.value as SortKey;
+                        setSort(next);
+                        setAnnouncement(
+                          next === "best_fit"
+                            ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
+                            : "Sorted by newest.",
+                        );
+                      }}
+                    >
+                      <option value="best_fit">Best fit</option>
+                      <option value="newest">Newest</option>
+                    </select>
+                    <button
+                      type="button"
+                      data-sort-info="true"
+                      aria-label="How Best fit sorts jobs"
+                      aria-expanded={sortHelpOpen}
+                      aria-controls="jobs-sort-help"
+                      onClick={() => setSortHelpOpen((open) => !open)}
+                      className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Info aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                    </button>
+                  </div>
                 </div>
               </div>
               <p id="jobs-sort-rule" className="sr-only">
@@ -998,7 +1004,7 @@ function JobsPage() {
               ) : (
                 <>
                   <ul
-                    className="mt-4 grid gap-4 max-sm:gap-6"
+                    className="mt-1 grid gap-4 sm:mt-4 max-sm:gap-6"
                     aria-describedby="jobs-sort-rule"
                     data-results-list="true"
                   >

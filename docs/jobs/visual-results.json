@@ -1,6 +1,389 @@
 {
   "base": "http://127.0.0.1:8080",
-  "axe": [],
-  "metrics": {},
-  "verify": {}
+  "axe": [
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "metrics": {
+    "390": {
+      "firstCard": {
+        "top": 521,
+        "bottom": 980,
+        "fullyVisible": false,
+        "gapFromHeroBottom": 97
+      },
+      "heroBottom": 424,
+      "tagCounts": [
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "maxTagsPerCard": 3,
+      "needPillCounts": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "needsEditorDialogsInDom": 0,
+      "saveNeedsButtons": 0,
+      "needsEditorTriggers": 1,
+      "sortInfo": {
+        "exists": true,
+        "visible": true,
+        "width": 48,
+        "height": 48
+      },
+      "smallTargets": [],
+      "smallTargetsCount": 0,
+      "nestedScrollers": [],
+      "horizontalOverflow": false,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "contrastChecked": 357,
+      "contrast": {
+        "checked": 357,
+        "failures": [],
+        "failureCount": 0
+      }
+    },
+    "768": {
+      "firstCard": {
+        "top": 549,
+        "bottom": 938,
+        "fullyVisible": true,
+        "gapFromHeroBottom": 76
+      },
+      "heroBottom": 473,
+      "tagCounts": [
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "maxTagsPerCard": 3,
+      "needPillCounts": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "needsEditorDialogsInDom": 0,
+      "saveNeedsButtons": 0,
+      "needsEditorTriggers": 1,
+      "sortInfo": {
+        "exists": true,
+        "visible": true,
+        "width": 48,
+        "height": 48
+      },
+      "smallTargets": [],
+      "smallTargetsCount": 0,
+      "nestedScrollers": [],
+      "horizontalOverflow": false,
+      "scrollWidth": 768,
+      "innerWidth": 768,
+      "contrastChecked": 358,
+      "contrast": {
+        "checked": 358,
+        "failures": [],
+        "failureCount": 0
+      }
+    },
+    "1440": {
+      "firstCard": {
+        "top": 505,
+        "bottom": 884,
+        "fullyVisible": true,
+        "gapFromHeroBottom": 76
+      },
+      "heroBottom": 429,
+      "tagCounts": [
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "maxTagsPerCard": 3,
+      "needPillCounts": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "needsEditorDialogsInDom": 0,
+      "saveNeedsButtons": 0,
+      "needsEditorTriggers": 1,
+      "sortInfo": {
+        "exists": true,
+        "visible": true,
+        "width": 48,
+        "height": 48
+      },
+      "smallTargets": [],
+      "smallTargetsCount": 0,
+      "nestedScrollers": [],
+      "horizontalOverflow": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440,
+      "contrastChecked": 400,
+      "contrast": {
+        "checked": 400,
+        "failures": [],
+        "failureCount": 0
+      }
+    },
+    "1440-dark": {
+      "contrastChecked": 400,
+      "contrast": {
+        "checked": 400,
+        "failures": [],
+        "failureCount": 0
+      },
+      "cards": 10
+    },
+    "768-dark": {
+      "contrastChecked": 358,
+      "contrast": {
+        "checked": 358,
+        "failures": [],
+        "failureCount": 0
+      },
+      "cards": 10
+    },
+    "390-dark": {
+      "contrastChecked": 357,
+      "contrast": {
+        "checked": 357,
+        "failures": [],
+        "failureCount": 0
+      },
+      "cards": 10
+    },
+    "1440-hc": {
+      "contrastChecked": 400,
+      "contrast": {
+        "checked": 400,
+        "failures": [],
+        "failureCount": 0
+      },
+      "cards": 10
+    },
+    "768-hc": {
+      "contrastChecked": 358,
+      "contrast": {
+        "checked": 358,
+        "failures": [],
+        "failureCount": 0
+      },
+      "cards": 10
+    },
+    "390-hc": {
+      "contrastChecked": 357,
+      "contrast": {
+        "checked": 357,
+        "failures": [],
+        "failureCount": 0
+      },
+      "cards": 10
+    }
+  },
+  "verify": {
+    "fold": {
+      "390": {
+        "firstCard": {
+          "top": 441,
+          "bottom": 834,
+          "fullyVisible": true,
+          "gapFromHeroBottom": 97
+        },
+        "heroBottom": 344,
+        "maxTagsPerCard": 3,
+        "needPillCounts": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "sortInfo": {
+          "exists": true,
+          "visible": true,
+          "width": 48,
+          "height": 48
+        },
+        "smallTargetsCount": 0,
+        "nestedScrollers": [],
+        "horizontalOverflow": false,
+        "needsEditorTriggers": 1
+      },
+      "768": {
+        "firstCard": {
+          "top": 505,
+          "bottom": 852,
+          "fullyVisible": true,
+          "gapFromHeroBottom": 76
+        },
+        "heroBottom": 429,
+        "maxTagsPerCard": 3,
+        "needPillCounts": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "sortInfo": {
+          "exists": true,
+          "visible": true,
+          "width": 48,
+          "height": 48
+        },
+        "smallTargetsCount": 0,
+        "nestedScrollers": [],
+        "horizontalOverflow": false,
+        "needsEditorTriggers": 1
+      },
+      "1440": {
+        "firstCard": {
+          "top": 505,
+          "bottom": 842,
+          "fullyVisible": true,
+          "gapFromHeroBottom": 76
+        },
+        "heroBottom": 429,
+        "maxTagsPerCard": 3,
+        "needPillCounts": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "sortInfo": {
+          "exists": true,
+          "visible": true,
+          "width": 48,
+          "height": 48
+        },
+        "smallTargetsCount": 0,
+        "nestedScrollers": [],
+        "horizontalOverflow": false,
+        "needsEditorTriggers": 1
+      }
+    },
+    "reducedMotion": {
+      "activeAnimations": 0,
+      "names": []
+    },
+    "mobileSheet": {
+      "hasFiltersButton": true,
+      "sheetVisible": true,
+      "applyVisible": true,
+      "closedByEscape": true
+    },
+    "layoutShift": {
+      "cls": 0.011
+    },
+    "webSearch": {
+      "exists": true,
+      "defaultOff": true,
+      "reachable": true
+    }
+  }
 }

@@ -27,7 +27,7 @@ import { ACCESS_FEATURES, type AccessFeature } from "./jobs-data";
 export const SHORT_NEED_LABELS: Partial<Record<AccessFeature, string>> = {
   keyboard_friendly: "Keyboard-friendly",
   remote_work: "Remote or hybrid",
-  screen_reader: "Screen-reader friendly",
+  screen_reader: "Screen reader",
   captioned_meetings: "Captioned meetings",
   flexible_hours: "Flexible hours",
   quiet_workspace: "Quiet workspace",
