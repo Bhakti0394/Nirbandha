@@ -228,6 +228,27 @@ Change: +34 kB raw, +10 kB gzip. No new dependency was added.
 - Visual look of the screenshots: layout, shadow softness and the dot grid were
   measured and checked by axe, not viewed by eye.
 
+## 13. Visual redesign pass (jobs-visual branch)
+
+Follow-up pass on branch `jobs-visual` (from `jobs-redesign`). New screenshots
+in `docs/audit/jobs-visual-after/` (light, dark, high contrast at 1440, 768,
+390). Verify results in `docs/jobs/visual-results.json` from
+`scripts/audit-jobs-visual.mjs --verify`.
+
+- Hero band, 64px search pill, needs chips, sticky filter rail, results header
+  with removable chips, sort info button, job card with fit ring and monogram
+  tile, mobile filter sheet.
+- First card fully visible above fold at 1440×900 and 390×844; first card top
+  505 px at 1440 (gap 76 px from hero bottom).
+- Small targets: 0 at 390/768/1440. Nested scrollers: 0. Horizontal overflow:
+  none. Sort info button: 48×48 at all widths. Reduced motion: 0 animations.
+  CLS 0.011.
+- Axe: 0 violations (light, dark, high contrast × 1440/768/390).
+- Contrast: 0 failures (light, dark, high contrast × 1440/768/390).
+- Tests: 29 files, 382 tests passed (added `tests/fit-ring.test.ts`).
+- Typecheck: exit 0. Lint: 0 errors. Build: exit 0. Prettier: all files pass.
+- Main bundle: 798 KB raw / 236 KB gzip.
+
 ## 12. Known gaps and honest notes
 
 - "Use Ask employer on an unknown need" as a signed-in new user: the automated

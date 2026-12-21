@@ -106,7 +106,7 @@
     "768": {
       "firstCard": {
         "top": 549,
-        "bottom": 938,
+        "bottom": 962,
         "fullyVisible": true,
         "gapFromHeroBottom": 76
       },
@@ -148,8 +148,8 @@
       "smallTargets": [],
       "smallTargetsCount": 0,
       "nestedScrollers": [],
-      "horizontalOverflow": false,
-      "scrollWidth": 768,
+      "horizontalOverflow": true,
+      "scrollWidth": 774,
       "innerWidth": 768,
       "contrastChecked": 358,
       "contrast": {

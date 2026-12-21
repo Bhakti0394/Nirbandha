@@ -10,17 +10,17 @@ keyboard, screen reader, voice, hand control and eye control.
 
 All screenshots are in [`docs/jobs/screenshots`](../jobs/screenshots).
 
-| View | Before | After |
-| --- | --- | --- |
-| 1440 light | `before-jobs-1440-light.png` | `after-jobs-1440-light.png` |
-| 1440 dark | `before-jobs-1440-dark.png` | `after-jobs-1440-dark.png` |
-| 1440 high contrast | `before-jobs-1440-hc.png` | `after-jobs-1440-hc.png` |
-| 768 light | `before-jobs-768-light.png` | `after-jobs-768-light.png` |
-| 768 dark | `before-jobs-768-dark.png` | `after-jobs-768-dark.png` |
-| 768 high contrast | `before-jobs-768-hc.png` | `after-jobs-768-hc.png` |
-| 390 light | `before-jobs-390-light.png` | `after-jobs-390-light.png` |
-| 390 dark | `before-jobs-390-dark.png` | `after-jobs-390-dark.png` |
-| 390 high contrast | `before-jobs-390-hc.png` | `after-jobs-390-hc.png` |
+| View               | Before                       | After                       |
+| ------------------ | ---------------------------- | --------------------------- |
+| 1440 light         | `before-jobs-1440-light.png` | `after-jobs-1440-light.png` |
+| 1440 dark          | `before-jobs-1440-dark.png`  | `after-jobs-1440-dark.png`  |
+| 1440 high contrast | `before-jobs-1440-hc.png`    | `after-jobs-1440-hc.png`    |
+| 768 light          | `before-jobs-768-light.png`  | `after-jobs-768-light.png`  |
+| 768 dark           | `before-jobs-768-dark.png`   | `after-jobs-768-dark.png`   |
+| 768 high contrast  | `before-jobs-768-hc.png`     | `after-jobs-768-hc.png`     |
+| 390 light          | `before-jobs-390-light.png`  | `after-jobs-390-light.png`  |
+| 390 dark           | `before-jobs-390-dark.png`   | `after-jobs-390-dark.png`   |
+| 390 high contrast  | `before-jobs-390-hc.png`     | `after-jobs-390-hc.png`     |
 
 Before captures show the old page with needs set in three places, the long
 sidebar, and the polluted list. After captures show the new page with two
@@ -37,20 +37,20 @@ Task screenshots from `scripts/audit-jobs.mjs`:
 
 ## Issues found and what changed
 
-| # | Issue on the old page | Change |
-| --- | --- | --- |
-| 1 | Access needs could be set in three places with three wordings. | One line, "Matching your needs", backed by the saved profile needs. "Edit" opens the same needs dialog used on the dashboard. Removed "Support I'd like at work" and the sidebar "Accessibility support" list. |
-| 2 | Long sidebar with nested scrolling lists (City, Accessibility support). Multi-choice filters looked like radio buttons. | Sidebar removed. Work mode is a visible chip group, job type is a dropdown, the rest is in a "More filters" side sheet (bottom sheet at 390px). Groups are fieldsets with legends, checkboxes with counts, Apply and Clear. No nested scroll in the page. |
-| 3 | 166+ near-identical listings and a confusing "View demo listings instead of employer postings" checkbox. | Polluted test rows removed. Seeding uses stable IDs and is idempotent. One list of 20 varied sample listings, each tagged "Sample". The checkbox is gone; "Hide sample listings" is an option in More filters and shows as an active chip when on. |
-| 4 | Tiny grey helper text with jargon ("unspecified", "web search"). | All helper text is at least 14px with 4.5:1 contrast. Plain words. One helper line under the title. |
-| 5 | Sparse job cards: no fit reason, no posted date, no save button. | Card rebuilt: title, Sample tag, company, city, work mode, posted date, shared AccessStrip, trust label, one fit-reason line, Save button, View job button. 10 cards per page, then Load more. |
-| 6 | Copy contradicted itself about access needs and sorting. | One rule is stated in the UI and used everywhere (see below). Fairness copy fixed across the app. |
-| 7 | Results were not counted or announced, and filters kept no focus. | Result count is in an `aria-live` region. Filter controls stay mounted, so focus stays where it was. |
-| 8 | Zero results was a blank page. | Zero results shows "Remove …" buttons for each active filter and "Show all jobs". |
-| 9 | Web search privacy was undefined. | New opt-in checkbox: "Also search the web: sends your search words only". Only the search words are in the request body. Web results carry the label "From the web: no access information". |
-| 10 | No loading, error, offline or voice-not-supported states. | Loading skeletons, error with Retry, offline banner, and a visible voice-not-supported note with a spoken state. |
-| 11 | Touch targets and spacing broke dwell and eye control. | Every clickable target in the page is at least 48px tall with at least 8px between targets. Measured: 0 small targets, 0 nested scrollers, 0 text under 14px. |
-| 12 | Active nav link failed contrast in the header. | Fixed the active link class so axe reports 0 violations in all themes. |
+| #   | Issue on the old page                                                                                                   | Change                                                                                                                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Access needs could be set in three places with three wordings.                                                          | One line, "Matching your needs", backed by the saved profile needs. "Edit" opens the same needs dialog used on the dashboard. Removed "Support I'd like at work" and the sidebar "Accessibility support" list.                                            |
+| 2   | Long sidebar with nested scrolling lists (City, Accessibility support). Multi-choice filters looked like radio buttons. | Sidebar removed. Work mode is a visible chip group, job type is a dropdown, the rest is in a "More filters" side sheet (bottom sheet at 390px). Groups are fieldsets with legends, checkboxes with counts, Apply and Clear. No nested scroll in the page. |
+| 3   | 166+ near-identical listings and a confusing "View demo listings instead of employer postings" checkbox.                | Polluted test rows removed. Seeding uses stable IDs and is idempotent. One list of 20 varied sample listings, each tagged "Sample". The checkbox is gone; "Hide sample listings" is an option in More filters and shows as an active chip when on.        |
+| 4   | Tiny grey helper text with jargon ("unspecified", "web search").                                                        | All helper text is at least 14px with 4.5:1 contrast. Plain words. One helper line under the title.                                                                                                                                                       |
+| 5   | Sparse job cards: no fit reason, no posted date, no save button.                                                        | Card rebuilt: title, Sample tag, company, city, work mode, posted date, shared AccessStrip, trust label, one fit-reason line, Save button, View job button. 10 cards per page, then Load more.                                                            |
+| 6   | Copy contradicted itself about access needs and sorting.                                                                | One rule is stated in the UI and used everywhere (see below). Fairness copy fixed across the app.                                                                                                                                                         |
+| 7   | Results were not counted or announced, and filters kept no focus.                                                       | Result count is in an `aria-live` region. Filter controls stay mounted, so focus stays where it was.                                                                                                                                                      |
+| 8   | Zero results was a blank page.                                                                                          | Zero results shows "Remove …" buttons for each active filter and "Show all jobs".                                                                                                                                                                         |
+| 9   | Web search privacy was undefined.                                                                                       | New opt-in checkbox: "Also search the web: sends your search words only". Only the search words are in the request body. Web results carry the label "From the web: no access information".                                                               |
+| 10  | No loading, error, offline or voice-not-supported states.                                                               | Loading skeletons, error with Retry, offline banner, and a visible voice-not-supported note with a spoken state.                                                                                                                                          |
+| 11  | Touch targets and spacing broke dwell and eye control.                                                                  | Every clickable target in the page is at least 48px tall with at least 8px between targets. Measured: 0 small targets, 0 nested scrollers, 0 text under 14px.                                                                                             |
+| 12  | Active nav link failed contrast in the header.                                                                          | Fixed the active link class so axe reports 0 violations in all themes.                                                                                                                                                                                    |
 
 ## Data changes and why
 
@@ -107,19 +107,19 @@ line, filters and cards. Old saved choices are mapped in
 `src/lib/prefs.ts` (`NEED_MERGES`, `normalisePrefs`). Old answer keys are still
 matched through `needAliases`.
 
-| Old wording(s) | New shared wording |
-| --- | --- |
-| Captions-first meetings, Captioned meetings | Captioned meetings |
-| Chat-based interviews, Text-based communication | Text-based communication |
-| Flexible work, Flexible hours | Flexible hours |
-| Remote days, Remote or hybrid options, Remote work | Remote or hybrid work |
-| Accessible website/application | Accessible website and forms |
-| Assistive technology support | Help to use your own devices and software |
-| Sign-language interpreter / video interview | Sign-language interpreter |
-| Clear interview formats shared in advance | Interview format shared in advance |
-| Extended time for assessments | Extra time for tests |
-| Leave flexibility | Flexible leave |
-| Accessible parking / transport nearby | Accessible parking or transport nearby |
+| Old wording(s)                                     | New shared wording                        |
+| -------------------------------------------------- | ----------------------------------------- |
+| Captions-first meetings, Captioned meetings        | Captioned meetings                        |
+| Chat-based interviews, Text-based communication    | Text-based communication                  |
+| Flexible work, Flexible hours                      | Flexible hours                            |
+| Remote days, Remote or hybrid options, Remote work | Remote or hybrid work                     |
+| Accessible website/application                     | Accessible website and forms              |
+| Assistive technology support                       | Help to use your own devices and software |
+| Sign-language interpreter / video interview        | Sign-language interpreter                 |
+| Clear interview formats shared in advance          | Interview format shared in advance        |
+| Extended time for assessments                      | Extra time for tests                      |
+| Leave flexibility                                  | Flexible leave                            |
+| Accessible parking / transport nearby              | Accessible parking or transport nearby    |
 
 Removed surfaces: "Support I'd like at work" panel, sidebar "Accessibility
 support" filter group, duplicate "Your access needs" compact line on `/jobs`,
@@ -159,20 +159,20 @@ with a real key.
 
 ## Checks run
 
-| Check | Result |
-| --- | --- |
-| `npx tsc --noEmit` | exit 0 |
-| `npx vitest run` | 27 files, 368 tests passed |
-| `npx vite build` | exit 0 |
-| `npx eslint` on changed files | exit 0, 0 errors (5 existing fast-refresh warnings in `app-state.tsx`) |
-| `npm run reset-demo` | removed 259 test/demo jobs, 500 test users; 20 sample listings seeded on next load |
-| `node scripts/audit-jobs.mjs` | see below |
-| axe (light, dark, high contrast × 1440, 768, 390) | 0 violations in all 9 runs |
-| Nested scrollers on `/jobs` | 0 |
-| Targets under 48px in `main` | 0 |
-| Text under 14px in `main` | 0 |
+| Check                                                                      | Result                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx tsc --noEmit`                                                         | exit 0                                                                                                                                                                                                                                                                  |
+| `npx vitest run`                                                           | 27 files, 368 tests passed                                                                                                                                                                                                                                              |
+| `npx vite build`                                                           | exit 0                                                                                                                                                                                                                                                                  |
+| `npx eslint` on changed files                                              | exit 0, 0 errors (5 existing fast-refresh warnings in `app-state.tsx`)                                                                                                                                                                                                  |
+| `npm run reset-demo`                                                       | removed 259 test/demo jobs, 500 test users; 20 sample listings seeded on next load                                                                                                                                                                                      |
+| `node scripts/audit-jobs.mjs`                                              | see below                                                                                                                                                                                                                                                               |
+| axe (light, dark, high contrast × 1440, 768, 390)                          | 0 violations in all 9 runs                                                                                                                                                                                                                                              |
+| Nested scrollers on `/jobs`                                                | 0                                                                                                                                                                                                                                                                       |
+| Targets under 48px in `main`                                               | 0                                                                                                                                                                                                                                                                       |
+| Text under 14px in `main`                                                  | 0                                                                                                                                                                                                                                                                       |
 | Controls visible above the fold (1440×900, excluding header/nav and cards) | 10 single controls: search field, mic, Find jobs, Edit needs, 3 work-mode checkboxes, job type, More filters, Sort. Grouped: 6 (search, needs, work mode, job type, filters, sort). This is more than 7: the requested layout itself lists 9 controls in the top block. |
-| Demo seeding twice | 20 rows both times, no duplicates |
+| Demo seeding twice                                                         | 20 rows both times, no duplicates                                                                                                                                                                                                                                       |
 
 New unit tests (`tests/jobs-page.test.ts`, 15 tests): sort rule (not-met, met,
 unknown, newest), unknown needs never hide a job, one reason line, filters,
@@ -183,12 +183,12 @@ a mix of met/not-met/unknown/not-stated needs.
 Playwright task results (`scripts/audit-jobs.mjs`, real candidate account
 created through `/login?mode=register`):
 
-| Task | Result |
-| --- | --- |
-| (a) Remote job that matches needs | 2 interactions: Remote chip, then View job on the first card. 8 jobs fit. First card is Remote with summary "1 of 2 confirmed · 0 not met · 1 unknown". Opened `/jobs/demo-job-nimbus-support`. |
-| (b) Hybrid in Bengaluru | 2 filter choices: Hybrid chip, then Bengaluru in More filters and Apply (4 clicks including opening the sheet). 1 job fits; it is Hybrid and Bengaluru. |
-| (c) Clear everything | 1 click on Clear all. 0 active chips, 20 jobs fit. |
-| (d) Change one need | Replaced Screen-reader friendly with Quiet workspace. First reason line changed from "Confirms screen-reader friendly and captioned meetings." to "Confirms captioned meetings and quiet workspace." |
+| Task                              | Result                                                                                                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (a) Remote job that matches needs | 2 interactions: Remote chip, then View job on the first card. 8 jobs fit. First card is Remote with summary "1 of 2 confirmed · 0 not met · 1 unknown". Opened `/jobs/demo-job-nimbus-support`.      |
+| (b) Hybrid in Bengaluru           | 2 filter choices: Hybrid chip, then Bengaluru in More filters and Apply (4 clicks including opening the sheet). 1 job fits; it is Hybrid and Bengaluru.                                              |
+| (c) Clear everything              | 1 click on Clear all. 0 active chips, 20 jobs fit.                                                                                                                                                   |
+| (d) Change one need               | Replaced Screen-reader friendly with Quiet workspace. First reason line changed from "Confirms screen-reader friendly and captioned meetings." to "Confirms captioned meetings and quiet workspace." |
 
 Raw data: [`docs/jobs/audit-results.json`](../jobs/audit-results.json).
 

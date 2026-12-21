@@ -70,11 +70,7 @@ export function JobSearchBar({
         Search for a job
       </label>
       <div className="nb-search-pill flex min-h-[64px] items-center gap-[8px] rounded-full border border-border bg-pill p-1.5 pl-4 text-pill-foreground sm:pl-5">
-        <Search
-          aria-hidden="true"
-          className="size-5 shrink-0 text-pill-muted"
-          strokeWidth={1.8}
-        />
+        <Search aria-hidden="true" className="size-5 shrink-0 text-pill-muted" strokeWidth={1.8} />
         <input
           id={id}
           type="search"

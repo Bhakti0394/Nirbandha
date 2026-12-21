@@ -37,7 +37,7 @@ with, for example `http://localhost:8080/`.
   5. Press the create button.
   6. If `REQUIRE_EMAIL_VERIFICATION=true`, enter the 6-digit code. Otherwise you are signed in.
 - **What you see:** the header shows your first name and the account menu opens with **Profile &
-     Resume**, **My Applications**, **Saved Roles** and **Resume**.
+  Resume**, **My Applications**, **Saved Roles** and **Resume**.
 - **Limits:** the demo candidate account has no usable password, so create your own. Passkeys need a
   device with a platform authenticator; you can skip setup with **Skip biometric sign-in for now**.
 
@@ -82,14 +82,19 @@ with, for example `http://localhost:8080/`.
 - **Who uses it:** candidates.
 - **Where:** `/jobs`.
 - **Steps:**
-  1. Type a role, a skill or a city in the search box, or press the microphone and speak.
-  2. Open **Job filters** and choose from **Location & work mode** (Remote, Hybrid, On-site),
-     **Employment type**, **Experience**, **City** and **Accessibility support**.
-  3. Press a job title to open the job.
-  4. On the job page, press **Save** to add it to **Saved** in the header.
-  5. Press **Listen** on the job page to hear the description.
+  1. Type a role, a skill or a city in the search box on the dark hero band, or press the microphone
+     and speak. Press **Find jobs**.
+  2. Your saved access needs show as chips under **Matching your needs**. Press **Edit** to change
+     them.
+  3. Open **Filters** (or the filter rail on a wide screen) and choose from **City**, **Job type**,
+     **Work mode**, **Experience** and **Accessibility support**. Removable chips show the active
+     filters; press **Clear all** to reset.
+  4. Sort with **Sort: Best fit**. Press the **i** button to read how sorting works.
+  5. Press a job title to open the job.
+  6. On the job page, press **Save** to add it to **Saved** in the header.
+  7. Press **Listen** on the job page to hear the description.
 - **What you see:** the result count changes as you type. **Job filters cleared.** appears after a
-  reset.
+  reset. Sample listings are labelled **Sample listing**.
 - **Limits:** filters only use what the employer stated. A missing answer shows as unknown, not as a
   match.
 
@@ -243,56 +248,56 @@ is when it was saved. An old date means the answer may be out of date; ask again
 
 ### Hand mode quick reference
 
-| Action | How |
-| --- | --- |
-| Point | Raise your index finger and move your hand |
-| Click | Hold the pointer still over a control |
-| Scroll | Hold two fingers up |
-| Pause | Make a fist |
+| Action | How                                        |
+| ------ | ------------------------------------------ |
+| Point  | Raise your index finger and move your hand |
+| Click  | Hold the pointer still over a control      |
+| Scroll | Hold two fingers up                        |
+| Pause  | Make a fist                                |
 
 ### Eye mode quick reference
 
-| Action | How |
-| --- | --- |
-| Point | Look at a control |
-| Click | Hold your gaze on it |
+| Action | How                                           |
+| ------ | --------------------------------------------- |
+| Point  | Look at a control                             |
+| Click  | Hold your gaze on it                          |
 | Scroll | Use the scroll bands or the on-screen buttons |
 
 ### Voice quick reference
 
 Say the wake word first: **Hey Janvi**, **Janvi** or **Computer**.
 
-| Say | Result |
-| --- | --- |
-| `help` | Lists the commands |
-| `open jobs` | Opens `/jobs` |
-| `go to dashboard` | Opens `/dashboard` |
-| `open my profile` | Opens `/profile` |
-| `my applications` | Opens `/applications` |
-| `resume match` | Opens `/resume-match` |
-| `employer portal` | Opens `/employer` |
-| `privacy` | Opens `/privacy` |
-| `go home` | Opens `/` |
-| `search for designer` | Searches jobs |
-| `type Mumbai` | Types into the focused field |
-| `clear search` | Clears the search box |
-| `submit` | Submits the focused form |
-| `next job` / `previous job` | Moves through the results |
-| `open job` / `open job 2` / `open the first job` | Opens a job |
-| `click Save` | Clicks a control by its text |
-| `click 3` | Clicks the control with badge 3 |
-| `show numbers` / `hide numbers` | Turns the numbered badges on or off |
-| `scroll down` / `scroll up` / `scroll to top` / `scroll to bottom` | Scrolls the page |
-| `go back` / `go forward` / `reload` | Browser history and reload |
-| `read page` | Reads the page aloud |
-| `read passport` | Reads the Passport aloud |
-| `stop reading` | Stops speech |
-| `high contrast` / `dark mode` / `dyslexia font` | Changes display settings |
-| `reading ruler` / `live captions` / `distraction free` | Toggles a reading aid |
-| `increase text` / `decrease text` / `normal font` | Changes text size |
-| `accessibility` | Opens the accessibility panel |
-| `sleep` / `stop listening` | Stops listening until you say **wake up** |
-| `turn off voice` | Turns voice control off |
+| Say                                                                | Result                                    |
+| ------------------------------------------------------------------ | ----------------------------------------- |
+| `help`                                                             | Lists the commands                        |
+| `open jobs`                                                        | Opens `/jobs`                             |
+| `go to dashboard`                                                  | Opens `/dashboard`                        |
+| `open my profile`                                                  | Opens `/profile`                          |
+| `my applications`                                                  | Opens `/applications`                     |
+| `resume match`                                                     | Opens `/resume-match`                     |
+| `employer portal`                                                  | Opens `/employer`                         |
+| `privacy`                                                          | Opens `/privacy`                          |
+| `go home`                                                          | Opens `/`                                 |
+| `search for designer`                                              | Searches jobs                             |
+| `type Mumbai`                                                      | Types into the focused field              |
+| `clear search`                                                     | Clears the search box                     |
+| `submit`                                                           | Submits the focused form                  |
+| `next job` / `previous job`                                        | Moves through the results                 |
+| `open job` / `open job 2` / `open the first job`                   | Opens a job                               |
+| `click Save`                                                       | Clicks a control by its text              |
+| `click 3`                                                          | Clicks the control with badge 3           |
+| `show numbers` / `hide numbers`                                    | Turns the numbered badges on or off       |
+| `scroll down` / `scroll up` / `scroll to top` / `scroll to bottom` | Scrolls the page                          |
+| `go back` / `go forward` / `reload`                                | Browser history and reload                |
+| `read page`                                                        | Reads the page aloud                      |
+| `read passport`                                                    | Reads the Passport aloud                  |
+| `stop reading`                                                     | Stops speech                              |
+| `high contrast` / `dark mode` / `dyslexia font`                    | Changes display settings                  |
+| `reading ruler` / `live captions` / `distraction free`             | Toggles a reading aid                     |
+| `increase text` / `decrease text` / `normal font`                  | Changes text size                         |
+| `accessibility`                                                    | Opens the accessibility panel             |
+| `sleep` / `stop listening`                                         | Stops listening until you say **wake up** |
+| `turn off voice`                                                   | Turns voice control off                   |
 
 Voice also accepts near-misses, such as `open joe` for `open job`. When the match is weak, the panel
 shows a **Did you mean** suggestion.
@@ -345,19 +350,19 @@ shows a **Did you mean** suggestion.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Alt + H` | Open or close the Hands-free menu |
-| `Alt + D` | Save or unsave the current job |
-| `Alt + A` | Apply to the current job |
-| `Alt + P` | Pause or resume hand mode |
-| `Alt + G` | Open Hands-free settings |
-| `Alt + K` | Previous job |
-| `Alt + J` | Next job |
-| `Alt + O` | Open the highlighted job |
-| `Alt + R` | Read the Passport aloud |
-| `Alt + S` | Stop reading |
-| `Alt + B` | Go back |
-| `Alt + Up` / `Alt + Down` | Resize the reading ruler |
+| Shortcut                  | Action                            |
+| ------------------------- | --------------------------------- |
+| `Alt + H`                 | Open or close the Hands-free menu |
+| `Alt + D`                 | Save or unsave the current job    |
+| `Alt + A`                 | Apply to the current job          |
+| `Alt + P`                 | Pause or resume hand mode         |
+| `Alt + G`                 | Open Hands-free settings          |
+| `Alt + K`                 | Previous job                      |
+| `Alt + J`                 | Next job                          |
+| `Alt + O`                 | Open the highlighted job          |
+| `Alt + R`                 | Read the Passport aloud           |
+| `Alt + S`                 | Stop reading                      |
+| `Alt + B`                 | Go back                           |
+| `Alt + Up` / `Alt + Down` | Resize the reading ruler          |
 
 These shortcuts do not fire while you type in a field.

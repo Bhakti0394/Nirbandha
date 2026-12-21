@@ -6,17 +6,17 @@ Branch: `audit-passport`. Scope: the Accessibility Passport only. No change to t
 
 Places the Passport appears:
 
-| Surface | File | What it shows |
-| --- | --- | --- |
-| Job page Passport card | `src/components/accessibility-passport.tsx` | Summary line, rows, source and date, Ask employer, Confirm/Dispute, needs picker |
-| Job page access details | `src/components/transparency.tsx` | Employer-provided list for all features (no status per candidate) |
-| Structured job view | `src/components/accessible-job-view.tsx` | Passport rows inside the Accessibility block |
-| Job list card | `src/components/job-card.tsx` | Shared `AccessStrip` summary |
-| Dashboard "Roles that fit you" | `src/routes/dashboard.tsx` (`RoleFitCard`) | Shared `AccessStrip` summary and bar |
-| Job list sorting | `src/routes/jobs.index.tsx` | Sorts by `accessibilityFit`, which now reads `buildPassport` |
-| Employer form | `src/routes/employer.tsx` | Picks `ACCESS_FEATURES` labels, stored as `employer-provided` |
-| Employer answers inbox | `src/components/employer-access-dashboard.tsx` | Answers candidate questions with met/not met + source |
-| Server logic | `src/lib/passport.server.ts`, `src/lib/jobs.server.ts` | Stores answers and votes, decorates public listings |
+| Surface                        | File                                                   | What it shows                                                                    |
+| ------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Job page Passport card         | `src/components/accessibility-passport.tsx`            | Summary line, rows, source and date, Ask employer, Confirm/Dispute, needs picker |
+| Job page access details        | `src/components/transparency.tsx`                      | Employer-provided list for all features (no status per candidate)                |
+| Structured job view            | `src/components/accessible-job-view.tsx`               | Passport rows inside the Accessibility block                                     |
+| Job list card                  | `src/components/job-card.tsx`                          | Shared `AccessStrip` summary                                                     |
+| Dashboard "Roles that fit you" | `src/routes/dashboard.tsx` (`RoleFitCard`)             | Shared `AccessStrip` summary and bar                                             |
+| Job list sorting               | `src/routes/jobs.index.tsx`                            | Sorts by `accessibilityFit`, which now reads `buildPassport`                     |
+| Employer form                  | `src/routes/employer.tsx`                              | Picks `ACCESS_FEATURES` labels, stored as `employer-provided`                    |
+| Employer answers inbox         | `src/components/employer-access-dashboard.tsx`         | Answers candidate questions with met/not met + source                            |
+| Server logic                   | `src/lib/passport.server.ts`, `src/lib/jobs.server.ts` | Stores answers and votes, decorates public listings                              |
 
 Data flow, per need:
 
@@ -54,25 +54,25 @@ Bugs found:
 
 ## 2. Issues found
 
-| # | Severity | Issue | Status | File |
-| --- | --- | --- | --- | --- |
-| 1 | High | Passport status decided twice (card vs fit helpers), wording and colours drifted | Fixed | `src/lib/passport.ts`, `src/lib/accessibility.ts` |
-| 2 | High | Employer listing claims could show "Invalid Date" | Fixed | `src/lib/jobs-data.ts`, `src/lib/passport.ts` |
-| 3 | High | Pending question count included answered needs | Fixed | `src/lib/passport.server.ts` |
-| 4 | High | Rows were static list items, not buttons; no 44px target, no details panel | Fixed | `src/components/accessibility-passport.tsx` |
-| 5 | High | Row accessible name was not a sentence and did not contain visible text (axe) | Fixed | `src/components/accessibility-passport.tsx` |
-| 6 | High | Duplicate landmark name on job page (axe) | Fixed | `src/routes/jobs.$jobId.tsx` |
-| 7 | High | Contrast failures on job page (axe, 4 node groups) | Fixed | `src/styles.css`, `src/components/job-trust.tsx`, `src/components/accessibility-passport.tsx`, `src/routes/jobs.$jobId.tsx` |
-| 8 | High | No stale rule, dispute rule, not-applicable note or no-info state | Fixed | `src/lib/passport.ts` |
-| 9 | Medium | Summary word order and wording differed per surface; unknown not explained in numbers | Fixed | `src/components/access-strip.tsx` |
-| 10 | Medium | Duplicate `AccessibilityFitCard` on job page | Removed | `src/components/transparency.tsx` |
-| 11 | Medium | No loading skeleton, no error state, no legend | Fixed | `src/components/accessibility-passport.tsx` |
-| 12 | Medium | List had no per-answer vote counts | Fixed | `src/lib/jobs.server.ts` |
-| 13 | Medium | Employer inbox showed raw keys and "provided" wording | Fixed | `src/components/employer-access-dashboard.tsx` |
-| 14 | Low | `Ally` button aria-label did not contain visible text (axe) | Fixed | `src/components/accessibility-toolbar.tsx` |
-| 15 | Low | `src/components/transparency.tsx` had unused imports after removing the fit card | Fixed | `src/components/transparency.tsx` |
-| 16 | Info | Static demo listings have no real date; shown as "Date not recorded" | Open by design | `src/lib/passport.ts` |
-| 17 | Info | Full `eslint .` reports Prettier CRLF errors on 52 files from the Windows checkout (no logic errors). Changed files lint with 0 errors | Open, environment | repo-wide |
+| #   | Severity | Issue                                                                                                                                  | Status            | File                                                                                                                        |
+| --- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1   | High     | Passport status decided twice (card vs fit helpers), wording and colours drifted                                                       | Fixed             | `src/lib/passport.ts`, `src/lib/accessibility.ts`                                                                           |
+| 2   | High     | Employer listing claims could show "Invalid Date"                                                                                      | Fixed             | `src/lib/jobs-data.ts`, `src/lib/passport.ts`                                                                               |
+| 3   | High     | Pending question count included answered needs                                                                                         | Fixed             | `src/lib/passport.server.ts`                                                                                                |
+| 4   | High     | Rows were static list items, not buttons; no 44px target, no details panel                                                             | Fixed             | `src/components/accessibility-passport.tsx`                                                                                 |
+| 5   | High     | Row accessible name was not a sentence and did not contain visible text (axe)                                                          | Fixed             | `src/components/accessibility-passport.tsx`                                                                                 |
+| 6   | High     | Duplicate landmark name on job page (axe)                                                                                              | Fixed             | `src/routes/jobs.$jobId.tsx`                                                                                                |
+| 7   | High     | Contrast failures on job page (axe, 4 node groups)                                                                                     | Fixed             | `src/styles.css`, `src/components/job-trust.tsx`, `src/components/accessibility-passport.tsx`, `src/routes/jobs.$jobId.tsx` |
+| 8   | High     | No stale rule, dispute rule, not-applicable note or no-info state                                                                      | Fixed             | `src/lib/passport.ts`                                                                                                       |
+| 9   | Medium   | Summary word order and wording differed per surface; unknown not explained in numbers                                                  | Fixed             | `src/components/access-strip.tsx`                                                                                           |
+| 10  | Medium   | Duplicate `AccessibilityFitCard` on job page                                                                                           | Removed           | `src/components/transparency.tsx`                                                                                           |
+| 11  | Medium   | No loading skeleton, no error state, no legend                                                                                         | Fixed             | `src/components/accessibility-passport.tsx`                                                                                 |
+| 12  | Medium   | List had no per-answer vote counts                                                                                                     | Fixed             | `src/lib/jobs.server.ts`                                                                                                    |
+| 13  | Medium   | Employer inbox showed raw keys and "provided" wording                                                                                  | Fixed             | `src/components/employer-access-dashboard.tsx`                                                                              |
+| 14  | Low      | `Ally` button aria-label did not contain visible text (axe)                                                                            | Fixed             | `src/components/accessibility-toolbar.tsx`                                                                                  |
+| 15  | Low      | `src/components/transparency.tsx` had unused imports after removing the fit card                                                       | Fixed             | `src/components/transparency.tsx`                                                                                           |
+| 16  | Info     | Static demo listings have no real date; shown as "Date not recorded"                                                                   | Open by design    | `src/lib/passport.ts`                                                                                                       |
+| 17  | Info     | Full `eslint .` reports Prettier CRLF errors on 52 files from the Windows checkout (no logic errors). Changed files lint with 0 errors | Open, environment | repo-wide                                                                                                                   |
 
 ## 3. Browser walkthrough (Playwright, Chrome, demo data)
 
@@ -101,17 +101,17 @@ Not done in the browser (state this as a gap):
 
 All files are in `docs/audit/screenshots/`.
 
-| Width | Mode | Before | After |
-| --- | --- | --- | --- |
-| 1440 | light | `before-job-1440-light.png` | `after-job-1440-light.png` |
-| 1440 | dark | `before-job-1440-dark.png` | `after-job-1440-dark.png` |
-| 1440 | high contrast | `before-job-1440-hc.png` | `after-job-1440-hc.png` |
-| 768 | light | `before-job-768-light.png` | `after-job-768-light.png` |
-| 768 | dark | `before-job-768-dark.png` | `after-job-768-dark.png` |
-| 768 | high contrast | `before-job-768-hc.png` | `after-job-768-hc.png` |
-| 390 | light | `before-job-390-light.png` | `after-job-390-light.png` |
-| 390 | dark | `before-job-390-dark.png` | `after-job-390-dark.png` |
-| 390 | high contrast | `before-job-390-hc.png` | `after-job-390-hc.png` |
+| Width | Mode          | Before                      | After                      |
+| ----- | ------------- | --------------------------- | -------------------------- |
+| 1440  | light         | `before-job-1440-light.png` | `after-job-1440-light.png` |
+| 1440  | dark          | `before-job-1440-dark.png`  | `after-job-1440-dark.png`  |
+| 1440  | high contrast | `before-job-1440-hc.png`    | `after-job-1440-hc.png`    |
+| 768   | light         | `before-job-768-light.png`  | `after-job-768-light.png`  |
+| 768   | dark          | `before-job-768-dark.png`   | `after-job-768-dark.png`   |
+| 768   | high contrast | `before-job-768-hc.png`     | `after-job-768-hc.png`     |
+| 390   | light         | `before-job-390-light.png`  | `after-job-390-light.png`  |
+| 390   | dark          | `before-job-390-dark.png`   | `after-job-390-dark.png`   |
+| 390   | high contrast | `before-job-390-hc.png`     | `after-job-390-hc.png`     |
 
 Extra after captures: `after-job-1440-expanded.png` (first unknown row opened), `after-job-1440-focus.png` (keyboard focus ring on a row).
 
@@ -119,15 +119,15 @@ Extra after captures: `after-job-1440-expanded.png` (first unknown row opened), 
 
 Scores are 1 to 5. "Before" is judged from the previous card code and the axe report on the old page. "After" is judged from the code and the DOM checks above; visual review by a person is still recommended.
 
-| Area | Before | After | Evidence |
-| --- | --- | --- | --- |
-| Workflow | 3 | 4 | Before: Ask was hidden inside rows and the summary did not say what to do. After: one primary action (`Ask the employer` when any need is unknown, `Apply with your needs` on a full fit), rows sorted so gaps come first. Not 5 until the signed-in click-through is run in a browser. |
-| Clarity | 2 | 4 | Before: each surface had its own words ("answered needs met", "X met · Y unknown", "Access Fit %"). After: one summary line `1 of 5 confirmed · 1 not met · 3 unknown` and one status legend in one tap. |
-| Effort | 3 | 4 | Before: 5 rows of dense text with two controls. After: rows are buttons with a one-line source and date, a details panel, 44px+ targets, and an explanation of each status and source in one tap. |
-| Edge states | 2 | 4 | Before: no stale, dispute, not-applicable, loading or error rule. After: all are built and tested; no-info banner added. Static demo rows have no real date ("Date not recorded"). |
-| Accessibility | 2 | 4 | Before: 3 axe violation groups including label/name mismatch on rows and duplicate landmark; contrast 1.64:1 on brand links. After: axe 0 at 1440/768/390, row focus ring verified, rows read as sentences. Not 5 until a screen-reader user checks it. |
-| Mobile | 3 | 4 | Before: no overflow but rows were not tappable as controls. After: 390 px has 0 px overflow, row buttons are 58 to 86 px tall, screenshots taken at 390 in three modes. |
-| Honesty | 4 | 5 | "Verified" is never claimed; sources are limited to five fixed words with one-line meanings; stale statements and disputed answers are excluded from "confirmed"; demo listings say illustrative; missing dates say so. |
+| Area          | Before | After | Evidence                                                                                                                                                                                                                                                                                |
+| ------------- | ------ | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workflow      | 3      | 4     | Before: Ask was hidden inside rows and the summary did not say what to do. After: one primary action (`Ask the employer` when any need is unknown, `Apply with your needs` on a full fit), rows sorted so gaps come first. Not 5 until the signed-in click-through is run in a browser. |
+| Clarity       | 2      | 4     | Before: each surface had its own words ("answered needs met", "X met · Y unknown", "Access Fit %"). After: one summary line `1 of 5 confirmed · 1 not met · 3 unknown` and one status legend in one tap.                                                                                |
+| Effort        | 3      | 4     | Before: 5 rows of dense text with two controls. After: rows are buttons with a one-line source and date, a details panel, 44px+ targets, and an explanation of each status and source in one tap.                                                                                       |
+| Edge states   | 2      | 4     | Before: no stale, dispute, not-applicable, loading or error rule. After: all are built and tested; no-info banner added. Static demo rows have no real date ("Date not recorded").                                                                                                      |
+| Accessibility | 2      | 4     | Before: 3 axe violation groups including label/name mismatch on rows and duplicate landmark; contrast 1.64:1 on brand links. After: axe 0 at 1440/768/390, row focus ring verified, rows read as sentences. Not 5 until a screen-reader user checks it.                                 |
+| Mobile        | 3      | 4     | Before: no overflow but rows were not tappable as controls. After: 390 px has 0 px overflow, row buttons are 58 to 86 px tall, screenshots taken at 390 in three modes.                                                                                                                 |
+| Honesty       | 4      | 5     | "Verified" is never claimed; sources are limited to five fixed words with one-line meanings; stale statements and disputed answers are excluded from "confirmed"; demo listings say illustrative; missing dates say so.                                                                 |
 
 ## 5. Tests added
 

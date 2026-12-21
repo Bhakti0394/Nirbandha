@@ -239,25 +239,49 @@ async function contrastCheck(page) {
     };
     const hslToRgb = (h, s, l, a) => {
       h = ((h % 360) + 360) % 360;
-      s /= 100; l /= 100;
+      s /= 100;
+      l /= 100;
       const c = (1 - Math.abs(2 * l - 1)) * s;
       const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
       const m = l - c / 2;
-      let r = 0, g = 0, b = 0;
-      if (h < 60) { r = c; g = x; }
-      else if (h < 120) { r = x; g = c; }
-      else if (h < 180) { g = c; b = x; }
-      else if (h < 240) { g = x; b = c; }
-      else if (h < 300) { r = x; b = c; }
-      else { r = c; b = x; }
-      return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255), a };
+      let r = 0,
+        g = 0,
+        b = 0;
+      if (h < 60) {
+        r = c;
+        g = x;
+      } else if (h < 120) {
+        r = x;
+        g = c;
+      } else if (h < 180) {
+        g = c;
+        b = x;
+      } else if (h < 240) {
+        g = x;
+        b = c;
+      } else if (h < 300) {
+        r = x;
+        b = c;
+      } else {
+        r = c;
+        b = x;
+      }
+      return {
+        r: Math.round((r + m) * 255),
+        g: Math.round((g + m) * 255),
+        b: Math.round((b + m) * 255),
+        a,
+      };
     };
     const parse = (col) => {
       col = String(col).trim();
       // rgb / rgba
       let m = col.match(/rgba?\(([^)]+)\)/i);
       if (m) {
-        const p = m[1].split(/[,\s/]+/).map((x) => x.trim()).filter(Boolean);
+        const p = m[1]
+          .split(/[,\s/]+/)
+          .map((x) => x.trim())
+          .filter(Boolean);
         // handle "r g b / a" modern syntax
         let alpha = 1;
         const slash = m[1].indexOf("/");
@@ -266,19 +290,32 @@ async function contrastCheck(page) {
           alpha = parseAlpha(m[1].slice(slash + 1));
           rgbPart = m[1].slice(0, slash);
         }
-        const nums = rgbPart.split(/[,\s]+/).map(Number).filter((n) => !Number.isNaN(n));
+        const nums = rgbPart
+          .split(/[,\s]+/)
+          .map(Number)
+          .filter((n) => !Number.isNaN(n));
         if (nums.length >= 3) {
-          return { r: nums[0], g: nums[1], b: nums[2], a: alpha === 1 && p.length > 3 && slash < 0 ? parseAlpha(p[3]) : alpha };
+          return {
+            r: nums[0],
+            g: nums[1],
+            b: nums[2],
+            a: alpha === 1 && p.length > 3 && slash < 0 ? parseAlpha(p[3]) : alpha,
+          };
         }
       }
       // hex
       m = col.match(/^#([0-9a-f]{3,8})$/i);
       if (m) {
         let h = m[1];
-        if (h.length === 3) h = h.split("").map((x) => x + x).join("");
+        if (h.length === 3)
+          h = h
+            .split("")
+            .map((x) => x + x)
+            .join("");
         const n = parseInt(h, 16);
         if (h.length === 6) return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
-        if (h.length === 8) return { r: (n >> 24) & 255, g: (n >> 16) & 255, b: (n >> 8) & 255, a: (n & 255) / 255 };
+        if (h.length === 8)
+          return { r: (n >> 24) & 255, g: (n >> 16) & 255, b: (n >> 8) & 255, a: (n & 255) / 255 };
       }
       // hsl / hsla
       m = col.match(/hsla?\(([^)]+)\)/i);
@@ -290,7 +327,10 @@ async function contrastCheck(page) {
           inner = parts[0];
           alpha = parseAlpha(parts[1]);
         }
-        const nums = inner.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
+        const nums = inner
+          .split(/[\s,]+/)
+          .map((x) => x.trim())
+          .filter(Boolean);
         if (nums.length >= 3) {
           const h = parseFloat(nums[0]);
           const s = parseNum(nums[1], 100);
