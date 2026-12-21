@@ -36,7 +36,12 @@ export type NeedOutcome = "met" | "not_met" | "unknown";
  * Passport is shown, so the wording cannot drift between pages.
  */
 export type PassportSource =
-  "candidate_confirmed" | "employer_statement" | "employer_claim" | "page_check" | "not_stated";
+  | "candidate_confirmed"
+  | "employer_statement"
+  | "employer_claim"
+  | "page_check"
+  | "listing"
+  | "not_stated";
 
 export const STATUS_LABELS: Record<NeedOutcome, string> = {
   met: "Met",
@@ -56,6 +61,7 @@ export const SOURCE_LABELS: Record<PassportSource, string> = {
   employer_statement: "Employer statement",
   employer_claim: "Employer claim",
   page_check: "Page check",
+  listing: "Listing",
   not_stated: "Not stated",
 };
 
@@ -66,6 +72,7 @@ export const SOURCE_HELP: Record<PassportSource, string> = {
   employer_claim: "The employer listed this support on the job. It is not checked by Nirbandha.",
   page_check:
     "An automated check of the employer's application page. It never sets a need to met alone.",
+  listing: "The listing itself states the work mode for this role.",
   not_stated: "The employer has not listed or answered this need.",
 };
 
@@ -190,6 +197,30 @@ export function buildPassport(needs: string[], job: Job, now: number = Date.now(
         stale,
         contested,
         answer,
+      };
+    } else if (
+      key === "remote_work" &&
+      (job.workMode === "Hybrid" || job.workMode === "Remote")
+    ) {
+      // The listing's own work mode answers "Remote or hybrid work". An
+      // employer answer still wins above; On-site and missing mode stay unknown.
+      const date = job.source === "employer" ? job.postedAt : undefined;
+      const stale = isStale(date, now);
+      const source: PassportSource = "listing";
+      const dateLabel = formatPassportDate(date);
+      entry = {
+        ...base,
+        outcome: stale ? "unknown" : "met",
+        detail: stale
+          ? `The listing is older than a year (${dateLabel}) and says this role is ${job.workMode}. Ask the employer to confirm it still applies.`
+          : `The listing says this role is ${job.workMode}. It is the employer's own listing, not a check by Nirbandha.`,
+        source,
+        sourceLabel: SOURCE_LABELS[source],
+        sourceNote: `Work mode: ${job.workMode}`,
+        ...(date ? { date } : {}),
+        dateLabel,
+        stale,
+        contested: false,
       };
     } else if (listed) {
       const date = job.source === "employer" ? job.postedAt : undefined;

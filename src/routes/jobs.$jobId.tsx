@@ -1,30 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  Bookmark,
-  BookmarkCheck,
-  ChevronDown,
-  FileText,
-  LayoutList,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { Bookmark, BookmarkCheck, FileText, LayoutList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getJob } from "@/lib/jobs-data";
 import { useAppState } from "@/lib/app-state";
-import { MatchScoreCard, WhyThisJob } from "@/components/match-insights";
-import { scoreJob } from "@/lib/matching";
-import { accessibilityFit } from "@/lib/accessibility";
-import { AccessibilityTransparencyCard } from "@/components/transparency";
 import { AccessibleJobView } from "@/components/accessible-job-view";
 import { JobListen } from "@/components/job-listen";
-import { BeforeYouApply } from "@/components/before-you-apply";
-import { EmployerInclusionCard } from "@/components/employer-inclusion";
-import { WorkplaceCompass } from "@/components/workplace-compass";
-import { ConfidenceCheck } from "@/components/confidence-check";
-import { EmployerAccessibilityAuditModal } from "@/components/employer-accessibility-audit";
-import { MatchExplainerModal } from "@/components/match-explainer-modal";
-import { CommuteAccessibilityCard } from "@/components/commute-accessibility-card";
 import { AccessibilityPassportCard } from "@/components/accessibility-passport";
 import { JobTrustBadge } from "@/components/job-trust";
 
@@ -67,10 +48,8 @@ function List({ items }: { items: string[] }) {
 function JobDetails() {
   const data = Route.useLoaderData();
   const { jobId } = Route.useParams();
-  const { isSaved, toggleSaved, hasApplied, findJob, profile, publicJobsLoaded } = useAppState();
+  const { isSaved, toggleSaved, hasApplied, findJob, publicJobsLoaded } = useAppState();
   const [accessibleView, setAccessibleView] = useState(false);
-  const [auditOpen, setAuditOpen] = useState(false);
-  const [explainOpen, setExplainOpen] = useState(false);
   const job = findJob(jobId) ?? data?.job;
 
   if (!job && !publicJobsLoaded) {
@@ -95,8 +74,6 @@ function JobDetails() {
     );
   }
 
-  const match = scoreJob(profile, job);
-  const fit = accessibilityFit(profile.accessibilityPreferences, job);
   const saved = isSaved(job.id);
   const applied = hasApplied(job.id);
 
@@ -110,15 +87,6 @@ function JobDetails() {
         ← Back to job search
       </Link>
 
-      <EmployerAccessibilityAuditModal job={job} open={auditOpen} onOpenChange={setAuditOpen} />
-      <MatchExplainerModal
-        match={match}
-        open={explainOpen}
-        onOpenChange={setExplainOpen}
-        accessibilityFitScore={fit.score}
-      />
-
-      {/* Title, company and the two primary actions */}
       <header className="surface-card mt-4 p-5 sm:p-6">
         <h1 className="text-2xl font-bold sm:text-3xl">{job.title}</h1>
         <p className="mt-1.5 text-base font-medium text-foreground">{job.company}</p>
@@ -126,11 +94,9 @@ function JobDetails() {
           {job.city} • {job.workMode} • {job.employment} • {job.experience}
           {job.salary ? ` • ${job.salary}` : ""}
         </p>
-
         <div className="mt-3">
           <JobTrustBadge job={job} />
         </div>
-
         <div className="mt-4 flex flex-wrap gap-2">
           {applied ? (
             <Button asChild variant="secondary" className="min-h-11">
@@ -156,37 +122,14 @@ function JobDetails() {
         </div>
       </header>
 
-      {/* Accessibility Passport — the main section */}
-      <div className="mt-6">
-        <div className="space-y-4">
-          <AccessibilityPassportCard job={job} />
-          <AccessibilityTransparencyCard job={job} />
-          <WorkplaceCompass job={job} />
-          <div>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 gap-1.5"
-              onClick={() => setAuditOpen(true)}
-            >
-              <ShieldCheck className="size-4 text-brand" />
-              Accessibility checklist
-            </Button>
-          </div>
-        </div>
+      <div className="mt-6 space-y-4">
+        <AccessibilityPassportCard job={job} />
       </div>
 
-      {/* Listen */}
       <div className="mt-6">
         <JobListen job={job} />
       </div>
 
-      {/* Before You Apply */}
-      <div className="mt-6 flex flex-wrap gap-2">
-        <BeforeYouApply job={job} profile={profile} />
-      </div>
-
-      {/* About the role */}
       <section aria-labelledby="desc-heading" className="surface-card mt-6 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="desc-heading" className="text-xl font-semibold">
@@ -203,10 +146,6 @@ function JobDetails() {
             {accessibleView ? "Original description" : "Accessible view"}
           </Button>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Accessible view restructures the same information into short, labelled sections. The
-          original description stays available.
-        </p>
 
         {accessibleView ? (
           <AccessibleJobView job={job} />
@@ -215,79 +154,27 @@ function JobDetails() {
             <div>
               <p className="text-sm">{job.about}</p>
             </div>
-            <div>
-              <h3 className="text-sm font-semibold">Responsibilities</h3>
-              <List items={job.responsibilities} />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold">Required skills</h3>
-              <List items={job.requiredSkills} />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold">Preferred skills</h3>
-              <List items={job.preferredSkills} />
-            </div>
+            {job.responsibilities.length ? (
+              <div>
+                <h3 className="text-sm font-semibold">Responsibilities</h3>
+                <List items={job.responsibilities} />
+              </div>
+            ) : null}
+            {job.requiredSkills.length ? (
+              <div>
+                <h3 className="text-sm font-semibold">Required skills</h3>
+                <List items={job.requiredSkills} />
+              </div>
+            ) : null}
+            {job.preferredSkills.length ? (
+              <div>
+                <h3 className="text-sm font-semibold">Preferred skills</h3>
+                <List items={job.preferredSkills} />
+              </div>
+            ) : null}
           </div>
         )}
       </section>
-
-      {/* Why this match — collapsed */}
-      <details className="surface-card mt-6 p-5">
-        <summary className="flex cursor-pointer items-center gap-2 text-xl font-semibold">
-          <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
-          Why this match
-        </summary>
-        <div className="mt-4 space-y-4">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="h-8 gap-1 text-xs font-semibold text-brand hover:underline"
-            onClick={() => setExplainOpen(true)}
-          >
-            <Sparkles className="size-3.5" />
-            Explain match
-          </Button>
-          <MatchScoreCard match={match} />
-          <WhyThisJob match={match} />
-          <ConfidenceCheck job={job} profile={profile} />
-        </div>
-      </details>
-
-      {/* More — collapsed */}
-      <details className="surface-card mt-4 p-5">
-        <summary className="flex cursor-pointer items-center gap-2 text-xl font-semibold">
-          <ChevronDown aria-hidden="true" className="size-5 shrink-0" />
-          More
-        </summary>
-        <div className="mt-4 space-y-4">
-          <CommuteAccessibilityCard job={job} profile={profile} />
-          <EmployerInclusionCard job={job} />
-
-          <div className="surface-card p-5">
-            <h2 className="text-lg font-semibold">Job summary</h2>
-            <dl className="mt-3 space-y-3 text-sm">
-              {[
-                ["Salary", job.salary ?? "Not disclosed"],
-                ["Location", job.city],
-                ["Work mode", job.workMode],
-                ["Experience", job.experience],
-                ["Employment", job.employment],
-                ["Category", job.category],
-                ["Posted", job.posted],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="font-medium">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-xs text-muted-foreground">
-              You never need to disclose disability or gender identity to apply.
-            </p>
-          </div>
-        </div>
-      </details>
     </div>
   );
 }
