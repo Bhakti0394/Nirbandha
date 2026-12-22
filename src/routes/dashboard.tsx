@@ -142,8 +142,8 @@ function Dashboard() {
 
   return (
     <div className="pb-4">
-      <StartHereCard />
       <Hero />
+      <StartHereCard />
 
       {/* Proof band */}
       <div className="mx-auto max-w-7xl px-5 pt-8 sm:px-8 sm:pt-10">

@@ -3,33 +3,22 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
 import { normalisePrefs } from "@/lib/prefs";
-import {
-  SHOW_START_HERE_EVENT,
-  nextStartHereStep,
-  readProgress,
-  startHereSteps,
-} from "@/lib/first-run";
+import { nextStartHereStep, readProgress, startHereSteps } from "@/lib/first-run";
 
 /**
  * "Start here" card for the dashboard. It shows the four steps of the
  * Nirbandha story, ticks the steps done from real progress, highlights the
- * current step, and gives one button for the next step. It hides itself when
- * all four steps are done, and the header help button can open it again.
+ * current step, and gives one button for the next step. It always stays on the
+ * dashboard, so the page layout does not change as progress is made.
  */
 export function StartHereCard() {
   const { profile, applications } = useAppState();
-  const [reopened, setReopened] = useState(false);
   const [progress, setProgress] = useState(() => readProgress());
 
   useEffect(() => {
-    const show = () => setReopened(true);
-    window.addEventListener(SHOW_START_HERE_EVENT, show);
     const refresh = () => setProgress(readProgress());
     window.addEventListener("focus", refresh);
-    return () => {
-      window.removeEventListener(SHOW_START_HERE_EVENT, show);
-      window.removeEventListener("focus", refresh);
-    };
+    return () => window.removeEventListener("focus", refresh);
   }, []);
 
   const hasNeeds = normalisePrefs(profile.accessibilityPreferences).length > 0;
@@ -40,7 +29,6 @@ export function StartHereCard() {
     applied: applications.length > 0,
   });
   const current = nextStartHereStep(steps);
-  if (!current && !reopened) return null;
 
   return (
     <section
@@ -87,9 +75,9 @@ export function StartHereCard() {
             );
           })}
         </ol>
-        {current ? (
-          <div className="mt-4">
-            {current.to === "/jobs" ? (
+        <div className="mt-4">
+          {current ? (
+            current.to === "/jobs" ? (
               <Link
                 to="/jobs"
                 search={{ q: "" }}
@@ -106,9 +94,18 @@ export function StartHereCard() {
                 {current.cta}
                 <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.8} />
               </Link>
-            )}
-          </div>
-        ) : null}
+            )
+          ) : (
+            <Link
+              to="/jobs"
+              search={{ q: "" }}
+              className="nb-btn-primary inline-flex min-h-[48px] items-center gap-[8px] rounded-full px-5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Browse jobs
+              <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.8} />
+            </Link>
+          )}
+        </div>
       </div>
     </section>
   );
