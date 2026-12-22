@@ -10,13 +10,15 @@ with, for example `http://localhost:8080/`.
 1. Open `/`. Read the tagline and the hero. Press **Find Accessible Jobs**.
 2. On `/jobs`, type `developer` in the search box. Add one filter under **Accessibility support**,
    for example "Screen reader friendly".
-3. Open the first result. The top of the page shows the job title, the company, **Apply now** and
-   **Save**.
-4. Read the next card: **Your Accessibility Passport**. It reads "N met • N not met • N unknown" and
-   gives each need a badge and a **Source** line with a date.
-5. Press **Read Passport aloud**. Stop it with **Stop reading**.
-6. Open **Before you apply**. Read the matched skills, the missing accessibility details and the
-   suggested question. Press **Copy** if you want the question.
+3. Open the first result with **View job**. The header card shows the job title, the company, the
+   fit ring, **Your verdict**, **Apply now**, **Save job**, **Listen to this job** and
+   **Accessible view**.
+4. Read the right column: **Accessibility Passport** says "X of N confirmed" and gives each need a
+   status, source and date. Below it, **Skills match** shows how many required skills you list.
+5. Press **Ask the employer** in the verdict bar or the Passport to ask about unknown needs in one
+   dialog. Press **Alt + R** to hear the Passport.
+6. Open **Accessibility details** to see only what the employer stated, and **Prepare to apply**
+   for your skills gaps, questions to ask and a 6-item checklist.
 7. Press the **Hands-free** button at the bottom of the screen. Try Hand, Eye or Voice, one at a
    time. Press it again to release the camera and microphone.
 8. Open the footer link **Privacy**. Read **Privacy preview** and the India rights guide under
@@ -90,28 +92,52 @@ with, for example `http://localhost:8080/`.
      **Work mode**, **Experience** and **Accessibility support**. Removable chips show the active
      filters; press **Clear all** to reset.
   4. Sort with **Sort: Best fit**. Press the **i** button to read how sorting works.
-  5. Press a job title to open the job.
-  6. On the job page, press **Save** to add it to **Saved** in the header.
-  7. Press **Listen** on the job page to hear the description.
+  5. Press a job title or **View job** to open the job.
+  6. On the job page, press **Save job** to add it to **Saved** in the header.
+  7. Press **Listen to this job** on the job page to hear the description.
 - **What you see:** the result count changes as you type. **Job filters cleared.** appears after a
   reset. Sample listings are labelled **Sample listing**.
 - **Limits:** filters only use what the employer stated. A missing answer shows as unknown, not as a
   match.
 
+## Job detail page
+
+- **What it is:** one page that answers "Should I apply?". The header card holds the job, the fit
+  ring ("3/5 confirmed") and **Your verdict**. The verdict bar reads, for example, "Fits 3 of your 5
+  access needs. 2 are not stated yet, so ask the employer before you apply."
+- **Who uses it:** candidates.
+- **Where:** open any job from `/jobs` (job title or **View job**).
+- **Steps:**
+  1. Read **Your verdict**. The colour follows the result: mint (all met), amber (some unknown) or
+     red (some not met). An icon and the sentence always state the result too.
+  2. Use the action row: **Apply now**, **Save job**, **Listen to this job** (read-aloud) and
+     **Accessible view**.
+  3. Read **About the role**. Empty sub-headings are hidden.
+  4. Open **Accessibility details** to see what the employer stated, with source and date, plus one
+     row for what is not stated yet. Press **Choose what to ask**.
+  5. Open **Prepare to apply** for the skills gap, the questions to ask and a short checklist.
+  6. Press **Edit needs** in the Passport to change your access needs.
+- **What you see:** only **About the role** is open on load. At 390px a bottom bar keeps **Apply
+  now** and **Ask employer** in reach.
+- **Limits:** the page shows no compatibility percentage. Every count comes from the Accessibility
+  Passport. Nothing is called verified.
+
 ## Accessibility Passport
 
 - **What it is:** your stated needs checked against one job.
 - **Who uses it:** candidates.
-- **Where:** every job page, the card titled **Your Accessibility Passport**.
+- **Where:** every job page, the card titled **Accessibility Passport** in the right column.
 - **Steps:**
-  1. If you have not chosen needs, use the picker in the card and choose any that apply.
-  2. Read the summary line: "N met • N not met • N unknown".
-  3. Read each need. A badge says **Met**, **Not met** or **Unknown**.
-  4. Read **Source** and the date. The source is the employer or an applied candidate.
-  5. Press **Read Passport aloud** to hear the whole card.
-- **What you see:** unknown needs offer **Ask this employer** when the listing has an employer
-  account.
+  1. If you have not chosen needs, press **Add your needs**.
+  2. Read the heading: "X of N confirmed", then "N not met · N unknown".
+  3. Read each need. The status says **Met**, **Not met** or **Unknown** with an icon.
+  4. Read the source and date: for example "Employer claim · 14 December 2026" or
+     "Listing · 14 December 2026".
+  5. Press **Alt + R** (or the hands-free "Read Passport aloud" action) to hear the card.
+- **What you see:** when at least one need is unknown, **Ask the employer** appears in the card and
+  in the verdict bar. Both open the same dialog.
 - **Limits:** the Passport repeats what was stated. It is not an audit. **Unknown** is not a "no".
+  A Hybrid or Remote listing meets **Remote or hybrid work** with source **Listing**.
 
 ### Source and date
 
@@ -120,20 +146,21 @@ is when it was saved. An old date means the answer may be out of date; ask again
 
 ## Ask the employer
 
-- **What it is:** one public question per unknown need.
+- **What it is:** one public dialog that asks about the unknown needs.
 - **Who uses it:** a signed-in candidate asks. The employer answers.
-- **Where:** the **Ask this employer** button under an unknown need.
+- **Where:** **Ask the employer** in the verdict bar or the Passport card, **Choose what to ask** in
+  Accessibility details, or **Ask employer** in the mobile bottom bar.
 - **Steps:**
   1. Sign in as a candidate.
-  2. Open a job and find an unknown need.
-  3. Press **Ask this employer**.
-  4. Read the toast: "Question sent. The employer's answer will appear here with its date."
-  5. As the employer, open **Employer portal** → **Candidate questions**.
-  6. Choose **We provide this** or **We do not provide this**, then **Save answer**.
+  2. Open a job and press **Ask the employer**.
+  3. Keep the unknown needs you want to ask about checked, and add an optional question.
+  4. Press **Send question**.
+  5. Read the toast: "Question sent. The answer appears here with its date."
+  6. As the employer, open **Employer portal** → **Candidate questions**, answer and save.
   7. Return to the job page as the candidate.
-- **What you see:** the button changes to **Question sent**, and the employer's statement appears
-  with its date and a count of confirmations and disputes.
-- **Limits:** one question per need per candidate. Some demo listings have no employer account to
+- **What you see:** one toast for all selected needs, and "question sent" next to the need. The
+  answer appears with its date for every candidate.
+- **Limits:** one question per need per candidate. Sample listings have no employer account to
   answer.
 
 ## Confirm or dispute a claim
@@ -153,20 +180,18 @@ is when it was saved. An old date means the answer may be out of date; ask again
 
 ## Before You Apply
 
-- **What it is:** a short briefing and one question, built from the listing only, plus your sharing
-  choices.
+- **What it is:** the old preparation dialog has been replaced by **Prepare to apply** on the job
+  page. It shows the skills gap, the unknown needs to ask about and a 6-item checklist.
 - **Who uses it:** candidates.
-- **Where:** **Before you apply** on the job page.
+- **Where:** the **Prepare to apply** section on the job page.
 - **Steps:**
-  1. Press **Before you apply**.
-  2. Read the matched skills and the skills the role asks for.
-  3. Read the accessibility details the employer did not provide.
-  4. Read the suggested question, and press **Copy** to keep it.
-  5. Close the dialog and apply when you are ready.
-- **What you see:** the dialog title reads "Before you apply: <job title>". With `GEMINI_API_KEY` set
-  it also shows an **AI preparation summary**; without a key it shows the standard summary.
-- **Limits:** it never invents an employer claim. It cannot tell you whether the workplace is
-  reachable for you.
+  1. Open **Prepare to apply**.
+  2. Read step 1 (skills match), step 2 (questions to ask) and step 3 (final checklist).
+  3. Use **Ask the employer** in step 2 when there are unknown needs.
+- **What you see:** three summary chips: "Skills: X of Y required", "N questions to ask" and
+  "Checklist X of 6".
+- **Limits:** the AI preparation summary is no longer on the job page. The section never invents an
+  employer claim and cannot tell you whether the workplace is reachable for you.
 
 ## Application page scan (employers)
 
