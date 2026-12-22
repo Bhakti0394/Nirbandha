@@ -29,6 +29,8 @@ export type AccessQuestion = {
   label: string;
   candidateCount: number;
   lastAskedAt: string;
+  /** Optional free-text question the candidate added. */
+  question?: string | undefined;
 };
 
 export type JobAccessDetail = {
@@ -94,6 +96,7 @@ export async function ensurePassportTables(): Promise<void> {
       need TEXT NOT NULL,
       candidate_id TEXT NOT NULL,
       created_at TEXT NOT NULL,
+      question TEXT,
       UNIQUE (job_id, need, candidate_id)
     );
 
@@ -305,7 +308,7 @@ function validNeed(value: string): value is AccessFeature {
 // ---------------------------------------------------------------------------
 
 export async function requestAccessNeedHandler(
-  data: { jobId: string; need: string },
+  data: { jobId: string; need: string; question?: string | undefined },
   explicitToken?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await getSessionUser(explicitToken);
@@ -329,17 +332,19 @@ export async function requestAccessNeedHandler(
 
   const now = new Date().toISOString();
   const id = `ask-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const question = data.question?.trim().slice(0, 500) || undefined;
 
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
-      await mongo
-        .collection("job_access_requests")
-        .updateOne(
-          { jobId: job.id, need: data.need, candidateId: user.id },
-          { $setOnInsert: { id, createdAt: now } },
-          { upsert: true },
-        );
+      await mongo.collection("job_access_requests").updateOne(
+        { jobId: job.id, need: data.need, candidateId: user.id },
+        {
+          $setOnInsert: { id, createdAt: now },
+          ...(question ? { $set: { question } } : {}),
+        },
+        { upsert: true },
+      );
       return { ok: true };
     } catch {
       // fall through
@@ -348,11 +353,17 @@ export async function requestAccessNeedHandler(
 
   await ensurePassportTables();
   const db = await getDatabase();
+  try {
+    db.exec("ALTER TABLE job_access_requests ADD COLUMN question TEXT");
+  } catch {
+    // Column already exists.
+  }
   db.prepare(
-    `INSERT INTO job_access_requests (id, job_id, need, candidate_id, created_at)
-     VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(job_id, need, candidate_id) DO NOTHING`,
-  ).run(id, job.id, data.need, user.id, now);
+    `INSERT INTO job_access_requests (id, job_id, need, candidate_id, created_at, question)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(job_id, need, candidate_id) DO UPDATE SET
+       question = COALESCE(excluded.question, job_access_requests.question)`,
+  ).run(id, job.id, data.need, user.id, now, question ?? null);
   return { ok: true };
 }
 
@@ -744,6 +755,7 @@ export async function getEmployerAccessInsightsHandler(
     if (current) {
       current.candidateCount += 1;
       if (request.createdAt > current.lastAskedAt) current.lastAskedAt = request.createdAt;
+      if (request.question) current.question = request.question;
     } else {
       grouped.set(key, {
         jobId: request.jobId,
@@ -753,6 +765,7 @@ export async function getEmployerAccessInsightsHandler(
         label: ACCESS_FEATURES[request.need],
         candidateCount: 1,
         lastAskedAt: request.createdAt,
+        ...(request.question ? { question: request.question } : {}),
       });
     }
   }
@@ -863,7 +876,7 @@ async function readAnswersForJobs(jobIds: string[]): Promise<(AccessAnswer & { j
 
 async function readRequestsForJobs(
   jobIds: string[],
-): Promise<{ jobId: string; need: AccessFeature; createdAt: string }[]> {
+): Promise<{ jobId: string; need: AccessFeature; createdAt: string; question?: string }[]> {
   if (!jobIds.length) return [];
   if (isMongoConfigured()) {
     try {
@@ -876,6 +889,7 @@ async function readRequestsForJobs(
         jobId: String(doc["jobId"]),
         need: String(doc["need"]) as AccessFeature,
         createdAt: String(doc["createdAt"] ?? ""),
+        ...(doc["question"] ? { question: String(doc["question"]) } : {}),
       }));
     } catch {
       // fall through
@@ -892,6 +906,7 @@ async function readRequestsForJobs(
       jobId: String(row["job_id"]),
       need: String(row["need"]) as AccessFeature,
       createdAt: String(row["created_at"] ?? ""),
+      ...(row["question"] ? { question: String(row["question"]) } : {}),
     }));
   } catch {
     return [];
@@ -1380,6 +1395,7 @@ export async function scanApplicationPageHandler(
 export const requestNeedSchema = z.object({
   jobId: z.string().min(1).max(200),
   need: z.string().min(1).max(60),
+  question: z.string().max(500).optional(),
 });
 
 export const answerNeedSchema = z.object({

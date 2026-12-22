@@ -1,9 +1,4 @@
-import {
-  ACCESS_FEATURES,
-  INCLUSION_FEATURES,
-  type AccessFeature,
-  type Job,
-} from "./jobs-data";
+import { ACCESS_FEATURES, INCLUSION_FEATURES, type AccessFeature, type Job } from "./jobs-data";
 import { NEED_MERGES, canonicalNeed, normalisePrefs } from "./prefs";
 import { formatPassportDate, type Passport } from "./passport";
 import { scoreJob } from "./matching";
@@ -65,13 +60,14 @@ export function passportCountsLine(passport: Passport): string {
 const CANONICAL_ACCESS = (Object.keys(ACCESS_FEATURES) as AccessFeature[]).filter(
   (key) => !(key in NEED_MERGES),
 );
-const TOTAL_TRACKED =
-  CANONICAL_ACCESS.length + Object.keys(INCLUSION_FEATURES).length;
+const TOTAL_TRACKED = CANONICAL_ACCESS.length + Object.keys(INCLUSION_FEATURES).length;
 
 export type AccessDetailItem = {
   label: string;
   sourceLabel: string;
   dateLabel: string;
+  /** Set for access-need rows so the row can show the shared need icon. */
+  need?: AccessFeature;
 };
 
 export type AccessDetailGroup = {
@@ -101,7 +97,7 @@ export function accessDetailGroups(job: Job): {
     const key = canonicalNeed(raw);
     if (key === "remote_work" || seen.has(key)) continue;
     seen.add(key);
-    workplace.push({ label: ACCESS_FEATURES[key], sourceLabel, dateLabel });
+    workplace.push({ label: ACCESS_FEATURES[key], sourceLabel, dateLabel, need: key });
   }
 
   const groups: AccessDetailGroup[] = [];
@@ -179,11 +175,7 @@ export type PrepareApplyInfo = {
   checklist: { done: number; total: number; items: ChecklistItem[] };
 };
 
-export function prepareApplyInfo(
-  profile: Profile,
-  job: Job,
-  passport: Passport,
-): PrepareApplyInfo {
+export function prepareApplyInfo(profile: Profile, job: Job, passport: Passport): PrepareApplyInfo {
   const skills = skillsMatchInfo(profile, job);
   const items: ChecklistItem[] = [
     { label: "Skills added to your profile", done: profile.skills.length > 0 },

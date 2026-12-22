@@ -198,10 +198,7 @@ export function buildPassport(needs: string[], job: Job, now: number = Date.now(
         contested,
         answer,
       };
-    } else if (
-      key === "remote_work" &&
-      (job.workMode === "Hybrid" || job.workMode === "Remote")
-    ) {
+    } else if (key === "remote_work" && (job.workMode === "Hybrid" || job.workMode === "Remote")) {
       // The listing's own work mode answers "Remote or hybrid work". An
       // employer answer still wins above; On-site and missing mode stay unknown.
       const date = job.source === "employer" ? job.postedAt : undefined;

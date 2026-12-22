@@ -17,6 +17,8 @@ function makeJob(overrides: Partial<Job> = {}): Job {
     id: "fit-test",
     title: "Fit Test",
     company: "Acme Corp",
+    // On-site so the listing work mode does not answer remote_work by itself.
+    workMode: "On-site",
     access: [],
     accessAnswers: [],
     ...overrides,

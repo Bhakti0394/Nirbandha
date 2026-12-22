@@ -1,0 +1,179 @@
+import { CheckCircle2, CircleHelp, MessageCircleQuestion, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { JobTrustBadge } from "@/components/job-trust";
+import { NEED_ICONS } from "@/lib/need-icons";
+import { passportCountsLine } from "@/lib/job-detail-view";
+import { STATUS_LABELS, jobTrust, type Passport } from "@/lib/passport";
+import type { AccessFeature, Job } from "@/lib/jobs-data";
+import { cn } from "@/lib/utils";
+
+const STATUS_ICON = {
+  met: CheckCircle2,
+  not_met: XCircle,
+  unknown: CircleHelp,
+} as const;
+
+const TILE_TONE = {
+  met: "border-brand/30 bg-brand-soft text-brand-ink",
+  unknown: "border-warning/50 bg-warning/15 text-foreground",
+  not_met: "border-destructive/40 bg-destructive/10 text-destructive",
+} as const;
+
+const STATUS_TEXT = {
+  met: "text-success",
+  unknown: "text-foreground",
+  not_met: "text-destructive",
+} as const;
+
+/**
+ * Right-column Accessibility Passport card. Every number comes from the
+ * shared Passport built with buildPassport.
+ */
+export function JobPassportCard({
+  job,
+  passport,
+  asked,
+  onAsk,
+  onEditNeeds,
+  loading = false,
+}: {
+  job: Job;
+  passport: Passport;
+  asked: AccessFeature[];
+  onAsk: () => void;
+  onEditNeeds: () => void;
+  loading?: boolean;
+}) {
+  const trust = jobTrust(job);
+  const counts = passportCountsLine(passport);
+
+  return (
+    <section
+      id="passport-section"
+      aria-labelledby="passport-heading"
+      aria-busy={loading ? "true" : undefined}
+      data-hands-free-read-target="passport"
+      data-passport-card="true"
+      className="rounded-[28px] border-2 border-brand bg-card p-5 shadow-[0_22px_50px_-24px_rgba(15,118,110,0.45)] sm:p-7"
+    >
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">
+        Accessibility Passport
+      </p>
+      <h2
+        id="passport-heading"
+        className="mt-1.5 font-serif text-[26px] font-semibold leading-[1.1] text-foreground sm:text-[32px]"
+      >
+        {passport.hasNeeds ? `${passport.met} of ${passport.total} confirmed` : "No needs set yet"}
+      </h2>
+      {passport.hasNeeds ? (
+        <p
+          className="mt-2 text-sm leading-relaxed text-muted-foreground"
+          data-passport-counts="true"
+        >
+          {counts}. Unknown means the employer has not said yet. It is never counted as a no.
+        </p>
+      ) : (
+        <p
+          className="mt-2 text-sm leading-relaxed text-muted-foreground"
+          data-passport-counts="true"
+        >
+          Set your access needs to see how this job supports you. Unknown means the employer has not
+          said yet. It is never counted as a no.
+        </p>
+      )}
+
+      {passport.hasNeeds ? (
+        <ul className="mt-3" aria-label="Your access needs for this job">
+          {passport.entries.map((entry) => {
+            const NeedIcon = NEED_ICONS[entry.key];
+            const StatusIcon = STATUS_ICON[entry.outcome];
+            const meta =
+              entry.source === "not_stated"
+                ? "Not stated yet"
+                : `${entry.sourceLabel} · ${entry.dateLabel}`;
+            const isAsked = entry.outcome === "unknown" && asked.includes(entry.key);
+            return (
+              <li
+                key={entry.key}
+                data-passport-entry={entry.key}
+                data-status={entry.outcome}
+                className="flex items-start gap-3 border-t border-border py-3.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+                    TILE_TONE[entry.outcome],
+                  )}
+                >
+                  <NeedIcon className="size-5" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <strong className="text-base font-semibold text-foreground">
+                      {entry.label}
+                    </strong>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 text-[13px] font-semibold",
+                        STATUS_TEXT[entry.outcome],
+                      )}
+                    >
+                      <StatusIcon aria-hidden="true" className="size-4" />
+                      {STATUS_LABELS[entry.outcome]}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                    {meta}
+                    {isAsked ? " · question sent" : ""}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      {passport.unknown > 0 ? (
+        <Button
+          type="button"
+          className="mt-4 hidden min-h-[48px] w-full rounded-full gap-2 bg-brand text-brand-foreground hover:bg-brand/90 lg:inline-flex"
+          data-ask-employer-open="passport"
+          data-passport-primary="ask"
+          onClick={onAsk}
+        >
+          <MessageCircleQuestion aria-hidden="true" className="size-[18px]" />
+          Ask the employer
+        </Button>
+      ) : null}
+
+      {!passport.hasNeeds ? (
+        <Button
+          type="button"
+          className="mt-4 min-h-[48px] w-full rounded-full bg-brand text-brand-foreground hover:bg-brand/90"
+          onClick={onEditNeeds}
+        >
+          Add your needs
+        </Button>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div data-card-chip="trust">
+          <JobTrustBadge job={job} />
+        </div>
+        <button
+          type="button"
+          onClick={onEditNeeds}
+          className="inline-flex min-h-[48px] items-center rounded-full px-2 text-sm font-semibold text-brand underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Edit needs
+        </button>
+      </div>
+      <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+        Nirbandha does not verify employer claims. Answers to your questions are public to every
+        candidate.
+      </p>
+      <span className="sr-only">Trust level: {trust.label}.</span>
+    </section>
+  );
+}
