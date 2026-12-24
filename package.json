@@ -28,6 +28,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "seed:demo": "node scripts/seed-demo.mjs",
     "reset-demo": "node scripts/reset-demo.mjs"
   },
   "dependencies": {

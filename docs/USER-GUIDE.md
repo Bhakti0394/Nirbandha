@@ -15,8 +15,9 @@ with, for example `http://localhost:8080/`.
    **Accessible view**.
 4. Read the right column: **Accessibility Passport** says "X of N confirmed" and gives each need a
    status, source and date. Below it, **Skills match** shows how many required skills you list.
-5. Press **Ask the employer** in the verdict bar or the Passport to ask about unknown needs in one
-   dialog. Press **Alt + R** to hear the Passport.
+5. Press **Ask the employer** in the verdict bar, the Passport card or a job card to jump to the
+   **Questions about this job** composer with an unknown need preselected. Press **Alt + R** to hear
+   the Passport.
 6. Open **Accessibility details** to see only what the employer stated, and **Prepare to apply**
    for your skills gaps, questions to ask and a 6-item checklist.
 7. Press the **Hands-free** button at the bottom of the screen. Try Hand, Eye or Voice, one at a
@@ -135,7 +136,9 @@ with, for example `http://localhost:8080/`.
      "Listing · 14 December 2026".
   5. Press **Alt + R** (or the hands-free "Read Passport aloud" action) to hear the card.
 - **What you see:** when at least one need is unknown, **Ask the employer** appears in the card and
-  in the verdict bar. Both open the same dialog.
+  in the verdict bar. Both scroll to the composer in **Questions about this job** with the need
+  preselected. When an employer answer arrives, the card updates on its own and briefly shows
+  **Updated by an employer answer** (no animation under reduced motion).
 - **Limits:** the Passport repeats what was stated. It is not an audit. **Unknown** is not a "no".
   A Hybrid or Remote listing meets **Remote or hybrid work** with source **Listing**.
 
@@ -144,24 +147,85 @@ with, for example `http://localhost:8080/`.
 **Source** names who provided the detail: the employer listing, or a candidate who applied. The date
 is when it was saved. An old date means the answer may be out of date; ask again if it matters.
 
-## Ask the employer
+## Questions about this job (candidate Q&A)
 
-- **What it is:** one public dialog that asks about the unknown needs.
-- **Who uses it:** a signed-in candidate asks. The employer answers.
-- **Where:** **Ask the employer** in the verdict bar or the Passport card, **Choose what to ask** in
-  Accessibility details, or **Ask employer** in the mobile bottom bar.
+- **What it is:** a public question and answer thread on every job page.
+- **Who uses it:** anyone can read it. A signed-in candidate asks; the employer answers.
+- **Where:** the **Questions about this job** section on `/jobs/<job id>`, under **About the role**.
 - **Steps:**
-  1. Sign in as a candidate.
-  2. Open a job and press **Ask the employer**.
-  3. Keep the unknown needs you want to ask about checked, and add an optional question.
-  4. Press **Send question**.
-  5. Read the toast: "Question sent. The answer appears here with its date."
-  6. As the employer, open **Employer portal** → **Candidate questions**, answer and save.
-  7. Return to the job page as the candidate.
-- **What you see:** one toast for all selected needs, and "question sent" next to the need. The
-  answer appears with its date for every candidate.
-- **Limits:** one question per need per candidate. Sample listings have no employer account to
-  answer.
+  1. Read the thread. Each entry shows the question, "A candidate", a relative time, and either
+     the employer answer (employer badge, company, date, answer text, and a chip such as
+     "Passport updated: Keyboard-friendly application is now Met") or **Waiting for the employer**.
+  2. To ask, sign in as a candidate. Signed-out visitors see **Sign in to ask**; after sign-in the
+     app returns you to the same job and composer.
+  3. Press **Ask the employer** in the verdict bar, the Passport card or the job card, or open the
+     section yourself. The **Your question is about** chips list your unknown needs, plus
+     **Something else**. The need you clicked from is preselected.
+  4. Type your question (up to 500 characters, live counter) and press **Send question**.
+  5. Wait on the page. An employer answer appears without a refresh (5-second poll while the tab is
+     visible), the Passport card updates, and a screen reader hears "New answer from <company>".
+  6. Use **Report** on a question to hide it until review.
+- **What you see:** "Public to all candidates. No name shown." Your name, account, profile and
+  access needs are never sent to the employer by the Q&A flow. Every entry shows "A candidate".
+- **Limits:** a question needs 5 to 500 characters. Links are blocked ("Links are not allowed in
+  questions."), basic profanity is blocked, and asking is rate limited to 5 questions per job per
+  day and 20 questions per day in total. Sample listings have no employer inbox; the loop job
+  serves real questions.
+
+## Post a job (employer)
+
+- **What it is:** a 3-step form that publishes a job with accessibility statements.
+- **Who uses it:** approved employer accounts.
+- **Where:** **Post a job** in the employer header, or `/employer/post`.
+- **Steps:**
+  1. **Role:** title, description, responsibilities (one per line), required and preferred skills,
+     city, work mode (Remote, Hybrid or On-site), employment type, experience and salary range.
+  2. **Accessibility:** for each of the 30 standard needs choose **Yes**, **No** or **Not sure yet**,
+     and add an optional note (max 200 characters). Seven needs show first; **Show 23 more items**
+     reveals the rest. Add the contact email for access questions. The preview card on the right
+     uses the candidate components and says how many items are stated (for example "4/30").
+  3. **Review and publish:** check the summary and the preview, then press **Publish job**.
+  - **Save draft** keeps the job private. Drafts save automatically once the role fields are
+    filled. **Back to role** / **Back to accessibility** move between steps.
+- **What you see:** after publishing, the job appears in `/jobs` for signed-in and signed-out
+  visitors with the tag **Posted by the employer** (sample listings keep **Sample listing**).
+  Changing a statement later updates its stated date.
+- **Limits:** server validation checks required fields, lengths and the work mode. A pending
+  employer account can prepare a draft but cannot publish until an admin approves the company.
+
+## My jobs (employer)
+
+- **What it is:** the list of your jobs with status and open question counts.
+- **Where:** **My jobs** in the employer header, or `/employer/jobs`.
+- **Steps:** press **Edit** to reopen the 3-step form, **Publish** for a draft, **Unpublish** to
+  return a published job to draft, **Close** to stop it, or **View job** to open the public page.
+- **What you see:** each card shows **Draft**, **Published** or **Closed**, the stated count and a
+  link such as "2 questions need an answer".
+
+## Candidate questions inbox (employer)
+
+- **What it is:** the inbox for answering public candidate questions.
+- **Who uses it:** employer accounts, for their own jobs only.
+- **Where:** **Questions** in the employer header (with a badge counting open questions), or
+  `/employer/questions`.
+- **Steps:**
+  1. Use the counters (**need an answer** / **answered**), the pills (**Needs an answer**,
+     **Answered**, **All**) and the job selector to filter. On mobile the list opens first; use
+     **Back to questions** to return to it.
+  2. Pick a question on the left. Read the question, the job, "A candidate", the time, the related
+     need and its current state.
+  3. Type the answer (plain text, max 600 characters, live counter).
+  4. Under **What does this mean for the Passport?** choose **Met**, **Not met** or **Don't change**
+     (default). If the need is currently Unknown you must choose Met or Not met before publishing.
+     The green sentence says exactly what candidates will see.
+  5. Tick **I confirm this answer is accurate. Nirbandha does not verify it.**
+  6. Press **Save draft**, or **Publish answer**.
+- **What you see:** publishing shows a toast and moves to the next open question. The answer
+  appears in the public thread; with Met or Not met the Passport shows source **Employer answered**
+  and today's date for every candidate, and the open count goes down.
+- **Limits:** you never see who asked or their access needs. You can only read and answer
+  questions for your own jobs. Questions from candidates arrive on their own within 5 seconds
+  while the inbox tab is visible.
 
 ## Confirm or dispute a claim
 

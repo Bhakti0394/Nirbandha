@@ -86,19 +86,23 @@ Nirbandha does a different job: it makes the **job** transparent.
 
 ## Feature highlights
 
-| Feature                                              | What it does                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Hands-free control**                               | Hand gestures, eye gaze or voice — one input at a time, with no mouse needed.                       |
-| **Accessibility Passport**                           | Your stated needs checked against one job: met, not met, unknown, with source and date.             |
-| **Ask the employer**                                 | Ask about an unknown need. The answer is saved with its date and shared with everyone.              |
-| **Trust levels with candidate confirmations**        | Candidates who applied can confirm or dispute an employer answer.                                   |
-| **Before You Apply**                                 | A short briefing and a suggested question, built from real listing data only.                       |
-| **Apply with an accommodation request**              | Choose the support you need per application and decide what the employer sees.                      |
-| **Search with accessibility filters and read-aloud** | Filter by need, work mode and city; listen to any job page.                                         |
-| **Adaptive accessibility settings**                  | Text size, spacing, contrast, dyslexia font, distraction-free mode, reading ruler, captions.        |
-| **Guided tour**                                      | A first-visit walk-through, a tour button in the header, and a help prompt when the page sits idle. |
-| **Resume builder and resume match**                  | Build an accessible resume, or import one and see skill coverage per job.                           |
-| **Employer portal with company approval**            | Employers state accommodations honestly, answer questions and review applicants.                    |
+| Feature                                              | What it does                                                                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hands-free control**                               | Hand gestures, eye gaze or voice — one input at a time, with no mouse needed.                                                                         |
+| **Accessibility Passport**                           | Your stated needs checked against one job: met, not met, unknown, with source and date.                                                               |
+| **Ask the employer**                                 | Ask about an unknown need. The answer is saved with its date and shared with everyone.                                                                |
+| **Trust levels with candidate confirmations**        | Candidates who applied can confirm or dispute an employer answer.                                                                                     |
+| **Before You Apply**                                 | A short briefing and a suggested question, built from real listing data only.                                                                         |
+| **Apply with an accommodation request**              | Choose the support you need per application and decide what the employer sees.                                                                        |
+| **Search with accessibility filters and read-aloud** | Filter by need, work mode and city; listen to any job page.                                                                                           |
+| **Adaptive accessibility settings**                  | Text size, spacing, contrast, dyslexia font, distraction-free mode, reading ruler, captions.                                                          |
+| **Guided tour**                                      | A first-visit walk-through, a tour button in the header, and a help prompt when the page sits idle.                                                   |
+| **Resume builder and resume match**                  | Build an accessible resume, or import one and see skill coverage per job.                                                                             |
+| **Employer portal with company approval**            | Employers state accommodations honestly, answer questions and review applicants.                                                                      |
+| **Employer post a job**                              | 3 steps (Role, Accessibility, Review), Yes / No / Not sure with notes, draft autosave, live candidate preview, My jobs, "Posted by the employer" tag. |
+| **Public candidate Q&A**                             | Anonymous public questions under each job, answered by the employer, visible to every candidate.                                                      |
+| **Employer questions inbox**                         | Counters, filters, job selector, draft answers, Passport outcome choice, confirmation and one-step publish.                                           |
+| **Live updates without a refresh**                   | New jobs, questions, answers and Passport changes arrive by visible-tab polling every 5 seconds plus focus refetch, with aria-live announcements.     |
 
 ## How it works
 
@@ -144,6 +148,10 @@ example `http://localhost:8082/`. Use the address that Vite prints.
 
 The first run creates a local SQLite database in `data/` and adds demo employer listings. No `.env`
 file is required. Copy `.env.example` to `.env` only when you want to change something.
+
+For the two-browser employer-to-candidate demo, run `npm run seed:demo` (or `npm run reset-demo`)
+and follow [docs/DEMO.md](docs/DEMO.md). Demo accounts: `employer@nirbandha.example` and
+`komal@nirbandha.example`, password `demo1234`.
 
 ### Environment variables
 

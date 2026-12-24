@@ -23,6 +23,7 @@ import { type EyeTrackingConfig, DEFAULT_EYE_TRACKING_CONFIG } from "./eye-track
 import { type VoiceNavConfig, DEFAULT_VOICE_NAV_CONFIG } from "./voice";
 import { type CandidateCommuteProfile, DEFAULT_COMMUTE_PROFILE } from "./commute";
 import { usePolling } from "./use-polling";
+import { normalisePrefs } from "./prefs";
 
 export { DEFAULT_VOICE_NAV_CONFIG } from "./voice";
 
@@ -345,6 +346,8 @@ function read<T>(fallback: T): T {
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
+  const auth = useOptionalAuth();
+  const signedInEmail = auth?.user?.email ?? "";
   const [hydrated, setHydrated] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("light");
   const [highContrast, setHighContrast] = useState(false);
@@ -493,6 +496,45 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setIsEmployerMode(s.isEmployerMode ?? false);
     setHydrated(true);
   }, []);
+
+  // Load the signed-in candidate's saved profile from the server so a fresh
+  // browser shows the seeded access needs (for example the komal demo account).
+  useEffect(() => {
+    if (!hydrated || !signedInEmail) return;
+    let active = true;
+    (async () => {
+      try {
+        const { getUserProfile } = await import("./auth.functions");
+        const result = await getUserProfile({ data: {} });
+        if (!active || !result?.ok || !result.profile) return;
+        const remote = result.profile as Record<string, unknown>;
+        const serverNeeds = Array.isArray(remote["accessibilityPreferences"])
+          ? normalisePrefs(
+              (remote["accessibilityPreferences"] as unknown[]).filter(
+                (item): item is string => typeof item === "string",
+              ),
+            )
+          : [];
+        setProfile((previous) => {
+          const localHasNeeds = normalisePrefs(previous.accessibilityPreferences).length > 0;
+          return {
+            ...previous,
+            ...(typeof remote["name"] === "string" && remote["name"] && !previous.name
+              ? { name: remote["name"] }
+              : {}),
+            ...(!localHasNeeds && serverNeeds.length
+              ? { accessibilityPreferences: serverNeeds }
+              : {}),
+          };
+        });
+      } catch {
+        // Profile sync is best effort; the local profile stays usable.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [hydrated, signedInEmail]);
 
   useEffect(() => {
     let cancelled = false;
