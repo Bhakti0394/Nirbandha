@@ -22,6 +22,7 @@ import { applyInputExclusivity } from "./hands-free/input-exclusivity";
 import { type EyeTrackingConfig, DEFAULT_EYE_TRACKING_CONFIG } from "./eye-tracking";
 import { type VoiceNavConfig, DEFAULT_VOICE_NAV_CONFIG } from "./voice";
 import { type CandidateCommuteProfile, DEFAULT_COMMUTE_PROFILE } from "./commute";
+import { usePolling } from "./use-polling";
 
 export { DEFAULT_VOICE_NAV_CONFIG } from "./voice";
 
@@ -525,6 +526,29 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [publicJobsReloadKey]);
+
+  // Live updates: refresh public jobs every 5 seconds while the tab is visible,
+  // and at once when the tab regains focus. This makes an employer-published
+  // job (or a new employer answer in the Passport) appear without a reload.
+  usePolling(
+    async () => {
+      try {
+        const { listPublicJobs } = await import("./jobs.functions");
+        const res = await listPublicJobs({ data: undefined });
+        if (!res.ok || !Array.isArray(res.jobs)) return;
+        const { employerJobToJob } = await import("./jobs-data");
+        const converted = res.jobs.map(employerJobToJob);
+        setEmployerJobs((prev) => {
+          const serverIds = new Set(converted.map((job) => job.id));
+          const localOnly = prev.filter((job) => !serverIds.has(job.id));
+          return [...converted, ...localOnly];
+        });
+      } catch {
+        // Keep the last known list; the next tick retries.
+      }
+    },
+    { runOnMount: false },
+  );
 
   useEffect(() => {
     if (!hydrated) return;

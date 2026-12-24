@@ -23,6 +23,16 @@ import { cn } from "@/lib/utils";
 
 const MAX_LENGTH = 500;
 
+function scrollBehavior(): ScrollBehavior {
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return "auto";
+  }
+  return "smooth";
+}
+
 /**
  * "Questions about this job": public thread plus composer. Replace the old
  * per-need Ask-the-employer dialog. Anyone can read the thread; only signed-in
@@ -131,7 +141,7 @@ export function QuestionsSection({
     else if (selected === null && chipNeeds.length) setSelected(chipNeeds[0]!);
     const node = composerRef.current;
     if (node && typeof node.scrollIntoView === "function") {
-      node.scrollIntoView({ behavior: "smooth", block: "center" });
+      node.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     }
     window.setTimeout(() => textareaRef.current?.focus(), 50);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -143,7 +153,7 @@ export function QuestionsSection({
     if (window.location.hash !== "#ask-employer") return;
     if (!canAsk) return;
     const timer = window.setTimeout(() => {
-      composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      composerRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       textareaRef.current?.focus();
     }, 300);
     return () => window.clearTimeout(timer);
