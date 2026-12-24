@@ -25,7 +25,7 @@ import { getEmployerQuestions, publishAnswer, saveAnswerDraft } from "@/lib/loop
 import { usePolling } from "@/lib/use-polling";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/employer/questions")({
+export const Route = createFileRoute("/employer_/questions")({
   head: () => ({ meta: [{ title: "Candidate questions — Nirbandha Employer" }] }),
   component: () => (
     <PortalGate role="employer">
@@ -249,7 +249,7 @@ function QuestionsInboxPage() {
   ];
 
   return (
-    <main id="main" className="nb-page-bg min-h-screen">
+    <div className="nb-page-bg min-h-screen">
       <div className="mx-auto max-w-[1344px] px-4 py-7 sm:px-6 lg:px-10">
         <p aria-live="polite" className="sr-only" data-inbox-live="true">
           {announcement}
@@ -342,7 +342,10 @@ function QuestionsInboxPage() {
         ) : (
           <div className="mt-5 grid gap-6 lg:grid-cols-[520px_minmax(0,1fr)] lg:items-start">
             {/* Left pane: question list. Hidden on mobile while the detail is open. */}
-            <div className={cn("min-w-0", mobileDetail ? "hidden lg:block" : "block")}>
+            <div
+              data-inbox-list="true"
+              className={cn("min-w-0", mobileDetail ? "hidden lg:block" : "block")}
+            >
               {filtered.length === 0 ? (
                 <div className="rounded-[22px] border border-dashed border-border bg-card/60 p-6 text-sm text-muted-foreground">
                   {filter === "open"
@@ -632,6 +635,6 @@ function QuestionsInboxPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

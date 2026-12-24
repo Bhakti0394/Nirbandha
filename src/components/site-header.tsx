@@ -60,6 +60,13 @@ export function SiteHeader() {
   const { savedJobs, theme, setTheme, highContrast, setHighContrast } = useAppState();
   const { user, isLoading, logout } = useAuth();
   const isEmployer = user?.role === "employer" || (user?.isAdmin ?? false);
+  const accountInitial = user?.fullName ? user.fullName.charAt(0).toUpperCase() : "U";
+  const accountName =
+    user && isEmployer
+      ? user.companyName || user.fullName || "Account"
+      : user?.fullName
+        ? user.fullName.split(" ")[0]
+        : "Account";
   const navItems = isEmployer ? EMPLOYER_NAV : PRIMARY_NAV;
   const [openQuestions, setOpenQuestions] = useState(0);
 
@@ -245,17 +252,16 @@ export function SiteHeader() {
                       <button
                         type="button"
                         className="flex h-[48px] items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-3 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
-                        aria-label="User account menu"
+                        aria-label={`Account menu: ${accountInitial}${accountName}`}
                       >
-                        <span className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-[11px] shadow-xs">
-                          {user.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
+                        <span
+                          aria-hidden="true"
+                          className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-[11px] shadow-xs"
+                        >
+                          {accountInitial}
                         </span>
                         <span className="max-w-[90px] sm:max-w-[120px] truncate">
-                          {isEmployer
-                            ? user.companyName || user.fullName || "Account"
-                            : user.fullName
-                              ? user.fullName.split(" ")[0]
-                              : "Account"}
+                          {accountName}
                         </span>
                         <ChevronDown className="size-3 text-muted-foreground" />
                       </button>

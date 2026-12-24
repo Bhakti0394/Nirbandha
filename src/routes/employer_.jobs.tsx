@@ -9,7 +9,7 @@ import type { EmployerJob, JobStatus } from "@/lib/jobs.server";
 import { closeJob, listMyJobs, publishJob, updateJob } from "@/lib/jobs.functions";
 import { formatShortDate } from "@/lib/loop";
 
-export const Route = createFileRoute("/employer/jobs")({
+export const Route = createFileRoute("/employer_/jobs")({
   head: () => ({ meta: [{ title: "My jobs — Nirbandha Employer" }] }),
   component: () => (
     <PortalGate role="employer">
@@ -80,7 +80,7 @@ export function MyJobsPage() {
   const pending = user?.role === "employer" && user.employerStatus !== "approved";
 
   return (
-    <main id="main" className="nb-page-bg min-h-screen">
+    <div className="nb-page-bg min-h-screen">
       <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -233,6 +233,6 @@ export function MyJobsPage() {
           </ul>
         )}
       </div>
-    </main>
+    </div>
   );
 }

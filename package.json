@@ -29,7 +29,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "seed:demo": "node scripts/seed-demo.mjs",
-    "reset-demo": "node scripts/reset-demo.mjs"
+    "reset-demo": "node scripts/reset-demo.mjs",
+    "test:e2e": "node e2e/loop.mjs && node e2e/a11y.mjs && node e2e/ui-checks.mjs && node e2e/keyboard.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -30,7 +30,7 @@ import { createJob, listMyJobs, updateJob } from "@/lib/jobs.functions";
 import { NEED_ICONS } from "@/lib/need-icons";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/employer/post")({
+export const Route = createFileRoute("/employer_/post")({
   head: () => ({ meta: [{ title: "Post a job — Nirbandha Employer" }] }),
   validateSearch: (search: Record<string, unknown>): { jobId?: string | undefined } => ({
     jobId: typeof search["jobId"] === "string" && search["jobId"] ? search["jobId"] : undefined,
@@ -229,6 +229,7 @@ function PostJobPage() {
   const [originalStatus, setOriginalStatus] = useState<"draft" | "published" | "closed">("draft");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const savingRef = useRef(false);
+  const jobIdRef = useRef<string | undefined>(undefined);
   const formRef = useRef(form);
   formRef.current = form;
 
@@ -242,6 +243,7 @@ function PostJobPage() {
         const job = result.ok ? result.jobs.find((item) => item.id === editJobId) : undefined;
         if (!active) return;
         if (job) {
+          jobIdRef.current = job.id;
           setForm(formFromJob(job));
           setOriginalStatus(job.status);
           setStep(1);
@@ -285,13 +287,14 @@ function PostJobPage() {
         if (!silent) setError(roleError || emailError);
         return undefined;
       }
-      if (savingRef.current) return current.jobId;
+      const knownId = current.jobId ?? jobIdRef.current;
+      if (savingRef.current) return knownId;
       savingRef.current = true;
       try {
         const payload = buildPayload(current, user as UserInfo | null, draftStatus());
         let result: { ok: true; job: EmployerJob } | { ok: false; error: string };
-        if (current.jobId) {
-          result = await updateJob({ data: { ...payload, jobId: current.jobId } });
+        if (knownId) {
+          result = await updateJob({ data: { ...payload, jobId: knownId } });
         } else {
           result = await createJob({ data: payload });
         }
@@ -300,8 +303,9 @@ function PostJobPage() {
           return undefined;
         }
         const savedJob = result.job;
-        if (savedJob?.id && !current.jobId) {
-          setForm((previous) => ({ ...previous, jobId: savedJob.id }));
+        if (savedJob?.id) {
+          jobIdRef.current = savedJob.id;
+          if (!current.jobId) setForm((previous) => ({ ...previous, jobId: savedJob.id }));
         }
         setLastSavedAt(
           new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
@@ -414,10 +418,11 @@ function PostJobPage() {
     try {
       const current = formRef.current;
       const payload = buildPayload(current, user as UserInfo | null, "published");
+      const existingId = current.jobId ?? jobIdRef.current;
       let result: { ok: true; job: EmployerJob } | { ok: false; error: string };
-      if (current.jobId) {
+      if (existingId) {
         result = await updateJob({
-          data: { ...payload, jobId: current.jobId, status: "published" },
+          data: { ...payload, jobId: existingId, status: "published" },
         });
       } else {
         result = await createJob({ data: payload });
@@ -467,16 +472,16 @@ function PostJobPage() {
 
   if (loadingJob) {
     return (
-      <main id="main" className="nb-page-bg min-h-screen">
+      <div className="nb-page-bg min-h-screen">
         <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
           Loading your job…
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main id="main" className="nb-page-bg min-h-screen">
+    <div className="nb-page-bg min-h-screen">
       <div className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">
           {editJobId ? "EDIT JOB" : "NEW JOB"} · STEP {step} OF 3
@@ -800,7 +805,7 @@ function PostJobPage() {
                                   aria-pressed={selected}
                                   onClick={() => setStatement(key, state)}
                                   className={cn(
-                                    "inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
+                                    "inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4",
                                     selected
                                       ? state === "yes"
                                         ? "border-brand bg-brand text-brand-foreground"
@@ -1074,7 +1079,7 @@ function PostJobPage() {
           ) : null}
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
