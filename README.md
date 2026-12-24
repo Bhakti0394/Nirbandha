@@ -151,7 +151,10 @@ file is required. Copy `.env.example` to `.env` only when you want to change som
 
 For the two-browser employer-to-candidate demo, run `npm run seed:demo` (or `npm run reset-demo`)
 and follow [docs/DEMO.md](docs/DEMO.md). Demo accounts: `employer@nirbandha.example` and
-`komal@nirbandha.example`, password `demo1234`.
+`komal@nirbandha.example`, password `demo1234`. Both seed commands use MongoDB when `MONGODB_URI`
+is set, and SQLite otherwise.
+
+To deploy, read [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### Environment variables
 
@@ -176,11 +179,17 @@ Nirbandha, but the code keeps the old prefix so existing databases and settings 
 npm run dev        # dev server
 npm run build      # production build
 npm run preview    # serve the production build
-npm test           # Vitest, 337 tests in 25 files
+npm test           # Vitest, 423 tests in 32 files
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint
 npm run format     # prettier --write .
+npm run seed:demo  # add or restore the demo loop rows
+npm run reset-demo # remove test and demo rows, then seed
+npm run test:e2e   # browser end-to-end checks (needs a dev server on E2E_PORT, default 8123)
 ```
+
+Each e2e script starts its own dev server on `E2E_PORT` (default 8123) with a temporary database,
+and needs a local Chrome or Edge. Nothing else must run first.
 
 ### Troubleshooting
 
@@ -207,8 +216,8 @@ on a phone over plain HTTP; the camera modes do not.
 Demo data seeds itself on the first run, unless `ABLEO_SEED_DEMO=false`.
 
 - Nine demo employers with published listings, plus one demo candidate account.
-- Demo accounts have no usable password on purpose. Create your own account to sign in, apply and
-  ask a question.
+- Demo accounts use the public password `demo1234`. Use your own account for anything that should
+  not be public.
 - An employer account starts as `pending`. An admin must approve the company before the employer can
   publish a job. Set `ADMIN_EMAILS` to your own email before you register, then open **Employer
   portal**: the admin sees an **Employer approvals** section with **Approve** and **Reject**.
@@ -351,7 +360,7 @@ What the code does today:
 
 What was tested, and how:
 
-- `npm run typecheck`, `npm run lint`, `npm test` (337 tests) and `npm run build` pass.
+- `npm run typecheck`, `npm run lint`, `npm test` (423 tests) and `npm run build` pass.
 - The home page, job list, job page and privacy page were loaded and read in this repository's dev
   server.
 - Automated tests cover focus order in the hands-free bar, gaze target filtering, calibration
@@ -402,6 +411,8 @@ remove them. Server records live in the local database file you control.
 ├── .github/workflows/ci.yml     Lint, typecheck, test and build on Node 22
 ├── docs/
 │   ├── banner.svg               README banner
+│   ├── DEMO.md                  Two-browser employer-to-candidate script
+│   ├── DEPLOY.md                Node server with SQLite, or MongoDB Atlas
 │   ├── USER-GUIDE.md            Full feature guide and 5-minute tour
 │   └── GITHUB-SETUP.md          Repository "About" text, topics, social preview
 ├── data/                        Local SQLite database (ableo-auth.sqlite, created on first run)
@@ -425,7 +436,8 @@ remove them. Server records live in the local database file you control.
 ```
 
 Routes: `/`, `/dashboard`, `/jobs`, `/jobs/:jobId`, `/apply/:jobId`, `/applications`, `/saved`,
-`/profile`, `/resume-builder`, `/resume-match`, `/employer`, `/privacy`, `/login`.
+`/profile`, `/resume-builder`, `/resume-match`, `/employer`, `/employer/post`, `/employer/jobs`,
+`/employer/questions`, `/privacy`, `/login`.
 
 ## Testing
 
@@ -433,7 +445,7 @@ Routes: `/`, `/dashboard`, `/jobs`, `/jobs/:jobId`, `/apply/:jobId`, `/applicati
 npm test
 ```
 
-Last run in this repository: **25 test files, 337 tests, all passing** (about 21 seconds). The
+Last run in this repository: **32 test files, 423 tests, all passing** (about 10 seconds). The
 suites cover the Passport, trust levels, matching, search, commute scoring, auth, route access, the
 resume parser, the voice parser with misheard phrases, hand gestures, eye gaze and hands-free focus.
 

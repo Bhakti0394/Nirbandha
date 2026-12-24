@@ -41,8 +41,9 @@ with, for example `http://localhost:8080/`.
   6. If `REQUIRE_EMAIL_VERIFICATION=true`, enter the 6-digit code. Otherwise you are signed in.
 - **What you see:** the header shows your first name and the account menu opens with **Profile &
   Resume**, **My Applications**, **Saved Roles** and **Resume**.
-- **Limits:** the demo candidate account has no usable password, so create your own. Passkeys need a
-  device with a platform authenticator; you can skip setup with **Skip biometric sign-in for now**.
+- **Limits:** the demo accounts use the public password `demo1234`. Create your own account for a
+  real application. Passkeys need a device with a platform authenticator; you can skip setup with
+  **Skip biometric sign-in for now**.
 
 ## Sign up and sign in as an employer
 
