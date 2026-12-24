@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { workDetailsSchema } from "./work-support";
+import { statementInputSchema } from "./loop";
 
 // ---------------------------------------------------------------------------
 // Server Function Wrappers for Jobs & Applications
@@ -15,6 +16,10 @@ export const createJob = createServerFn({ method: "POST" })
         company: z.string().trim().min(1).max(200),
         description: z.string().trim().min(10).max(5000),
         workDetails: workDetailsSchema.optional(),
+        responsibilities: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+        preferredSkills: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
+        contactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),
+        statements: z.array(statementInputSchema).max(30).default([]),
         location: z.string().trim().max(100).default(""),
         workMode: z.enum(["Remote", "Hybrid", "On-site"]),
         employmentType: z.enum(["Full-time", "Part-time", "Internship", "Contract"]),
@@ -47,6 +52,10 @@ export const updateJob = createServerFn({ method: "POST" })
         company: z.string().trim().min(1).max(200).optional(),
         description: z.string().trim().min(10).max(5000).optional(),
         workDetails: workDetailsSchema.optional(),
+        responsibilities: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+        preferredSkills: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+        contactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),
+        statements: z.array(statementInputSchema).max(30).optional(),
         location: z.string().trim().max(100).optional(),
         workMode: z.enum(["Remote", "Hybrid", "On-site"]).optional(),
         employmentType: z.enum(["Full-time", "Part-time", "Internship", "Contract"]).optional(),

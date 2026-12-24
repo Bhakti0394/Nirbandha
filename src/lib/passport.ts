@@ -1,5 +1,6 @@
-import { ACCESS_FEATURES, type AccessFeature, type Job } from "./jobs-data";
+import { ACCESS_FEATURES, type AccessFeature, type AccessStatement, type Job } from "./jobs-data";
 import { needAliases, normalisePrefs } from "./prefs";
+import { statementOutcome } from "./loop";
 
 /** True when the listing states the need, or an old name for the same need. */
 export function jobHasAccess(job: Job, key: AccessFeature): boolean {
@@ -38,6 +39,7 @@ export type NeedOutcome = "met" | "not_met" | "unknown";
 export type PassportSource =
   | "candidate_confirmed"
   | "employer_statement"
+  | "employer_answered"
   | "employer_claim"
   | "page_check"
   | "listing"
@@ -59,6 +61,7 @@ export const STATUS_HELP: Record<NeedOutcome, string> = {
 export const SOURCE_LABELS: Record<PassportSource, string> = {
   candidate_confirmed: "Candidate confirmed",
   employer_statement: "Employer statement",
+  employer_answered: "Employer answered",
   employer_claim: "Employer claim",
   page_check: "Page check",
   listing: "Listing",
@@ -68,7 +71,9 @@ export const SOURCE_LABELS: Record<PassportSource, string> = {
 export const SOURCE_HELP: Record<PassportSource, string> = {
   candidate_confirmed:
     "The employer answered a candidate question, and at least one candidate who applied confirmed it.",
-  employer_statement: "The employer answered a candidate question on this job.",
+  employer_statement: "The employer stated this on the job's accessibility form.",
+  employer_answered:
+    "The employer answered a candidate question about this need in the public Q&A thread.",
   employer_claim: "The employer listed this support on the job. It is not checked by Nirbandha.",
   page_check:
     "An automated check of the employer's application page. It never sets a need to met alone.",
@@ -128,6 +133,8 @@ export type PassportEntry = {
   sentence: string;
   /** Only set when the employer answered this need. */
   answer?: AccessAnswer | undefined;
+  /** Only set when the Passport read an employer AccessStatement. */
+  statement?: AccessStatement | undefined;
 };
 
 export type Passport = {
@@ -150,6 +157,12 @@ export function answerFor(job: Job, key: AccessFeature): AccessAnswer | null {
   return job.accessAnswers?.find((answer) => aliases.includes(answer.key)) ?? null;
 }
 
+/** The employer's latest AccessStatement for a need, if any. */
+export function statementFor(job: Job, key: AccessFeature): AccessStatement | null {
+  const aliases = needAliases(key);
+  return job.accessStatements?.find((statement) => aliases.includes(statement.needKey)) ?? null;
+}
+
 export function buildPassport(needs: string[], job: Job, now: number = Date.now()): Passport {
   const keys = normalisePrefs(needs);
   const isDemo = job.source !== "employer";
@@ -165,7 +178,37 @@ export function buildPassport(needs: string[], job: Job, now: number = Date.now(
     const base = { key, label, applies, ...(note ? { note } : {}) };
     let entry: Omit<PassportEntry, "sentence">;
 
-    if (answer) {
+    const statement = statementFor(job, key);
+
+    if (statement) {
+      // AccessStatement is the employer's own statement, with source and date.
+      // yes -> Met, no -> Not met, not_sure -> Unknown. Never "verified".
+      const outcome: NeedOutcome = statementOutcome(statement.state);
+      const source: PassportSource =
+        statement.origin === "employer_answer" ? "employer_answered" : "employer_statement";
+      const dateLabel = formatPassportDate(statement.statedAt);
+      const detail =
+        outcome === "met"
+          ? source === "employer_answered"
+            ? "The employer answered a candidate question and stated this is available. It is an employer statement, not a verification."
+            : "The employer stated this is available. It is an employer statement, not a verification."
+          : outcome === "not_met"
+            ? "The employer stated this is not available."
+            : "The employer is not sure yet. It is shown as unknown, not as a no.";
+      entry = {
+        ...base,
+        outcome,
+        detail,
+        source,
+        sourceLabel: SOURCE_LABELS[source],
+        ...(statement.note ? { sourceNote: statement.note } : {}),
+        date: statement.statedAt,
+        dateLabel,
+        stale: false,
+        contested: false,
+        statement,
+      };
+    } else if (answer) {
       const confirms = answer.confirms ?? 0;
       const disputes = answer.disputes ?? 0;
       const contested = disputes > confirms;
@@ -273,7 +316,10 @@ export function buildPassport(needs: string[], job: Job, now: number = Date.now(
   const summary = total
     ? `${met} of ${total} confirmed · ${notMet} not met · ${unknown} unknown`
     : "Choose your needs to see how this job fits you.";
-  const noInfo = job.access.length === 0 && (job.accessAnswers?.length ?? 0) === 0;
+  const noInfo =
+    job.access.length === 0 &&
+    (job.accessAnswers?.length ?? 0) === 0 &&
+    (job.accessStatements?.length ?? 0) === 0;
 
   return {
     entries,

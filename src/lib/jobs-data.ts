@@ -41,6 +41,18 @@ export const ACCESS_FEATURES = {
   flexible_work: "Flexible hours",
   remote_work: "Remote or hybrid work",
   accessible_interview: "Accessible interview process",
+
+  // Extra needs on the employer statement form. They are canonical keys, so
+  // buildPassport and the employer form use the same list.
+  magnification: "Magnification or large text",
+  speech_to_text: "Speech-to-text or voice input",
+  accessible_parking: "Accessible parking on site",
+  sensory_friendly_space: "Sensory-friendly workspace",
+  job_coach_support: "Job coach or mentor support",
+  accessible_documents: "Documents shared in accessible formats",
+  advance_agenda: "Meeting agenda shared in advance",
+  no_timed_tests: "No timed tests",
+  caregiver_leave: "Carer's leave",
 } as const;
 
 export type DisabilityCategory = "vision" | "hearing" | "mobility" | "neurodivergent" | "chronic";
@@ -55,13 +67,20 @@ export const ACCESS_CATEGORIES: {
     id: "vision",
     name: "Visual & Screen Access",
     description: "Support for blind, low-vision, and screen-reader users",
-    features: ["screen_reader", "accessible_application", "keyboard_friendly", "assistive_tech"],
+    features: [
+      "screen_reader",
+      "accessible_application",
+      "keyboard_friendly",
+      "assistive_tech",
+      "magnification",
+      "accessible_documents",
+    ],
   },
   {
     id: "hearing",
     name: "Hearing & Deaf Support",
     description: "Captions, sign language interpreters, and text-first communication",
-    features: ["sign_interpreter", "captioned_meetings", "text_communication"],
+    features: ["sign_interpreter", "captioned_meetings", "text_communication", "advance_agenda"],
   },
   {
     id: "mobility",
@@ -72,6 +91,8 @@ export const ACCESS_CATEGORIES: {
       "accessible_washrooms",
       "accessible_transport",
       "accessible_workplace",
+      "accessible_parking",
+      "speech_to_text",
     ],
   },
   {
@@ -84,6 +105,8 @@ export const ACCESS_CATEGORIES: {
       "quiet_workspace",
       "written_instructions",
       "extended_time_assessments",
+      "sensory_friendly_space",
+      "no_timed_tests",
     ],
     // remote_work is listed in the chronic category because energy and
     // stamina needs often decide remote or hybrid work.
@@ -98,6 +121,8 @@ export const ACCESS_CATEGORIES: {
       "rest_breaks",
       "leave_flexibility",
       "accessible_interview",
+      "caregiver_leave",
+      "job_coach_support",
     ],
   },
 ];
@@ -111,6 +136,95 @@ export const INCLUSION_FEATURES = {
 
 export type AccessFeature = keyof typeof ACCESS_FEATURES;
 export type InclusionFeature = keyof typeof INCLUSION_FEATURES;
+
+/**
+ * The 30 canonical access needs used by the employer statement form and the
+ * Accessibility Passport. Order matches the Post a job design: the first seven
+ * are visible, the rest sit behind "Show N more items".
+ */
+export const CANONICAL_NEEDS: AccessFeature[] = [
+  "keyboard_friendly",
+  "captioned_meetings",
+  "remote_work",
+  "flexible_hours",
+  "quiet_workspace",
+  "step_free_access",
+  "sign_interpreter",
+  "screen_reader",
+  "accessible_application",
+  "assistive_tech",
+  "magnification",
+  "accessible_documents",
+  "text_communication",
+  "advance_agenda",
+  "accessible_washrooms",
+  "accessible_transport",
+  "accessible_workplace",
+  "accessible_parking",
+  "speech_to_text",
+  "plain_language",
+  "clear_interview_formats",
+  "written_instructions",
+  "extended_time_assessments",
+  "sensory_friendly_space",
+  "rest_breaks",
+  "leave_flexibility",
+  "caregiver_leave",
+  "job_coach_support",
+  "accessible_interview",
+  "no_timed_tests",
+];
+
+/** One plain sentence per need, shown under the need name on the form. */
+export const NEED_HINTS: Partial<Record<AccessFeature, string>> = {
+  keyboard_friendly: "Candidates can apply without a mouse.",
+  captioned_meetings: "Live captions in team meetings and interviews.",
+  remote_work: "Matches the work mode on this listing.",
+  flexible_hours: "Start and finish times can shift.",
+  quiet_workspace: "A low-noise area is available.",
+  step_free_access: "Ramps or lifts from the street to the desk.",
+  sign_interpreter: "Arranged on request.",
+  screen_reader: "The application and tools work with a screen reader.",
+  accessible_application: "The application form works with assistive technology.",
+  assistive_tech: "Help to use your own devices and software.",
+  magnification: "Large text and magnification work on the tools you use.",
+  accessible_documents: "Documents are shared in accessible formats.",
+  text_communication: "Text-based communication is welcome.",
+  advance_agenda: "Meeting agendas are shared in advance.",
+  accessible_washrooms: "Accessible washrooms are available.",
+  accessible_transport: "Accessible parking or transport is nearby.",
+  accessible_workplace: "The workplace is accessible.",
+  accessible_parking: "Accessible parking is available on site.",
+  speech_to_text: "Speech-to-text or voice input is supported.",
+  plain_language: "Job descriptions use plain language.",
+  clear_interview_formats: "The interview format is shared in advance.",
+  written_instructions: "Instructions are shared in writing.",
+  extended_time_assessments: "Extra time is available for tests.",
+  sensory_friendly_space: "A low-sensory space is available.",
+  rest_breaks: "Rest breaks are allowed.",
+  leave_flexibility: "Leave can be arranged flexibly.",
+  caregiver_leave: "Carer's leave is available.",
+  job_coach_support: "A job coach or mentor can support you.",
+  accessible_interview: "The interview process can be adapted.",
+  no_timed_tests: "Tests are not timed.",
+};
+
+export type StatementState = "yes" | "no" | "not_sure";
+export type StatementOrigin = "employer_form" | "employer_answer";
+
+/** What an employer stated about one need on one job, with who said it and when. */
+export type AccessStatement = {
+  jobId: string;
+  needKey: AccessFeature;
+  state: StatementState;
+  /** Optional note, max 200 characters. */
+  note?: string | undefined;
+  statedBy: string;
+  statedAt: string;
+  origin: StatementOrigin;
+  /** Set when the statement came from an answer in the Q&A thread. */
+  questionId?: string | undefined;
+};
 export type WorkMode = "Remote" | "Hybrid" | "On-site";
 export type Employment = "Full-time" | "Part-time" | "Internship" | "Contract";
 export type ExperienceBand = "Fresher" | "0-2 years" | "2-5 years" | "5+ years";
@@ -153,6 +267,10 @@ export type Job = {
   source?: "static" | "employer";
   /** True for the built-in sample listings (demo-job-*), shown with a Sample tag. */
   sample?: boolean;
+  /** Employer-published accessibility statements (yes / no / not_sure). */
+  accessStatements?: AccessStatement[];
+  /** Contact email for access questions, when the employer supplied one. */
+  contactEmail?: string | undefined;
   /** Employer-posted jobs link back to the poster. */
   employerId?: string;
   /** Employer-posted jobs have a publication status. */
@@ -187,6 +305,9 @@ export type EmployerJobInput = {
   title: string;
   company: string;
   description: string;
+  responsibilities?: string[] | undefined;
+  preferredSkills?: string[] | undefined;
+  contactEmail?: string | undefined;
   workDetails?: WorkDetails | undefined;
   location?: string | undefined;
   workMode: WorkMode;
@@ -194,6 +315,7 @@ export type EmployerJobInput = {
   experienceLevel: ExperienceBand;
   skills: string[];
   salaryRange?: string | undefined;
+  accessStatements?: AccessStatement[] | undefined;
   accessibilityFeatures?:
     | {
         key?: string;
@@ -226,6 +348,13 @@ export function jobListingSource(job: Job): string {
   if (job.sample || job.source === "static") return "Sample listing";
   if (job.source === "employer") return "Employer-posted listing";
   return "Listing source unavailable";
+}
+
+/** Short tag shown on job cards and the job header. */
+export function jobSourceTag(job: Job): string {
+  if (job.sample || job.source === "static") return "Sample listing";
+  if (job.source === "employer") return "Posted by the employer";
+  return "";
 }
 
 export function jobAccessAttribution(job: Job): string {
@@ -278,11 +407,15 @@ export function employerJobToJob(ej: EmployerJobInput): Job {
       ? { postedAt: new Date(ej.createdAt).toISOString() }
       : {}),
     about: ej.description,
-    responsibilities: [],
+    responsibilities: ej.responsibilities ?? [],
     workDetails: ej.workDetails,
     requiredSkills: ej.skills || [],
-    preferredSkills: [],
+    preferredSkills: ej.preferredSkills ?? [],
+    ...(ej.contactEmail ? { contactEmail: ej.contactEmail } : {}),
     access: providedFeatures,
+    ...(ej.accessStatements && ej.accessStatements.length
+      ? { accessStatements: ej.accessStatements }
+      : {}),
     inclusion: (ej.inclusionFeatures as InclusionFeature[]) || [],
     accessSource,
     source: "employer",
