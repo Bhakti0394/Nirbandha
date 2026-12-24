@@ -13,7 +13,7 @@ import { useEffect, useRef } from "react";
  * - Never run two requests at the same time.
  */
 export function usePolling(
-  task: () => void | Promise<void>,
+  task: () => unknown | Promise<unknown>,
   options: { enabled?: boolean; intervalMs?: number; runOnMount?: boolean } = {},
 ) {
   const { enabled = true, intervalMs = 5000, runOnMount = true } = options;
