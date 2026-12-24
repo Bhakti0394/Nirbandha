@@ -1,4 +1,4 @@
-import { CheckCircle2, CircleHelp, MessageCircleQuestion, XCircle } from "lucide-react";
+import { BellRing, CheckCircle2, CircleHelp, MessageCircleQuestion, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { JobTrustBadge } from "@/components/job-trust";
 import { NEED_ICONS } from "@/lib/need-icons";
@@ -36,6 +36,7 @@ export function JobPassportCard({
   onAsk,
   onEditNeeds,
   loading = false,
+  answeredUpdate = false,
 }: {
   job: Job;
   passport: Passport;
@@ -43,6 +44,8 @@ export function JobPassportCard({
   onAsk: () => void;
   onEditNeeds: () => void;
   loading?: boolean;
+  /** True for a short time after a live employer answer updates the Passport. */
+  answeredUpdate?: boolean;
 }) {
   const trust = jobTrust(job);
   const counts = passportCountsLine(passport);
@@ -81,6 +84,16 @@ export function JobPassportCard({
           said yet. It is never counted as a no.
         </p>
       )}
+
+      {answeredUpdate ? (
+        <p
+          data-passport-updated-by-answer="true"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink"
+        >
+          <BellRing aria-hidden="true" className="size-3.5" />
+          Updated by an employer answer
+        </p>
+      ) : null}
 
       {passport.hasNeeds ? (
         <ul className="mt-3" aria-label="Your access needs for this job">

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Accessibility,
   Bookmark,
@@ -15,12 +15,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { getJob, jobSourceTag, type Job } from "@/lib/jobs-data";
+import { getJob, jobSourceTag, type AccessFeature, type Job } from "@/lib/jobs-data";
 import { getPublicJob } from "@/lib/jobs.functions";
 import { useAppState } from "@/lib/app-state";
 import { AccessibleJobView } from "@/components/accessible-job-view";
 import { NeedsEditorDialog } from "@/components/needs-picker";
-import { AskEmployerDialog } from "@/components/job-detail/ask-employer-dialog";
+import { QuestionsSection } from "@/components/job-detail/questions-section";
 import { AccessibilityDetails } from "@/components/job-detail/accessibility-details";
 import { PrepareToApply, SkillsMatchCard } from "@/components/job-detail/prepare-apply";
 import { JobPassportCard } from "@/components/job-detail/passport-card";
@@ -179,12 +179,37 @@ function JobDetails() {
 }
 
 function JobDetailContent({ job }: { job: Job }) {
-  const { profile, isSaved, toggleSaved, hasApplied, allJobs } = useAppState();
+  const { profile, isSaved, toggleSaved, hasApplied, allJobs, reloadPublicJobs } = useAppState();
   const access = useJobAccess(job);
   const [needsOpen, setNeedsOpen] = useState(false);
-  const [askOpen, setAskOpen] = useState(false);
+  const [askNeed, setAskNeed] = useState<AccessFeature | null>(null);
+  const [askSignal, setAskSignal] = useState(0);
+  const [answerFlash, setAnswerFlash] = useState(false);
+  const flashTimer = useRef<number | null>(null);
   const [accessibleView, setAccessibleView] = useState(false);
   const tts = useTextToSpeech();
+
+  const scrollToComposer = (need?: AccessFeature) => {
+    setAskNeed(need ?? null);
+    setAskSignal((value) => value + 1);
+  };
+
+  // A live poll in the Q&A section saw a new employer answer: refresh the job
+  // (and its Passport statements) and show the "Updated by an employer answer"
+  // label briefly. No animation, so reduced-motion needs nothing special.
+  const handleAnswerLive = () => {
+    reloadPublicJobs();
+    setAnswerFlash(true);
+    if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setAnswerFlash(false), 8000);
+  };
+
+  useEffect(
+    () => () => {
+      if (flashTimer.current) window.clearTimeout(flashTimer.current);
+    },
+    [],
+  );
 
   const needs = normalisePrefs(profile.accessibilityPreferences);
   const passport = buildPassport(needs, { ...job, accessAnswers: access.answers });
@@ -384,7 +409,7 @@ function JobDetailContent({ job }: { job: Job }) {
               <button
                 type="button"
                 data-ask-employer-open="verdict"
-                onClick={() => setAskOpen(true)}
+                onClick={() => scrollToComposer(passport.unanswered[0])}
                 className="hidden min-h-[48px] items-center justify-center gap-2 rounded-full border border-brand bg-brand px-6 text-[15px] font-semibold text-brand-foreground hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
               >
                 <MessageCircleQuestion aria-hidden="true" className="size-[18px]" />
@@ -461,7 +486,8 @@ function JobDetailContent({ job }: { job: Job }) {
               passport={passport}
               asked={access.asked}
               loading={access.loading}
-              onAsk={() => setAskOpen(true)}
+              answeredUpdate={answerFlash}
+              onAsk={() => scrollToComposer(passport.unanswered[0])}
               onEditNeeds={() => setNeedsOpen(true)}
             />
             <SkillsMatchCard profile={profile} job={job} />
@@ -541,10 +567,18 @@ function JobDetailContent({ job }: { job: Job }) {
               )}
             </section>
 
+            <QuestionsSection
+              job={job}
+              unknownNeeds={passport.unanswered}
+              askNeed={askNeed}
+              askSignal={askSignal}
+              onAnswerLive={handleAnswerLive}
+            />
+
             <AccessibilityDetails
               job={job}
               unknownCount={passport.unknown}
-              onAsk={() => setAskOpen(true)}
+              onAsk={() => scrollToComposer(passport.unanswered[0])}
               onEditNeeds={() => setNeedsOpen(true)}
             />
 
@@ -552,7 +586,7 @@ function JobDetailContent({ job }: { job: Job }) {
               profile={profile}
               job={job}
               passport={passport}
-              onAsk={() => setAskOpen(true)}
+              onAsk={() => scrollToComposer(passport.unanswered[0])}
             />
           </div>
         </div>
@@ -569,7 +603,7 @@ function JobDetailContent({ job }: { job: Job }) {
             <button
               type="button"
               data-ask-employer-open="mobile-bar"
-              onClick={() => setAskOpen(true)}
+              onClick={() => scrollToComposer(passport.unanswered[0])}
               className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full border border-brand bg-brand px-4 text-[15px] font-semibold text-brand-foreground hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <MessageCircleQuestion aria-hidden="true" className="size-[18px]" />
@@ -587,17 +621,8 @@ function JobDetailContent({ job }: { job: Job }) {
         </div>
       </div>
 
-      {/* The one needs editor and the one Ask-the-employer dialog */}
+      {/* The one needs editor. Questions use the public Q&A composer above. */}
       <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
-      <AskEmployerDialog
-        job={job}
-        open={askOpen}
-        onOpenChange={setAskOpen}
-        unknownNeeds={passport.unanswered}
-        asked={access.asked}
-        asking={access.asking}
-        onSend={access.askNeeds}
-      />
     </>
   );
 }
