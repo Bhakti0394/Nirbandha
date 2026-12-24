@@ -220,11 +220,19 @@ export async function signIn(context, role, redirect) {
   const label = role === "employer" ? "Sign in as employer" : "Sign in as user";
   await gotoReady(page, `${BASE_URL}/login?${search.toString()}`);
   await page.waitForSelector("#email", { timeout: 30_000 });
-  // Retry once if the first click landed before hydration finished.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  // Retry if a click landed before hydration finished. A cold Vite cache reloads
+  // the page once while it optimizes dependencies, so each attempt is short.
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     await page.fill("#email", creds.email);
     await page.fill("#password", creds.password);
-    await page.locator(`button[type="submit"]`, { hasText: new RegExp(label, "i") }).click();
+    try {
+      await page
+        .locator(`button[type="submit"]`, { hasText: new RegExp(label, "i") })
+        .click({ timeout: 5_000 });
+    } catch {
+      await waitForHydration(page);
+      continue;
+    }
     try {
       await page.waitForFunction(() => !window.location.pathname.startsWith("/login"), undefined, {
         timeout: 8_000,
