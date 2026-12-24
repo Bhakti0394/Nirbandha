@@ -21,6 +21,9 @@ import { Route as ResumeMatchRouteImport } from './routes/resume-match'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApplyJobIdRouteImport } from './routes/apply.$jobId'
+import { Route as EmployerJobsRouteImport } from './routes/employer.jobs'
+import { Route as EmployerPostRouteImport } from './routes/employer.post'
+import { Route as EmployerQuestionsRouteImport } from './routes/employer.questions'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 
@@ -84,6 +87,21 @@ const ApplyJobIdRoute = ApplyJobIdRouteImport.update({
   path: '/apply/$jobId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmployerJobsRoute = EmployerJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerPostRoute = EmployerPostRouteImport.update({
+  id: '/post',
+  path: '/post',
+  getParentRoute: () => EmployerRoute,
+} as any)
+const EmployerQuestionsRoute = EmployerQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => EmployerRoute,
+} as any)
 const JobsIndexRoute = JobsIndexRouteImport.update({
   id: '/jobs/',
   path: '/jobs/',
@@ -99,7 +117,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/applications': typeof ApplicationsRoute
   '/dashboard': typeof DashboardRoute
-  '/employer': typeof EmployerRoute
+  '/employer': typeof EmployerRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -108,6 +126,9 @@ export interface FileRoutesByFullPath {
   '/saved': typeof SavedRoute
   '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
+  '/employer/jobs': typeof EmployerJobsRoute
+  '/employer/post': typeof EmployerPostRoute
+  '/employer/questions': typeof EmployerQuestionsRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/': typeof JobsIndexRoute
 }
@@ -115,7 +136,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/applications': typeof ApplicationsRoute
   '/dashboard': typeof DashboardRoute
-  '/employer': typeof EmployerRoute
+  '/employer': typeof EmployerRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -124,6 +145,9 @@ export interface FileRoutesByTo {
   '/saved': typeof SavedRoute
   '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
+  '/employer/jobs': typeof EmployerJobsRoute
+  '/employer/post': typeof EmployerPostRoute
+  '/employer/questions': typeof EmployerQuestionsRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs': typeof JobsIndexRoute
 }
@@ -132,7 +156,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/applications': typeof ApplicationsRoute
   '/dashboard': typeof DashboardRoute
-  '/employer': typeof EmployerRoute
+  '/employer': typeof EmployerRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -141,6 +165,9 @@ export interface FileRoutesById {
   '/saved': typeof SavedRoute
   '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
+  '/employer/jobs': typeof EmployerJobsRoute
+  '/employer/post': typeof EmployerPostRoute
+  '/employer/questions': typeof EmployerQuestionsRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/': typeof JobsIndexRoute
 }
@@ -159,6 +186,9 @@ export interface FileRouteTypes {
     | '/saved'
     | '/welcome'
     | '/apply/$jobId'
+    | '/employer/jobs'
+    | '/employer/post'
+    | '/employer/questions'
     | '/jobs/$jobId'
     | '/jobs/'
   fileRoutesByTo: FileRoutesByTo
@@ -175,6 +205,9 @@ export interface FileRouteTypes {
     | '/saved'
     | '/welcome'
     | '/apply/$jobId'
+    | '/employer/jobs'
+    | '/employer/post'
+    | '/employer/questions'
     | '/jobs/$jobId'
     | '/jobs'
   id:
@@ -191,6 +224,9 @@ export interface FileRouteTypes {
     | '/saved'
     | '/welcome'
     | '/apply/$jobId'
+    | '/employer/jobs'
+    | '/employer/post'
+    | '/employer/questions'
     | '/jobs/$jobId'
     | '/jobs/'
   fileRoutesById: FileRoutesById
@@ -199,7 +235,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApplicationsRoute: typeof ApplicationsRoute
   DashboardRoute: typeof DashboardRoute
-  EmployerRoute: typeof EmployerRoute
+  EmployerRoute: typeof EmployerRouteWithChildren
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
@@ -298,6 +334,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApplyJobIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/employer/jobs': {
+      id: '/employer/jobs'
+      path: '/jobs'
+      fullPath: '/employer/jobs'
+      preLoaderRoute: typeof EmployerJobsRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/post': {
+      id: '/employer/post'
+      path: '/post'
+      fullPath: '/employer/post'
+      preLoaderRoute: typeof EmployerPostRouteImport
+      parentRoute: typeof EmployerRoute
+    }
+    '/employer/questions': {
+      id: '/employer/questions'
+      path: '/questions'
+      fullPath: '/employer/questions'
+      preLoaderRoute: typeof EmployerQuestionsRouteImport
+      parentRoute: typeof EmployerRoute
+    }
     '/jobs/': {
       id: '/jobs/'
       path: '/jobs'
@@ -315,11 +372,27 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface EmployerRouteChildren {
+  EmployerJobsRoute: typeof EmployerJobsRoute
+  EmployerPostRoute: typeof EmployerPostRoute
+  EmployerQuestionsRoute: typeof EmployerQuestionsRoute
+}
+
+const EmployerRouteChildren: EmployerRouteChildren = {
+  EmployerJobsRoute: EmployerJobsRoute,
+  EmployerPostRoute: EmployerPostRoute,
+  EmployerQuestionsRoute: EmployerQuestionsRoute,
+}
+
+const EmployerRouteWithChildren = EmployerRoute._addFileChildren(
+  EmployerRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApplicationsRoute: ApplicationsRoute,
   DashboardRoute: DashboardRoute,
-  EmployerRoute: EmployerRoute,
+  EmployerRoute: EmployerRouteWithChildren,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,

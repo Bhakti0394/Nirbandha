@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Accessibility,
@@ -48,9 +49,53 @@ const PRIMARY_NAV = [
   { to: "/employer", label: "Employer" },
 ] as const;
 
+const EMPLOYER_NAV = [
+  { to: "/employer", label: "Overview" },
+  { to: "/employer/post", label: "Post a job" },
+  { to: "/employer/jobs", label: "My jobs" },
+  { to: "/employer/questions", label: "Questions" },
+] as const;
+
 export function SiteHeader() {
   const { savedJobs, theme, setTheme, highContrast, setHighContrast } = useAppState();
   const { user, isLoading, logout } = useAuth();
+  const isEmployer = user?.role === "employer" || (user?.isAdmin ?? false);
+  const navItems = isEmployer ? EMPLOYER_NAV : PRIMARY_NAV;
+  const [openQuestions, setOpenQuestions] = useState(0);
+
+  // Open question count for the employer header badge. Refreshes while the tab
+  // is visible and on window focus, like the other live loop views.
+  useEffect(() => {
+    if (!isEmployer) {
+      setOpenQuestions(0);
+      return;
+    }
+    let active = true;
+    const load = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      try {
+        const { getOpenQuestionCount } = await import("@/lib/loop.functions");
+        const result = await getOpenQuestionCount({ data: {} });
+        if (active && result?.ok) setOpenQuestions(result.count);
+      } catch {
+        // keep the last known count
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 5000);
+    const onFocus = () => void load();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isEmployer, user?.id]);
   const themeChoices = [
     {
       id: "light",
@@ -113,12 +158,12 @@ export function SiteHeader() {
             aria-label="Main navigation"
             className="hidden lg:flex min-w-max flex-1 flex-wrap items-center justify-center gap-0.5"
           >
-            {PRIMARY_NAV.map((item) => (
+            {navItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 data-tour={item.to}
-                className="whitespace-nowrap shrink-0 rounded-full px-3 py-2 text-sm font-medium leading-none text-muted-foreground transition-all hover:text-foreground hover:bg-secondary/80"
+                className="inline-flex min-h-[48px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium leading-none text-muted-foreground transition-all hover:bg-secondary/80 hover:text-foreground"
                 activeOptions={{ exact: true }}
                 activeProps={{
                   className: "bg-foreground text-background! font-semibold shadow-xs",
@@ -128,6 +173,14 @@ export function SiteHeader() {
                 {item.to === "/saved" && savedJobs.length > 0 && (
                   <span className="ml-1.5 rounded-full bg-[#7BD3C2] text-[#141817] px-1.5 py-0.2 text-[10px] font-bold border border-foreground/30">
                     {savedJobs.length}
+                  </span>
+                )}
+                {item.to === "/employer/questions" && openQuestions > 0 && (
+                  <span
+                    data-open-question-badge="true"
+                    className="ml-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-bold leading-none text-foreground"
+                  >
+                    {openQuestions}
                   </span>
                 )}
               </Link>
@@ -180,131 +233,143 @@ export function SiteHeader() {
             {/* User Profile Dropdown or Sign In */}
             {!isLoading &&
               (user ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex h-[48px] items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-3 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
-                      aria-label="User account menu"
-                    >
-                      <span className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-[11px] shadow-xs">
-                        {user.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
-                      </span>
-                      <span className="max-w-[90px] sm:max-w-[120px] truncate">
-                        {user.fullName ? user.fullName.split(" ")[0] : "Account"}
-                      </span>
-                      <ChevronDown className="size-3 text-muted-foreground" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-56 p-1.5 bg-card border border-border shadow-lg rounded-xl"
+                <>
+                  <span
+                    data-role-tag="true"
+                    className="hidden shrink-0 items-center rounded-full border border-brand/40 bg-brand-soft px-2.5 py-2 text-[10px] font-bold uppercase tracking-[0.12em] leading-none text-brand-ink sm:inline-flex"
                   >
-                    <DropdownMenuLabel className="px-2 py-1.5 font-normal">
-                      <p className="text-xs font-bold text-foreground leading-tight truncate">
-                        {user.fullName}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
-                      <span className="mt-1.5 inline-block rounded-full bg-[#7BD3C2]/20 border border-[#7BD3C2]/50 px-2 py-0.5 text-[10px] font-semibold text-foreground">
-                        {user.isAdmin
-                          ? "Admin"
-                          : user.role === "employer"
-                            ? "Employer"
-                            : "Candidate"}
-                      </span>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator className="my-1" />
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          to="/profile"
-                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                        >
-                          <User className="size-3.5 text-muted-foreground" />
-                          <span>Profile &amp; Resume</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          to="/applications"
-                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                        >
-                          <Briefcase className="size-3.5 text-muted-foreground" />
-                          <span>My Applications</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          to="/saved"
-                          className="flex items-center justify-between px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2">
-                            <Bookmark className="size-3.5 text-muted-foreground" />
-                            <span>Saved Roles</span>
-                          </span>
-                          {savedJobs.length > 0 && (
-                            <span className="rounded-full bg-[#7BD3C2] text-[#141817] px-1.5 text-[10px] font-bold">
-                              {savedJobs.length}
-                            </span>
-                          )}
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer">
-                          <FileText className="size-3.5 text-muted-foreground" />
-                          <span>Resume</span>
-                        </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="w-52 p-1.5 bg-card border border-border shadow-lg rounded-xl">
-                          <DropdownMenuItem asChild>
-                            <Link
-                              to="/resume-builder"
-                              className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                            >
-                              <FileText className="size-3.5 text-muted-foreground" />
-                              <span>Build a resume</span>
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link
-                              to="/resume-match"
-                              className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                            >
-                              <Sparkles className="size-3.5 text-muted-foreground" />
-                              <span>Match a resume</span>
-                            </Link>
-                          </DropdownMenuItem>
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator className="my-1" />
-                    <DropdownMenuItem asChild>
-                      <Link
-                        to="/employer"
-                        className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                    {user.role === "employer" ? "Employer" : user.isAdmin ? "Admin" : "Job seeker"}
+                  </span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex h-[48px] items-center gap-2 rounded-full border border-foreground/80 bg-secondary/80 pl-1.5 pr-3 text-sm font-semibold text-foreground transition-all hover:bg-secondary hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-brand whitespace-nowrap shrink-0"
+                        aria-label="User account menu"
                       >
-                        <Building2 className="size-3.5 text-muted-foreground" />
-                        <span>Employer Portal</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link
-                        to="/privacy"
-                        className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
-                      >
-                        <FileText className="size-3.5 text-muted-foreground" />
-                        <span>Accessibility &amp; Privacy</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="my-1" />
-                    <DropdownMenuItem
-                      onClick={logout}
-                      className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg text-destructive cursor-pointer hover:bg-destructive/10"
+                        <span className="flex size-6 items-center justify-center rounded-full bg-[#7BD3C2] text-[#141817] font-serif font-bold text-[11px] shadow-xs">
+                          {user.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
+                        </span>
+                        <span className="max-w-[90px] sm:max-w-[120px] truncate">
+                          {isEmployer
+                            ? user.companyName || user.fullName || "Account"
+                            : user.fullName
+                              ? user.fullName.split(" ")[0]
+                              : "Account"}
+                        </span>
+                        <ChevronDown className="size-3 text-muted-foreground" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-56 p-1.5 bg-card border border-border shadow-lg rounded-xl"
                     >
-                      <LogOut className="size-3.5" />
-                      <span>Sign out</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <DropdownMenuLabel className="px-2 py-1.5 font-normal">
+                        <p className="text-xs font-bold text-foreground leading-tight truncate">
+                          {user.fullName}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
+                        <span className="mt-1.5 inline-block rounded-full bg-[#7BD3C2]/20 border border-[#7BD3C2]/50 px-2 py-0.5 text-[10px] font-semibold text-foreground">
+                          {user.isAdmin
+                            ? "Admin"
+                            : user.role === "employer"
+                              ? "Employer"
+                              : "Candidate"}
+                        </span>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator className="my-1" />
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem asChild>
+                          <Link
+                            to="/profile"
+                            className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                          >
+                            <User className="size-3.5 text-muted-foreground" />
+                            <span>Profile &amp; Resume</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link
+                            to="/applications"
+                            className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                          >
+                            <Briefcase className="size-3.5 text-muted-foreground" />
+                            <span>My Applications</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link
+                            to="/saved"
+                            className="flex items-center justify-between px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2">
+                              <Bookmark className="size-3.5 text-muted-foreground" />
+                              <span>Saved Roles</span>
+                            </span>
+                            {savedJobs.length > 0 && (
+                              <span className="rounded-full bg-[#7BD3C2] text-[#141817] px-1.5 text-[10px] font-bold">
+                                {savedJobs.length}
+                              </span>
+                            )}
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer">
+                            <FileText className="size-3.5 text-muted-foreground" />
+                            <span>Resume</span>
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent className="w-52 p-1.5 bg-card border border-border shadow-lg rounded-xl">
+                            <DropdownMenuItem asChild>
+                              <Link
+                                to="/resume-builder"
+                                className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                              >
+                                <FileText className="size-3.5 text-muted-foreground" />
+                                <span>Build a resume</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link
+                                to="/resume-match"
+                                className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                              >
+                                <Sparkles className="size-3.5 text-muted-foreground" />
+                                <span>Match a resume</span>
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                      </DropdownMenuGroup>
+                      <DropdownMenuSeparator className="my-1" />
+                      <DropdownMenuItem asChild>
+                        <Link
+                          to="/employer"
+                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                        >
+                          <Building2 className="size-3.5 text-muted-foreground" />
+                          <span>Employer Portal</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          to="/privacy"
+                          className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg cursor-pointer"
+                        >
+                          <FileText className="size-3.5 text-muted-foreground" />
+                          <span>Accessibility &amp; Privacy</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator className="my-1" />
+                      <DropdownMenuItem
+                        onClick={logout}
+                        className="flex items-center gap-2 px-2 py-1.5 text-xs rounded-lg text-destructive cursor-pointer hover:bg-destructive/10"
+                      >
+                        <LogOut className="size-3.5" />
+                        <span>Sign out</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
               ) : (
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Link
@@ -376,16 +441,21 @@ export function SiteHeader() {
                       </Link>
                     </SheetClose>
 
-                    {PRIMARY_NAV.map((item) => (
+                    {navItems.map((item) => (
                       <SheetClose asChild key={item.to}>
                         <Link
                           to={item.to}
-                          className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-foreground hover:bg-secondary transition-colors"
+                          className="flex min-h-[48px] items-center justify-between rounded-lg px-3 py-2 text-sm text-foreground hover:bg-secondary transition-colors"
                         >
                           <span>{item.label}</span>
                           {item.to === "/saved" && savedJobs.length > 0 && (
                             <span className="rounded-full bg-[#7BD3C2] text-[#141817] px-1.5 py-0.2 text-[10px] font-bold">
                               {savedJobs.length}
+                            </span>
+                          )}
+                          {item.to === "/employer/questions" && openQuestions > 0 && (
+                            <span className="rounded-full bg-warning px-1.5 py-0.2 text-[10px] font-bold text-foreground">
+                              {openQuestions}
                             </span>
                           )}
                         </Link>

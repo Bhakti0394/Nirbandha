@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, BookmarkCheck } from "lucide-react";
-import type { Job } from "@/lib/jobs-data";
+import { jobSourceTag, type Job } from "@/lib/jobs-data";
 import { useAppState } from "@/lib/app-state";
 import { JobTrustBadge } from "@/components/job-trust";
 import { AccessStrip } from "@/components/access-strip";
@@ -87,12 +87,16 @@ export function JobCard({
             <span>{job.workMode}</span>
             <span aria-hidden="true">·</span>
             <span>{postedLabel}</span>
-            {job.sample ? (
+            {jobSourceTag(job) ? (
               <span
-                data-card-chip="sample"
-                className="ml-1 inline-flex items-center rounded-full border border-dashed border-border px-2 py-0.5 text-sm text-muted-foreground"
+                data-card-chip={job.sample || job.source === "static" ? "sample" : "employer"}
+                className={
+                  job.sample || job.source === "static"
+                    ? "ml-1 inline-flex items-center rounded-full border border-dashed border-border px-2 py-0.5 text-sm text-muted-foreground"
+                    : "ml-1 inline-flex items-center rounded-full border border-brand/40 bg-brand-soft px-2 py-0.5 text-sm font-medium text-brand-ink"
+                }
               >
-                Sample listing
+                {jobSourceTag(job)}
               </span>
             ) : null}
           </p>

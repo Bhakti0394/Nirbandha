@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { getJob, type Job } from "@/lib/jobs-data";
+import { getJob, jobSourceTag, type Job } from "@/lib/jobs-data";
 import { getPublicJob } from "@/lib/jobs.functions";
 import { useAppState } from "@/lib/app-state";
 import { AccessibleJobView } from "@/components/accessible-job-view";
@@ -321,12 +321,16 @@ function JobDetailContent({ job }: { job: Job }) {
                       Best match
                     </span>
                   ) : null}
-                  {isSample ? (
+                  {jobSourceTag(job) ? (
                     <span
-                      data-card-chip="sample"
-                      className="inline-flex items-center rounded-full border border-dashed border-input px-2.5 py-1 text-xs text-muted-foreground"
+                      data-card-chip={isSample ? "sample" : "employer"}
+                      className={
+                        isSample
+                          ? "inline-flex items-center rounded-full border border-dashed border-input px-2.5 py-1 text-xs text-muted-foreground"
+                          : "inline-flex items-center rounded-full border border-brand/40 bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-ink"
+                      }
                     >
-                      Sample listing
+                      {jobSourceTag(job)}
                     </span>
                   ) : null}
                 </div>
