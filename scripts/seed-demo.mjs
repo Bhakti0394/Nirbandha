@@ -1,5 +1,8 @@
 /**
- * Seed the employer-to-candidate demo loop into the local SQLite database.
+ * Seed the employer-to-candidate demo loop into the active database.
+ *
+ * Uses MongoDB when MONGODB_URI is set (the same switch as the app). Otherwise
+ * it writes the local SQLite file at data/ableo-auth.sqlite.
  *
  * Idempotent: running it again resets the same rows and never creates
  * duplicates. It creates:
@@ -7,6 +10,9 @@
  *  - candidate account "komal" with 5 standard needs (komal@nirbandha.example / demo1234)
  *  - 1 published job "UI/UX Designer" with 4 of 30 accessibility items stated
  *  - 3 open candidate questions as in docs/design/seeker-job-questions
+ *  - komal's Passport for that job: 3 of 5 confirmed, 0 not met, 2 unknown
+ *    (Keyboard-friendly application and Quiet workspace are Unknown).
+ *    Answering the Keyboard-friendly application question with Met gives 4 of 5.
  *
  * Usage: npm run seed:demo
  */
@@ -15,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
+import { MongoClient } from "mongodb";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -48,6 +55,98 @@ const HOUR = 60 * 60 * 1000;
 
 function hashPassword(password, salt) {
   return crypto.scryptSync(password, salt, 64).toString("hex");
+}
+
+/** Same switch as src/lib/mongodb.server.ts: MONGODB_URI selects MongoDB. */
+function activeMongoUri() {
+  const raw = process.env["MONGODB_URI"] || process.env["MONGO_URI"] || process.env["MONGODB_URL"];
+  if (!raw) return null;
+  let uri = raw.trim().replace(/^['"]|['"]$/g, "");
+  if (!uri.startsWith("mongodb")) return null;
+  uri = uri.replace(/(mongodb(?:\+srv)?:\/\/[^:]+:)<([^>]+)>(@)/, "$1$2$3");
+  if (/^mongodb(?:\+srv)?:\/\/[^/]+\/(\?.*)?$/.test(uri)) {
+    uri = uri.replace(/^mongodb(?:\+srv)?:\/\/[^/]+\//, (match) => match + "ableo");
+  }
+  return uri;
+}
+
+function mongoDbName(uri) {
+  try {
+    const name = new URL(uri).pathname.replace(/^\//, "");
+    if (name && !name.includes("?")) return name;
+  } catch {
+    // fall through to the default below
+  }
+  return process.env["MONGODB_DB_NAME"] || "ableo";
+}
+
+function demoProfile(nowIso) {
+  return {
+    name: DEMO_CANDIDATE.fullName,
+    displayName: DEMO_CANDIDATE.fullName,
+    email: DEMO_CANDIDATE.email,
+    headline: "Product designer",
+    skills: ["Figma", "User research", "Design systems", "Prototyping"],
+    preferredLocation: "Bengaluru",
+    workPreference: "Hybrid",
+    accessibilityPreferences: CANDIDATE_NEEDS,
+    shareAccessibilityWithEmployers: false,
+    updatedAt: nowIso,
+  };
+}
+
+function demoStatements(ago) {
+  return [
+    {
+      need: "captioned_meetings",
+      state: "yes",
+      note: "Live captions in team meetings and interviews.",
+      at: ago(2 * DAY),
+    },
+    {
+      need: "flexible_hours",
+      state: "yes",
+      note: "Core hours 11:00 to 16:00 IST, the rest of the day is flexible.",
+      at: ago(6 * DAY),
+    },
+    {
+      need: "screen_reader",
+      state: "yes",
+      note: "We test the application with a screen reader every quarter.",
+      at: ago(2 * DAY),
+    },
+    {
+      need: "written_instructions",
+      state: "yes",
+      note: "Interview questions are sent in writing 24 hours before the interview.",
+      at: ago(4 * DAY),
+    },
+    { need: "quiet_workspace", state: "not_sure", note: "", at: ago(1 * DAY) },
+    { need: "step_free_access", state: "not_sure", note: "", at: ago(1 * DAY) },
+  ];
+}
+
+function demoQuestions(ago) {
+  return [
+    {
+      id: "loop-q-keyboard",
+      need: "keyboard_friendly",
+      text: "Can I complete the application and the portfolio upload using only a keyboard?",
+      at: ago(2 * DAY),
+    },
+    {
+      id: "loop-q-remote",
+      need: "remote_work",
+      text: "Is the studio hybrid for everyone, or only senior staff?",
+      at: ago(1 * DAY),
+    },
+    {
+      id: "loop-q-quiet",
+      need: "quiet_workspace",
+      text: "Do you provide a quiet room for calls?",
+      at: ago(5 * HOUR),
+    },
+  ];
 }
 
 function ensureSchema(db) {
@@ -152,7 +251,13 @@ function ensureSchema(db) {
   }
 }
 
-export function seedDemo({ silent = false } = {}) {
+export async function seedDemo({ silent = false } = {}) {
+  const uri = activeMongoUri();
+  if (uri) return seedDemoMongo(uri, { silent });
+  return seedDemoSqlite({ silent });
+}
+
+function seedDemoSqlite({ silent = false } = {}) {
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const dbPath = process.env["ABLEO_AUTH_DB"] ?? path.join(rootDir, "data", "ableo-auth.sqlite");
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -205,18 +310,7 @@ export function seedDemo({ silent = false } = {}) {
     const candidateId = String(candidateRow.id);
 
     // Candidate profile: 5 standard needs, so a fresh browser shows the Passport.
-    const profile = {
-      name: DEMO_CANDIDATE.fullName,
-      displayName: DEMO_CANDIDATE.fullName,
-      email: DEMO_CANDIDATE.email,
-      headline: "Product designer",
-      skills: ["Figma", "User research", "Design systems", "Prototyping"],
-      preferredLocation: "Bengaluru",
-      workPreference: "Hybrid",
-      accessibilityPreferences: CANDIDATE_NEEDS,
-      shareAccessibilityWithEmployers: false,
-      updatedAt: nowIso,
-    };
+    const profile = demoProfile(nowIso);
     db.prepare(
       `INSERT INTO profiles (email, profile_data, updated_at)
        VALUES (?, ?, ?)
@@ -285,34 +379,7 @@ export function seedDemo({ silent = false } = {}) {
        (job_id, need_key, state, note, stated_by, stated_at, origin, question_id)
        VALUES (?, ?, ?, ?, ?, ?, 'employer_form', NULL)`,
     );
-    const statements = [
-      {
-        need: "captioned_meetings",
-        state: "yes",
-        note: "Live captions in team meetings and interviews.",
-        at: ago(2 * DAY),
-      },
-      {
-        need: "flexible_hours",
-        state: "yes",
-        note: "Core hours 11:00 to 16:00 IST, the rest of the day is flexible.",
-        at: ago(6 * DAY),
-      },
-      {
-        need: "screen_reader",
-        state: "yes",
-        note: "We test the application with a screen reader every quarter.",
-        at: ago(2 * DAY),
-      },
-      {
-        need: "written_instructions",
-        state: "yes",
-        note: "Interview questions are sent in writing 24 hours before the interview.",
-        at: ago(4 * DAY),
-      },
-      { need: "quiet_workspace", state: "not_sure", note: "", at: ago(1 * DAY) },
-      { need: "step_free_access", state: "not_sure", note: "", at: ago(1 * DAY) },
-    ];
+    const statements = demoStatements(ago);
     for (const item of statements) {
       insertStatement.run(DEMO_JOB_ID, item.need, item.state, item.note, employerId, item.at);
     }
@@ -332,32 +399,14 @@ export function seedDemo({ silent = false } = {}) {
          moderation = 'ok',
          report_count = 0`,
     );
-    const questions = [
-      {
-        id: "loop-q-keyboard",
-        need: "keyboard_friendly",
-        text: "Can I complete the application and the portfolio upload using only a keyboard?",
-        at: ago(2 * DAY),
-      },
-      {
-        id: "loop-q-remote",
-        need: "remote_work",
-        text: "Is the studio hybrid for everyone, or only senior staff?",
-        at: ago(1 * DAY),
-      },
-      {
-        id: "loop-q-quiet",
-        need: "quiet_workspace",
-        text: "Do you provide a quiet room for calls?",
-        at: ago(5 * HOUR),
-      },
-    ];
+    const questions = demoQuestions(ago);
     for (const item of questions) {
       upsertQuestion.run(item.id, DEMO_JOB_ID, item.need, item.text, candidateId, item.at);
     }
 
     if (!silent) {
       console.log("Demo seed ready.");
+      console.log(`Storage: SQLite (${dbPath}).`);
       console.log(
         `Employer: ${DEMO_EMPLOYER.email} / ${DEMO_EMPLOYER.password} (${DEMO_EMPLOYER.companyName})`,
       );
@@ -368,16 +417,213 @@ export function seedDemo({ silent = false } = {}) {
         `Job: ${DEMO_JOB_ID} — UI/UX Designer, published, 4 of 30 items stated, 26 unknown.`,
       );
       console.log("Questions: 3 open (keyboard, remote, quiet room).");
+      console.log("komal before any answer: Passport 3 of 5 confirmed, 0 not met, 2 unknown.");
     }
-    return { jobId: DEMO_JOB_ID, questions: questions.length };
+    return { jobId: DEMO_JOB_ID, questions: questions.length, storage: "sqlite" };
   } finally {
     db.pragma("wal_checkpoint(TRUNCATE)");
     db.close();
   }
 }
 
+async function seedDemoMongo(uri, { silent = false } = {}) {
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
+  await client.connect();
+  try {
+    const dbName = mongoDbName(uri);
+    const db = client.db(dbName);
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const ago = (ms) => new Date(now - ms).toISOString();
+
+    const users = db.collection("users");
+    const upsertUser = async (doc) => {
+      await users.updateOne({ email: doc.email }, { $set: doc }, { upsert: true });
+      const saved = await users.findOne({ email: doc.email });
+      return String(saved._id);
+    };
+    const employerId = await upsertUser({
+      fullName: DEMO_EMPLOYER.fullName,
+      email: DEMO_EMPLOYER.email,
+      role: "employer",
+      passwordHash: hashPassword(DEMO_EMPLOYER.password, DEMO_EMPLOYER.salt),
+      passwordSalt: DEMO_EMPLOYER.salt,
+      emailVerified: true,
+      companyName: DEMO_EMPLOYER.companyName,
+      employerStatus: "approved",
+    });
+    const candidateId = await upsertUser({
+      fullName: DEMO_CANDIDATE.fullName,
+      email: DEMO_CANDIDATE.email,
+      role: "candidate",
+      passwordHash: hashPassword(DEMO_CANDIDATE.password, DEMO_CANDIDATE.salt),
+      passwordSalt: DEMO_CANDIDATE.salt,
+      emailVerified: true,
+      companyName: "",
+      employerStatus: "pending",
+    });
+
+    await db
+      .collection("profiles")
+      .updateOne({ email: DEMO_CANDIDATE.email }, { $set: demoProfile(nowIso) }, { upsert: true });
+
+    await db.collection("employer_jobs").updateOne(
+      { id: DEMO_JOB_ID },
+      {
+        $set: {
+          id: DEMO_JOB_ID,
+          employerId,
+          title: "UI/UX Designer",
+          company: DEMO_EMPLOYER.companyName,
+          description:
+            "Design accessible product experiences for healthcare and education clients. You work with researchers and engineers from first sketch to shipped feature. The studio shares critique notes in writing and never uses cold calling in interviews.",
+          workDetails: { duties: "", support: {} },
+          responsibilities: [
+            "Lead design for one product area from research to handoff",
+            "Run accessibility reviews with the engineering team",
+            "Share written critique notes after every review",
+          ],
+          preferredSkills: ["Prototyping", "Accessibility testing"],
+          contactEmail: "access@pixelmint.example",
+          location: "Bengaluru",
+          workMode: "Hybrid",
+          employmentType: "Full-time",
+          experienceLevel: "2-5 years",
+          skills: ["Figma", "User research", "Design systems"],
+          salaryRange: "₹8–12 LPA",
+          accessibilityFeatures: [],
+          inclusionFeatures: [],
+          applicationUrl: "",
+          status: "published",
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+      },
+      { upsert: true },
+    );
+
+    // Reset answers and statements for the demo job, then write the seed state.
+    await db.collection("job_answers").deleteMany({ jobId: DEMO_JOB_ID });
+    await db.collection("job_access_statements").deleteMany({ jobId: DEMO_JOB_ID });
+    for (const item of demoStatements(ago)) {
+      await db.collection("job_access_statements").insertOne({
+        jobId: DEMO_JOB_ID,
+        needKey: item.need,
+        state: item.state,
+        note: item.note,
+        statedBy: employerId,
+        statedAt: item.at,
+        origin: "employer_form",
+        questionId: null,
+      });
+    }
+
+    const questions = demoQuestions(ago);
+    for (const item of questions) {
+      await db.collection("job_questions").updateOne(
+        { id: item.id },
+        {
+          $set: {
+            id: item.id,
+            jobId: DEMO_JOB_ID,
+            needKey: item.need,
+            text: item.text,
+            askerId: candidateId,
+            createdAt: item.at,
+            status: "open",
+            moderation: "ok",
+            reportCount: 0,
+          },
+        },
+        { upsert: true },
+      );
+    }
+
+    if (!silent) {
+      console.log("Demo seed ready.");
+      console.log(`Storage: MongoDB (${dbName}).`);
+      console.log(
+        `Employer: ${DEMO_EMPLOYER.email} / ${DEMO_EMPLOYER.password} (${DEMO_EMPLOYER.companyName})`,
+      );
+      console.log(
+        `Candidate: ${DEMO_CANDIDATE.email} / ${DEMO_CANDIDATE.password} (${DEMO_CANDIDATE.fullName})`,
+      );
+      console.log(
+        `Job: ${DEMO_JOB_ID} — UI/UX Designer, published, 4 of 30 items stated, 26 unknown.`,
+      );
+      console.log("Questions: 3 open (keyboard, remote, quiet room).");
+      console.log("komal before any answer: Passport 3 of 5 confirmed, 0 not met, 2 unknown.");
+    }
+    return { jobId: DEMO_JOB_ID, questions: questions.length, storage: "mongodb" };
+  } finally {
+    await client.close();
+  }
+}
+
+/**
+ * MongoDB reset: removes demo jobs, their loop rows and test-domain accounts,
+ * then restores the loop seed. Keeps real accounts and their jobs.
+ */
+export async function resetDemoMongo(uri) {
+  const resolved = uri || activeMongoUri();
+  if (!resolved) throw new Error("MONGODB_URI is not set.");
+  const client = new MongoClient(resolved, { serverSelectionTimeoutMS: 8000 });
+  await client.connect();
+  try {
+    const db = client.db(mongoDbName(resolved));
+    const testDomains = ["company.org", "othercompany.org", "jobseeker.in", "example.com"];
+    const testUsers = await db
+      .collection("users")
+      .find({
+        $or: testDomains.map((domain) => ({
+          email: { $regex: `@${domain.replace(/\./g, "\\\\.")}$`, $options: "i" },
+        })),
+      })
+      .toArray();
+    const testUserIds = new Set(testUsers.map((user) => String(user._id)));
+    const jobs = await db
+      .collection("employer_jobs")
+      .find({})
+      .project({ id: 1, employerId: 1 })
+      .toArray();
+    const removeJobIds = jobs
+      .filter(
+        (job) =>
+          String(job.id || "").startsWith("demo-job-") ||
+          job.id === DEMO_JOB_ID ||
+          testUserIds.has(String(job.employerId)),
+      )
+      .map((job) => String(job.id));
+    for (const collection of [
+      "job_answers",
+      "job_questions",
+      "job_access_statements",
+      "job_access_answers",
+      "job_access_requests",
+      "job_access_audits",
+      "job_access_answer_votes",
+      "job_applications",
+      "accessibility_feedback",
+    ]) {
+      await db.collection(collection).deleteMany({ jobId: { $in: removeJobIds } });
+    }
+    await db.collection("job_questions").deleteMany({ id: /^loop-q-/ });
+    if (testUsers.length) {
+      await db.collection("users").deleteMany({ _id: { $in: testUsers.map((user) => user._id) } });
+      await db
+        .collection("profiles")
+        .deleteMany({ email: { $in: testUsers.map((user) => user.email) } });
+    }
+    await db.collection("employer_jobs").deleteMany({ id: { $in: removeJobIds } });
+    await seedDemoMongo(resolved, { silent: true });
+    return { jobs: removeJobIds.length, testUsers: testUsers.length };
+  } finally {
+    await client.close();
+  }
+}
+
 const isMain =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
-  seedDemo();
+  await seedDemo();
 }

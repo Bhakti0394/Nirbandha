@@ -5,6 +5,7 @@ import {
   DEMO_JOB_URL,
   applyTheme,
   axeViolations,
+  cleanupE2eMongo,
   freshDbPath,
   gotoReady,
   launchBrowser,
@@ -138,6 +139,7 @@ try {
 } finally {
   await browser.close();
   stopServer(server);
+  await cleanupE2eMongo();
 }
 
 const failures = results.filter((r) => !r.ok);

@@ -12,6 +12,47 @@ export const BASE_URL = process.env["E2E_BASE_URL"] ?? `http://127.0.0.1:${PORT}
 export const DEMO_JOB_ID = "demo-loop-pixelmint-designer";
 export const DEMO_JOB_URL = `${BASE_URL}/jobs/${DEMO_JOB_ID}`;
 
+/**
+ * MongoDB mode. Set MONGODB_URI to run the same e2e suite against a live
+ * MongoDB server instead of SQLite. Every test process gets its own database
+ * name, so runs never share or delete each other's rows.
+ */
+function mongoTestUri(raw) {
+  if (!raw) return null;
+  const uri = raw.trim().replace(/^['"]|['"]$/g, "");
+  if (!uri.startsWith("mongodb")) return null;
+  const queryIndex = uri.indexOf("?");
+  const query = queryIndex >= 0 ? uri.slice(queryIndex) : "";
+  const base = queryIndex >= 0 ? uri.slice(0, queryIndex) : uri;
+  const slash = base.indexOf("/", base.indexOf("://") + 3);
+  const host = slash >= 0 ? base.slice(0, slash) : base;
+  const currentDb = slash >= 0 ? base.slice(slash + 1) : "";
+  const dbBase = currentDb || process.env["MONGODB_DB_NAME"] || "ableo";
+  return `${host}/${dbBase}_e2e_${process.pid}_${Date.now().toString(36)}${query}`;
+}
+
+export const MONGO_URI = mongoTestUri(
+  process.env["MONGODB_URI"] || process.env["MONGO_URI"] || process.env["MONGODB_URL"] || "",
+);
+export const USING_MONGO = Boolean(MONGO_URI);
+
+function adapterEnv(dbPath) {
+  const env = {
+    ...process.env,
+    ABLEO_AUTH_DB: dbPath,
+    ABLEO_SEED_DEMO: "true",
+    REQUIRE_EMAIL_VERIFICATION: "false",
+  };
+  if (USING_MONGO) {
+    env["MONGODB_URI"] = MONGO_URI;
+  } else {
+    delete env["MONGODB_URI"];
+    delete env["MONGO_URI"];
+    delete env["MONGODB_URL"];
+  }
+  return env;
+}
+
 export const CREDENTIALS = {
   employer: { email: "employer@nirbandha.example", password: "demo1234" },
   candidate: { email: "komal@nirbandha.example", password: "demo1234" },
@@ -40,7 +81,7 @@ export function seedDemoDb(dbPath) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ["scripts/seed-demo.mjs"], {
       cwd: repoRoot,
-      env: { ...process.env, ABLEO_AUTH_DB: dbPath },
+      env: adapterEnv(dbPath),
       stdio: "pipe",
     });
     let out = "";
@@ -54,10 +95,31 @@ export function seedDemoDb(dbPath) {
   });
 }
 
-export function countDemoState(dbPath) {
+export async function countDemoState(dbPath) {
+  if (USING_MONGO) {
+    const { MongoClient } = await import("mongodb");
+    const client = new MongoClient(MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+    await client.connect();
+    try {
+      const db = client.db();
+      const count = (name) => db.collection(name).countDocuments();
+      return {
+        storage: "mongodb",
+        dbName: db.databaseName,
+        users: await count("users"),
+        jobs: await count("employer_jobs"),
+        statements: await count("job_access_statements"),
+        questions: await count("job_questions"),
+        answers: await count("job_answers"),
+      };
+    } finally {
+      await client.close();
+    }
+  }
   const db = new Database(dbPath, { readonly: true });
   const one = (sql) => db.prepare(sql).get().c;
   const result = {
+    storage: "sqlite",
     users: one("SELECT COUNT(*) AS c FROM users"),
     jobs: one("SELECT COUNT(*) AS c FROM employer_jobs"),
     statements: one("SELECT COUNT(*) AS c FROM job_access_statements"),
@@ -66,6 +128,19 @@ export function countDemoState(dbPath) {
   };
   db.close();
   return result;
+}
+
+/** Drop the per-run MongoDB test database (no-op in SQLite mode). */
+export async function cleanupE2eMongo() {
+  if (!USING_MONGO) return;
+  const { MongoClient } = await import("mongodb");
+  const client = new MongoClient(MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+  await client.connect();
+  try {
+    await client.db().dropDatabase();
+  } finally {
+    await client.close();
+  }
 }
 
 export async function startServer(dbPath) {
@@ -82,12 +157,7 @@ export async function startServer(dbPath) {
     ],
     {
       cwd: repoRoot,
-      env: {
-        ...process.env,
-        ABLEO_AUTH_DB: dbPath,
-        ABLEO_SEED_DEMO: "true",
-        REQUIRE_EMAIL_VERIFICATION: "false",
-      },
+      env: adapterEnv(dbPath),
       stdio: "pipe",
     },
   );

@@ -5,10 +5,13 @@
  * Run: node e2e/loop.mjs
  */
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import {
   BASE_URL,
   DEMO_JOB_URL,
+  USING_MONGO,
   applyTheme,
+  cleanupE2eMongo,
   countDemoState,
   freshDbPath,
   gotoReady,
@@ -38,10 +41,47 @@ function stopServer(server) {
   }
 }
 
+/** Read the Passport card numbers from the live page. */
+async function passportSnapshot(page) {
+  return page.evaluate(() => {
+    const text = (selector) =>
+      (document.querySelector(selector)?.textContent || "").replace(/\s+/g, " ").trim();
+    const entries = {};
+    for (const node of document.querySelectorAll("[data-passport-entry]")) {
+      entries[node.getAttribute("data-passport-entry")] = {
+        status: node.getAttribute("data-status"),
+        text: (node.textContent || "").replace(/\s+/g, " ").trim(),
+      };
+    }
+    return {
+      heading: text("#passport-heading"),
+      counts: text('[data-passport-counts="true"]'),
+      rings: Array.from(document.querySelectorAll('[data-fit-ring="true"]')).map((node) =>
+        node.getAttribute("data-fit-value"),
+      ),
+      entries,
+    };
+  });
+}
+
+function countOf(counts, label) {
+  const match = counts.match(new RegExp(`(\\d+) ${label}`));
+  return match ? Number(match[1]) : NaN;
+}
+
+function statusCounts(snapshot) {
+  const values = Object.values(snapshot.entries).map((entry) => entry.status);
+  return {
+    met: values.filter((value) => value === "met").length,
+    notMet: values.filter((value) => value === "not_met").length,
+    unknown: values.filter((value) => value === "unknown").length,
+  };
+}
+
 async function main() {
   const dbPath = freshDbPath("loop");
   await seedDemoDb(dbPath);
-  const seeded = countDemoState(dbPath);
+  const seeded = await countDemoState(dbPath);
   check(
     "seed:demo is idempotent (1 job, 3 questions, 2 users)",
     seeded.jobs === 1 && seeded.questions === 3 && seeded.users === 2,
@@ -81,17 +121,20 @@ async function main() {
     await employerPage.getByRole("button", { name: /Next: Accessibility/i }).click();
     await employerPage.waitForSelector('[data-need-row="keyboard_friendly"]', { timeout: 15_000 });
 
-    // Step 2: accessibility statements + preview
+    // Step 2: accessibility statements + preview. Two needs komal has are set
+    // to Yes, so the new job starts at 2 of 5 for her (never a 1-of-5 state).
     await employerPage.getByRole("button", { name: /Show 23 more items/i }).click();
-    await employerPage.waitForSelector('[data-need-row="screen_reader"]', { timeout: 10_000 });
-    await employerPage
-      .locator('[data-need-row="screen_reader"]')
-      .getByRole("button", { name: "Yes", exact: true })
-      .click();
+    for (const need of ["captioned_meetings", "flexible_hours"]) {
+      await employerPage.waitForSelector(`[data-need-row="${need}"]`, { timeout: 10_000 });
+      await employerPage
+        .locator(`[data-need-row="${need}"]`)
+        .getByRole("button", { name: "Yes", exact: true })
+        .click();
+    }
     const previewText = await employerPage.locator('[data-job-preview="true"]').innerText();
     check(
-      "preview card shows stated count (1 of 30 stated)",
-      previewText.includes("1 of 30 items stated") && previewText.includes("1/30"),
+      "preview card shows stated count (2 of 30 stated)",
+      previewText.includes("2 of 30 items stated") && previewText.includes("2/30"),
       previewText.split("\n").slice(0, 3).join(" | "),
     );
     await employerPage.fill("#post-contact-email", "access@pixelmint.example");
@@ -145,12 +188,15 @@ async function main() {
       headerText.includes("Posted by the employer"),
     );
 
-    // Candidate Passport before the answer: 0 of 5 confirmed for komal's 5 needs.
+    // Candidate Passport before the answer: 2 of 5 confirmed for komal's 5 needs.
     const beforeHeading = await candidatePage.locator("#passport-heading").innerText();
+    const beforeCounts = await candidatePage.locator('[data-passport-counts="true"]').innerText();
     check(
-      "candidate Passport starts at 0 of 5 confirmed (profile needs loaded from server)",
-      beforeHeading.trim() === "0 of 5 confirmed",
-      beforeHeading.trim(),
+      "candidate Passport starts at 2 of 5 confirmed, 0 not met, 3 unknown (needs loaded from server)",
+      beforeHeading.trim() === "2 of 5 confirmed" &&
+        beforeCounts.includes("0 not met") &&
+        beforeCounts.includes("3 unknown"),
+      `${beforeHeading.trim()}; ${beforeCounts.split(".")[0]}`,
     );
     const beforeEntry = await candidatePage
       .locator('[data-passport-entry="keyboard_friendly"]')
@@ -328,11 +374,12 @@ async function main() {
       .locator('[data-fit-ring="true"]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-fit-value")));
     check(
-      "confirmed count increased by exactly 1 (0 of 5 → 1 of 5) and counts match everywhere",
-      headingAfter === "1 of 5 confirmed" &&
-        countsLine.includes("4 unknown") &&
+      "confirmed count increased by exactly 1 (2 of 5 → 3 of 5) and counts match everywhere",
+      headingAfter === "3 of 5 confirmed" &&
+        countsLine.includes("0 not met") &&
+        countsLine.includes("2 unknown") &&
         ringValues.length > 0 &&
-        ringValues.every((value) => value === "1/5"),
+        ringValues.every((value) => value === "3/5"),
       `heading="${headingAfter}" counts="${countsLine.slice(0, 42)}" rings=${ringValues.join(",")}`,
     );
     const updatedLabel = await candidatePage
@@ -346,33 +393,165 @@ async function main() {
     );
     check("candidate page was never reloaded", candidatePage.url() === postedUrl);
 
-    // Seeded job still works: /jobs/$DEMO_JOB_ID tag + 4 of 30 stated preview path.
-    const employerJobPage = await candidateContext.newPage();
-    await gotoReady(employerJobPage, DEMO_JOB_URL);
-    await employerJobPage.waitForSelector('[data-passport-entry="keyboard_friendly"]', {
+    // ---- Seeded demo job: komal's Passport before and after an answer ------
+    const demoPage = await candidateContext.newPage();
+    await gotoReady(demoPage, DEMO_JOB_URL);
+    await demoPage.waitForSelector('[data-passport-entry="keyboard_friendly"]', {
       timeout: 15_000,
     });
-    const demoHeader = await employerJobPage.locator('[data-header-card="true"]').innerText();
+    const demoHeader = await demoPage.locator('[data-header-card="true"]').innerText();
     check(
       "seeded UI/UX Designer job has tag 'Posted by the employer'",
       demoHeader.includes("Posted by the employer"),
     );
-    const demoQuestionText = await employerJobPage
-      .locator('[data-question-thread="true"]')
-      .innerText();
+    const demoQuestionText = await demoPage.locator('[data-question-thread="true"]').innerText();
     check(
       "seeded job has 3 open questions in the public thread",
       demoQuestionText.includes("Can I complete the application") &&
         demoQuestionText.includes("Is the studio hybrid") &&
         demoQuestionText.includes("Do you provide a quiet room"),
     );
-    const demoPassport = await employerJobPage.locator("#passport-heading").innerText();
+    const seededBefore = await passportSnapshot(demoPage);
+    const seededBeforeCounts = statusCounts(seededBefore);
     check(
-      "seeded job Passport for komal is 3 of 5 confirmed before any answer",
-      demoPassport.trim() === "3 of 5 confirmed",
-      demoPassport.trim(),
+      "seeded job Passport before any answer: 3 of 5 confirmed, 0 not met, 2 unknown",
+      seededBefore.heading === "3 of 5 confirmed" &&
+        countOf(seededBefore.counts, "not met") === 0 &&
+        countOf(seededBefore.counts, "unknown") === 2 &&
+        seededBeforeCounts.met === 3 &&
+        seededBeforeCounts.notMet === 0 &&
+        seededBeforeCounts.unknown === 2 &&
+        seededBefore.entries["captioned_meetings"]?.status === "met" &&
+        seededBefore.entries["flexible_hours"]?.status === "met" &&
+        seededBefore.entries["remote_work"]?.status === "met" &&
+        seededBefore.entries["keyboard_friendly"]?.status === "unknown" &&
+        seededBefore.entries["quiet_workspace"]?.status === "unknown" &&
+        seededBefore.rings.length > 0 &&
+        seededBefore.rings.every((value) => value === "3/5"),
+      `heading="${seededBefore.heading}" counts="${seededBefore.counts.split(".")[0]}" met=${seededBeforeCounts.met} notMet=${seededBeforeCounts.notMet} unknown=${seededBeforeCounts.unknown} rings=${seededBefore.rings.join(",")}`,
     );
-    await employerJobPage.close();
+
+    // Employer answers the seeded "Keyboard-friendly application" question with Met.
+    const seededQuestionText =
+      "Can I complete the application and the portfolio upload using only a keyboard?";
+    await employerPage.bringToFront();
+    await gotoReady(employerPage, `${BASE_URL}/employer/questions`);
+    await employerPage.waitForSelector("[data-inbox-item]", { timeout: 20_000 });
+    await employerPage
+      .locator("[data-inbox-item]")
+      .filter({ hasText: seededQuestionText })
+      .first()
+      .click();
+    await employerPage.waitForSelector('[data-inbox-detail="true"]', { timeout: 10_000 });
+    const seededDetail = await employerPage.locator('[data-inbox-detail="true"]').innerText();
+    check(
+      "seeded inbox question is about Keyboard-friendly application and hides asker identity",
+      seededDetail.includes("Keyboard-friendly application") &&
+        seededDetail.includes("A candidate") &&
+        !seededDetail.toLowerCase().includes("komal"),
+    );
+    const seededAnswerText =
+      "Yes. The application and the portfolio upload work fully with a keyboard, and every timed step can be replaced on request.";
+    await employerPage.fill("#answer-text", seededAnswerText);
+    await employerPage.locator('[data-answer-outcome="met"]').click();
+    const seededSentence = await employerPage.locator('[data-answer-sentence="true"]').innerText();
+    check(
+      "seeded answer sentence shows Keyboard-friendly application: Met",
+      seededSentence.includes("Keyboard-friendly application") &&
+        seededSentence.includes("Met") &&
+        seededSentence.includes("Employer answered"),
+      seededSentence.replace(/\s+/g, " "),
+    );
+    await employerPage.locator('[data-answer-confirm="true"]').check();
+    await employerPage.locator('[data-answer-publish="true"]').click();
+    await employerPage
+      .getByText("Answer published", { exact: false })
+      .first()
+      .waitFor({ state: "visible", timeout: 10_000 });
+
+    // Candidate sees the seeded Passport move from 3 of 5 to 4 of 5, live.
+    await demoPage.bringToFront();
+    const seededLiveStart = Date.now();
+    await demoPage.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-passport-entry="keyboard_friendly"]')
+          ?.getAttribute("data-status") === "met",
+      undefined,
+      { timeout: 12_000 },
+    );
+    const seededLiveMs = Date.now() - seededLiveStart;
+    const seededAfter = await passportSnapshot(demoPage);
+    const seededAfterCounts = statusCounts(seededAfter);
+    check(
+      "seeded job Passport after the Met answer: 4 of 5 confirmed, 0 not met, 1 unknown",
+      seededAfter.heading === "4 of 5 confirmed" &&
+        countOf(seededAfter.counts, "not met") === 0 &&
+        countOf(seededAfter.counts, "unknown") === 1 &&
+        seededAfterCounts.met === 4 &&
+        seededAfterCounts.notMet === 0 &&
+        seededAfterCounts.unknown === 1 &&
+        seededAfter.entries["keyboard_friendly"]?.status === "met" &&
+        seededAfter.entries["quiet_workspace"]?.status === "unknown" &&
+        seededAfter.rings.length > 0 &&
+        seededAfter.rings.every((value) => value === "4/5"),
+      `heading="${seededAfter.heading}" counts="${seededAfter.counts.split(".")[0]}" met=${seededAfterCounts.met} notMet=${seededAfterCounts.notMet} unknown=${seededAfterCounts.unknown} rings=${seededAfter.rings.join(",")}; live ${seededLiveMs} ms`,
+    );
+    const seededTodayLabel = await demoPage.evaluate(() =>
+      new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+    );
+    const seededChip = await demoPage.locator('[data-passport-updated-chip="true"]').innerText();
+    const seededCard = await demoPage.locator('[data-question-card="loop-q-keyboard"]').innerText();
+    check(
+      "seeded keyboard entry updates live: Met, Employer answered, today's date, answer in thread",
+      seededChip.includes("Passport updated: Keyboard-friendly application is now Met") &&
+        seededAfter.entries["keyboard_friendly"].text.includes("Met") &&
+        seededAfter.entries["keyboard_friendly"].text.includes("Employer answered") &&
+        seededAfter.entries["keyboard_friendly"].text.includes(seededTodayLabel) &&
+        seededCard.includes("Answered by Pixelmint Design") &&
+        seededCard.includes(seededAnswerText) &&
+        seededCard.includes("A candidate"),
+      `${seededLiveMs} ms; chip="${seededChip.replace(/\s+/g, " ")}"`,
+    );
+    check(
+      "seeded job page was never reloaded during the live update",
+      demoPage.url() === DEMO_JOB_URL,
+    );
+
+    // Report button: hides the quiet room question from the public thread.
+    await demoPage
+      .getByRole("button", { name: /Report this question: Do you provide a quiet room/i })
+      .click();
+    await demoPage
+      .getByText("Reported. The question is hidden until review.", { exact: false })
+      .first()
+      .waitFor({ state: "visible", timeout: 10_000 });
+    await demoPage.waitForFunction(
+      () =>
+        !(document.querySelector('[data-question-thread="true"]')?.innerText || "").includes(
+          "Do you provide a quiet room",
+        ),
+      undefined,
+      { timeout: 10_000 },
+    );
+    const threadAfterReport = await demoPage.locator('[data-question-thread="true"]').innerText();
+    check(
+      "Report button hides the question from the public thread",
+      !threadAfterReport.includes("Do you provide a quiet room") &&
+        threadAfterReport.includes("Can I complete the application"),
+    );
+    await gotoReady(demoPage, DEMO_JOB_URL);
+    await demoPage.waitForSelector('[data-passport-entry="keyboard_friendly"]', {
+      timeout: 15_000,
+    });
+    const threadAfterReload = await demoPage.locator('[data-question-thread="true"]').innerText();
+    check(
+      "reported question stays hidden after reload; answered question and 4 of 5 Passport stay",
+      !threadAfterReload.includes("Do you provide a quiet room") &&
+        threadAfterReload.includes("Can I complete the application") &&
+        (await demoPage.locator("#passport-heading").innerText()).trim() === "4 of 5 confirmed",
+    );
+    await demoPage.close();
 
     // Dark theme sanity on the job page (theme tokens switch without crash).
     await applyTheme(candidatePage, "dark", false);
@@ -385,9 +564,21 @@ async function main() {
         .locator('[data-passport-entry="keyboard_friendly"]')
         .getAttribute("data-status")) === "met",
     );
+
+    // In MongoDB mode, prove the whole run used the Mongo adapter: no SQLite
+    // fallback file may be created in the temporary SQLite path.
+    if (USING_MONGO) {
+      const afterRun = await countDemoState(dbPath);
+      check(
+        "MongoDB adapter handled the whole loop (no SQLite fallback file created)",
+        !fs.existsSync(dbPath),
+        `db=${seeded.dbName} jobs=${afterRun.jobs} questions=${afterRun.questions} answers=${afterRun.answers} statements=${afterRun.statements}`,
+      );
+    }
   } finally {
     await browser.close();
     stopServer(server);
+    await cleanupE2eMongo();
   }
 
   const failedChecks = results.filter((item) => !item.pass);
