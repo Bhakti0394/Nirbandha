@@ -181,7 +181,7 @@ export async function startServer(dbPath) {
   throw new Error(`Vite dev server did not start in 90s:\n${log}`);
 }
 
-export function stopServer(server) {
+export async function stopServer(server) {
   try {
     if (process.platform === "win32") {
       spawnSync("taskkill", ["/pid", String(server.child.pid), "/T", "/F"], { stdio: "ignore" });
@@ -190,6 +190,18 @@ export function stopServer(server) {
     }
   } catch {
     // ignore
+  }
+  // Wait until the port stops answering. Otherwise the next script's readiness
+  // check can answer from this server while it shuts down, and its first page
+  // load then hangs.
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    try {
+      await fetch(BASE_URL, { redirect: "manual" });
+    } catch {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
 

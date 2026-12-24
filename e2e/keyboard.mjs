@@ -214,7 +214,7 @@ try {
   console.error("KEYBOARD CRASH:", err);
 } finally {
   await browser.close();
-  stopServer(server);
+  await stopServer(server);
   await cleanupE2eMongo();
 }
 

@@ -268,7 +268,7 @@ try {
   console.error("UI CHECKS CRASH:", err);
 } finally {
   await browser.close();
-  stopServer(server);
+  await stopServer(server);
   await cleanupE2eMongo();
 }
 

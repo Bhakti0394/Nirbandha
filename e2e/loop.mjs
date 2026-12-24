@@ -4,7 +4,6 @@
  *
  * Run: node e2e/loop.mjs
  */
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import {
   BASE_URL,
@@ -19,6 +18,7 @@ import {
   seedDemoDb,
   signIn,
   startServer,
+  stopServer,
   waitForHydration,
   waitForText,
 } from "./common.mjs";
@@ -27,18 +27,6 @@ const results = [];
 function check(name, pass, detail = "") {
   results.push({ name, pass, detail });
   console.log(`${pass ? "PASS" : "FAIL"} ${name}${detail ? ` — ${detail}` : ""}`);
-}
-
-function stopServer(server) {
-  try {
-    if (process.platform === "win32") {
-      spawnSync("taskkill", ["/pid", String(server.child.pid), "/T", "/F"], { stdio: "ignore" });
-    } else {
-      server.child.kill();
-    }
-  } catch {
-    // ignore
-  }
 }
 
 /** Read the Passport card numbers from the live page. */
@@ -577,7 +565,7 @@ async function main() {
     }
   } finally {
     await browser.close();
-    stopServer(server);
+    await stopServer(server);
     await cleanupE2eMongo();
   }
 
