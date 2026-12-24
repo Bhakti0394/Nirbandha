@@ -59,6 +59,9 @@ export function QuestionsSection({
   const user = auth?.user ?? null;
   const canAsk = Boolean(user && (user.role === "candidate" || user.isAdmin));
   const isEmployerAccount = user?.role === "employer" && !user.isAdmin;
+  // Sample listings have no employer account behind them, so no answer can
+  // arrive. Say that here instead of letting a candidate type and then fail.
+  const noEmployer = job.sample === true || job.source === "static";
 
   const [questions, setQuestions] = useState<PublicQuestion[]>([]);
   const [counts, setCounts] = useState({ answered: 0, waiting: 0 });
@@ -258,7 +261,13 @@ export function QuestionsSection({
         ref={composerRef}
         className="mt-5 rounded-[22px] border border-border bg-background p-4 sm:p-5"
       >
-        {canAsk ? (
+        {noEmployer ? (
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-foreground">
+            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+            This is a sample listing, so there is no employer to answer. Open a job marked
+            <span className="font-semibold"> Posted by the employer</span> to ask a question.
+          </p>
+        ) : canAsk ? (
           <>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Your question is about

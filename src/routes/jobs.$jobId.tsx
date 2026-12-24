@@ -150,22 +150,22 @@ function experienceLabel(experience: string) {
 function JobDetails() {
   const data = Route.useLoaderData();
   const { jobId } = Route.useParams();
-  const { findJob, publicJobsLoaded } = useAppState();
-  const job = findJob(jobId) ?? data?.job;
-
-  if (!job && !publicJobsLoaded) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-12" role="status" aria-live="polite">
-        <h1 className="text-2xl font-bold">Loading job details…</h1>
-      </div>
-    );
-  }
+  const { findJob } = useAppState();
+  // The loader asks the server on every navigation and returns null for a job
+  // that is closed, unpublished or removed. Only a job the server still returns
+  // may use the fresher client copy, which carries live Passport statements.
+  // A client-only copy made a closed job look open, and asking then failed.
+  const loaded = data?.job ?? null;
+  const job = loaded ? (findJob(jobId) ?? loaded) : null;
 
   if (!job) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-bold">This job could not be found</h1>
-        <p className="mt-2 text-muted-foreground">The listing may have been removed.</p>
+        <h1 className="text-2xl font-bold">This job is not open</h1>
+        <p className="mt-2 text-muted-foreground">
+          The employer closed, unpublished or removed this listing, so nobody can answer questions
+          about it now. Open Jobs to find a listing that is open.
+        </p>
         <Button asChild className="mt-4">
           <Link to="/jobs" search={{ q: "" }}>
             Back to job search
