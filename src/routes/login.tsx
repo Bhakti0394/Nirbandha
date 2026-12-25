@@ -323,20 +323,11 @@ function LoginPage() {
         setError(res.error ?? "Invalid or expired verification code.");
         return;
       }
-      if (biometricChoice !== "skip") {
-        setPendingRole(res.user?.role ?? role);
-        setPendingBiometricSetup(true);
-        setSuccessMsg("Email verified. Complete the selected biometric setup to finish.");
-        return;
-      }
-      setSuccessMsg("Email verified successfully! Redirecting...");
-      setTimeout(() => {
-        if (redirect) {
-          window.location.assign(redirect);
-          return;
-        }
-        window.location.assign(res.user?.role === "employer" ? "/employer" : "/dashboard");
-      }, 600);
+      setMode("login");
+      setVerificationCode("");
+      setSuccessMsg(
+        res.message ?? "Email successfully verified! Please sign in with your password to continue.",
+      );
     } catch {
       setError("Failed to verify email code. Please try again.");
     } finally {

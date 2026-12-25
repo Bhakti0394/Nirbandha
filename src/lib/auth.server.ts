@@ -80,6 +80,7 @@ export async function getDatabase(): Promise<SqliteDatabase> {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           email TEXT NOT NULL COLLATE NOCASE,
           code TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
           expires_at TEXT NOT NULL,
           created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
@@ -128,6 +129,11 @@ export async function getDatabase(): Promise<SqliteDatabase> {
       }
       try {
         db.exec("ALTER TABLE users ADD COLUMN employer_status TEXT NOT NULL DEFAULT 'pending'");
+      } catch {
+        // column already exists
+      }
+      try {
+        db.exec("ALTER TABLE email_verifications ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0");
       } catch {
         // column already exists
       }
@@ -1265,20 +1271,37 @@ export async function confirmPasswordResetHandler(data: { token: string; newPass
   return { ok: true as const, user: { ...publicUser(user), isAdmin }, token: sessionToken };
 }
 
+const VERIFY_RESEND_COOLDOWN_MS = 60 * 1000;
+const VERIFY_MAX_ATTEMPTS = 5;
+
 export async function requestEmailVerificationHandler(data: { email: string }) {
   const normalizedEmail = data.email.toLowerCase().trim();
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  const nodeCrypto = await crypto();
+  const code = nodeCrypto.randomInt(100000, 1000000).toString();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
+  const cooldownCutoff = new Date(now.getTime() - VERIFY_RESEND_COOLDOWN_MS);
 
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
+      const recent = await mongo.collection("email_verifications").findOne({
+        email: normalizedEmail,
+        createdAt: { $gt: cooldownCutoff },
+      });
+      if (recent) {
+        return {
+          ok: false as const,
+          error: "Please wait a minute before requesting another verification code.",
+        };
+      }
       await mongo.collection("email_verifications").deleteMany({ email: normalizedEmail });
       await mongo.collection("email_verifications").insertOne({
         email: normalizedEmail,
         code,
+        attempts: 0,
         expiresAt,
-        createdAt: new Date(),
+        createdAt: now,
       });
       void sendEmailVerificationCode({ to: normalizedEmail, code });
       return {
@@ -1291,12 +1314,23 @@ export async function requestEmailVerificationHandler(data: { email: string }) {
   }
 
   const db = await getDatabase();
+  const recent = db
+    .prepare("SELECT created_at FROM email_verifications WHERE email = ? ORDER BY id DESC LIMIT 1")
+    .get(normalizedEmail) as { created_at?: string } | undefined;
+  if (recent?.created_at) {
+    const createdMs = Date.parse(recent.created_at);
+    if (Number.isFinite(createdMs) && now.getTime() - createdMs < VERIFY_RESEND_COOLDOWN_MS) {
+      return {
+        ok: false as const,
+        error: "Please wait a minute before requesting another verification code.",
+      };
+    }
+  }
+
   db.prepare("DELETE FROM email_verifications WHERE email = ?").run(normalizedEmail);
-  db.prepare("INSERT INTO email_verifications (email, code, expires_at) VALUES (?, ?, ?)").run(
-    normalizedEmail,
-    code,
-    expiresAt.toISOString(),
-  );
+  db.prepare(
+    "INSERT INTO email_verifications (email, code, attempts, expires_at, created_at) VALUES (?, ?, 0, ?, ?)",
+  ).run(normalizedEmail, code, expiresAt.toISOString(), now.toISOString());
   void sendEmailVerificationCode({ to: normalizedEmail, code });
   return { ok: true as const, message: "A 6-digit verification code has been sent to your email." };
 }
@@ -1308,50 +1342,51 @@ export async function verifyEmailHandler(data: { email: string; code: string }) 
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
-      const row = await mongo.collection("email_verifications").findOne({
-        email: normalizedEmail,
-        code,
-        expiresAt: { $gt: new Date() },
-      });
-      if (row) {
-        await mongo
-          .collection("users")
-          .updateOne(
-            { email: normalizedEmail },
-            { $set: { emailVerified: true, email_verified: 1 } },
-          );
+      const row = await mongo.collection("email_verifications").findOne(
+        {
+          email: normalizedEmail,
+          expiresAt: { $gt: new Date() },
+        },
+        { sort: { createdAt: -1 } },
+      );
+      if (!row) {
+        return { ok: false as const, error: "Invalid or expired verification code." };
+      }
+      const attempts = Number(row["attempts"] ?? 0);
+      if (attempts >= VERIFY_MAX_ATTEMPTS) {
         await mongo.collection("email_verifications").deleteOne({ _id: row["_id"] });
-
-        const userDoc = await mongo.collection("users").findOne({ email: normalizedEmail });
-        let token: string | undefined;
-        let userPayload: AuthUser | undefined;
-        if (userDoc) {
-          const userId = userDoc["_id"].toString();
-          const userRole = (userDoc["role"] as AccountRole) || "candidate";
-          token = await createSession("mongo", userId, userRole);
-          setSessionCookie(token);
-          userPayload = {
-            id: userId,
-            fullName: String(userDoc["fullName"] || userDoc["full_name"]),
-            email: normalizedEmail,
-            role: userRole,
-            emailVerified: true,
-            isAdmin: isUserAdmin(userDoc),
-            companyName: String(userDoc["companyName"] || userDoc["company_name"] || ""),
-            employerStatus: normaliseEmployerStatusForAuth(
-              userDoc["employerStatus"] ?? userDoc["employer_status"],
-            ),
-          };
-        }
-
         return {
-          ok: true as const,
-          message: "Email successfully verified! Welcome to Nirbandha.",
-          user: userPayload,
-          token,
+          ok: false as const,
+          error: "Too many failed attempts. Please request a new verification code.",
         };
       }
-      return { ok: false as const, error: "Invalid or expired verification code." };
+      if (String(row["code"] ?? "") !== code) {
+        const nextAttempts = attempts + 1;
+        if (nextAttempts >= VERIFY_MAX_ATTEMPTS) {
+          await mongo.collection("email_verifications").deleteOne({ _id: row["_id"] });
+          return {
+            ok: false as const,
+            error: "Too many failed attempts. Please request a new verification code.",
+          };
+        }
+        await mongo
+          .collection("email_verifications")
+          .updateOne({ _id: row["_id"] }, { $set: { attempts: nextAttempts } });
+        return { ok: false as const, error: "Invalid or expired verification code." };
+      }
+
+      await mongo
+        .collection("users")
+        .updateOne(
+          { email: normalizedEmail },
+          { $set: { emailVerified: true, email_verified: 1 } },
+        );
+      await mongo.collection("email_verifications").deleteOne({ _id: row["_id"] });
+
+      return {
+        ok: true as const,
+        message: "Email successfully verified! Please sign in to continue.",
+      };
     } catch (err) {
       void err;
     }
@@ -1359,31 +1394,45 @@ export async function verifyEmailHandler(data: { email: string; code: string }) 
 
   const db = await getDatabase();
   const row = db
-    .prepare("SELECT * FROM email_verifications WHERE email = ? AND code = ? AND expires_at > ?")
-    .get(normalizedEmail, code, new Date().toISOString()) as { id: number } | undefined;
+    .prepare(
+      "SELECT id, code, attempts FROM email_verifications WHERE email = ? AND expires_at > ? ORDER BY id DESC LIMIT 1",
+    )
+    .get(normalizedEmail, new Date().toISOString()) as
+    | { id: number; code: string; attempts?: number }
+    | undefined;
 
   if (!row) {
+    return { ok: false as const, error: "Invalid or expired verification code." };
+  }
+
+  const attempts = Number(row.attempts ?? 0);
+  if (attempts >= VERIFY_MAX_ATTEMPTS) {
+    db.prepare("DELETE FROM email_verifications WHERE id = ?").run(row.id);
+    return {
+      ok: false as const,
+      error: "Too many failed attempts. Please request a new verification code.",
+    };
+  }
+
+  if (row.code !== code) {
+    const nextAttempts = attempts + 1;
+    if (nextAttempts >= VERIFY_MAX_ATTEMPTS) {
+      db.prepare("DELETE FROM email_verifications WHERE id = ?").run(row.id);
+      return {
+        ok: false as const,
+        error: "Too many failed attempts. Please request a new verification code.",
+      };
+    }
+    db.prepare("UPDATE email_verifications SET attempts = ? WHERE id = ?").run(nextAttempts, row.id);
     return { ok: false as const, error: "Invalid or expired verification code." };
   }
 
   db.prepare("UPDATE users SET email_verified = 1 WHERE email = ?").run(normalizedEmail);
   db.prepare("DELETE FROM email_verifications WHERE id = ?").run(row.id);
 
-  const userRow = db.prepare("SELECT * FROM users WHERE email = ?").get(normalizedEmail) as
-    UserRow | undefined;
-  let token: string | undefined;
-  let userPayload: AuthUser | undefined;
-  if (userRow) {
-    token = await createSession(db, userRow.id, userRow.role);
-    setSessionCookie(token);
-    userPayload = { ...publicUser(userRow), isAdmin: isUserAdmin(userRow), emailVerified: true };
-  }
-
   return {
     ok: true as const,
-    message: "Email successfully verified! Welcome to Nirbandha.",
-    user: userPayload,
-    token,
+    message: "Email successfully verified! Please sign in to continue.",
   };
 }
 

@@ -89,6 +89,49 @@ describe("Authentication & Session Management", () => {
       });
       expect(invalidCode.ok).toBe(false);
       expect(invalidCode.error).toMatch(/invalid or expired/i);
+
+      // Resend cooldown prevents immediate spam (F1)
+      const { getDatabase, requestEmailVerificationHandler } = await import("@/lib/auth.server");
+      const resendBlocked = await requestEmailVerificationHandler({ email: unverifiedEmail });
+      expect(resendBlocked.ok).toBe(false);
+
+      // 5 failed attempts invalidate the code (F1)
+      for (let i = 0; i < 4; i++) {
+        const fail = await verifyEmailHandler({ email: unverifiedEmail, code: "000000" });
+        expect(fail.ok).toBe(false);
+      }
+      const db = await getDatabase();
+      const remaining = db
+        .prepare("SELECT COUNT(*) AS count FROM email_verifications WHERE email = ?")
+        .get(unverifiedEmail) as { count: number };
+      expect(remaining.count).toBe(0);
+
+      // Valid verification marks email verified without auto-issuing a session (F1)
+      const verifiedEmail = `verified_${Date.now()}@example.com`;
+      const reg2 = await registerAccountHandler({
+        fullName: "Verified User",
+        email: verifiedEmail,
+        password: "Password123!",
+        role: "candidate",
+      });
+      expect(reg2.ok).toBe(true);
+      await new Promise((r) => setTimeout(r, 20));
+      const codeRow = db
+        .prepare("SELECT code FROM email_verifications WHERE email = ? ORDER BY id DESC LIMIT 1")
+        .get(verifiedEmail) as { code: string } | undefined;
+      expect(codeRow?.code).toMatch(/^\d{6}$/);
+      const verifiedRes = await verifyEmailHandler({
+        email: verifiedEmail,
+        code: codeRow!.code,
+      });
+      expect(verifiedRes.ok).toBe(true);
+      expect((verifiedRes as Record<string, unknown>)["token"]).toBeUndefined();
+      const loginAfter = await loginAccountHandler({
+        email: verifiedEmail,
+        password: "Password123!",
+        role: "candidate",
+      });
+      expect(loginAfter.ok).toBe(true);
     } finally {
       if (originalVerEnv !== undefined) {
         process.env["REQUIRE_EMAIL_VERIFICATION"] = originalVerEnv;
