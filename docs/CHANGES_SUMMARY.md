@@ -1,8 +1,8 @@
 # Nirbandha — Accessibility & Security Fixes Summary
 
 **Branch:** `feature/accessibility-enhancements`  
-**Total Fixes:** 19 findings (F1–F19), committed one per fix + formatting cleanup.  
-**Verification:** `npm test` (28 files, 352 tests passing), `npm run typecheck` (0 errors), `npm run lint` (0 errors, 17 pre-existing warnings), `npm run build` (passed).
+**Scope:** 19 security & accuracy fixes (F1–F19) + 2 major accessibility product features (Interview Access Confirmation & Answer Freshness).  
+**Verification:** `npm test` (30 files, 358 tests passing), `npm run typecheck` (0 errors), `npm run lint` (0 errors, 17 pre-existing warnings), `npm run build` (passed).
 
 ---
 
@@ -46,7 +46,29 @@
 
 ---
 
-## 4. Useful Commands for Testing / Setup
+## 4. New Accessibility Features Built
+
+### Feature 1 — Interview Access Confirmation (`c00c42c`, `ad10a37`)
+- **What it is:** A private, per-item accommodation confirmation workflow between the candidate and the hiring employer once an application reaches the **Interview** stage.
+- **Why we built it:** Candidates who request interview accommodations (like *live captions*, *ISL interpreter*, or *written chat questions*) previously had no way to know before the interview whether the employer actually arranged them. Showing *Pending* vs *Confirmed* vs *Cannot provide* prevents last-minute interview exclusion and builds real pre-interview trust without ever exposing private requests publicly or affecting match scores.
+- **How we implemented it:**
+  - **Additive Data Model (`src/lib/jobs.server.ts`, `src/lib/app-state.tsx`):** Added `accommodation_confirmations` (`TEXT NOT NULL DEFAULT '[]'`) to SQLite `job_applications` via safe `ALTER TABLE` and optional `accommodationConfirmations` on MongoDB documents. Legacy applications without this column read cleanly with shared items defaulting to `pending`.
+  - **Strict Server Permissions (`src/lib/jobs.server.ts`, `src/lib/jobs.functions.ts`):** Added `updateInterviewAccommodations` / `updateInterviewAccommodationsHandler` with Zod validation. Only the job's owning employer can update; only works when `status === "Interview"` and for items where `shareAccommodations === true`; `cannot_provide` requires a plain-language reason (`note`) and supports an optional `alternative`. Private to that candidate and employer only.
+  - **Accessible UI (`src/components/interview-accommodations.tsx`, `src/routes/employer.tsx`, `src/routes/applications.tsx`):** Built `EmployerInterviewAccommodations` and `CandidateInterviewAccommodations` using existing `surface-card`, `Button`, `Input`, `Textarea`, and `Badge` primitives. Statuses always pair an icon (`Clock`, `CheckCircle2`, `XCircle`) with clear text (`Pending`, `Confirmed (employer statement)`, `Cannot provide`) — never colour alone — with `aria-live="polite"` feedback.
+  - **Tests (`tests/interview-accommodations.test.ts`):** 4 integration tests covering non-Interview status rejection, wrong employer, unshared items, unrequested items, invalid status, missing reason on `cannot_provide`, legacy empty rows, and owner/candidate visibility.
+
+### Feature 2 — Accessibility Passport Answer Freshness (`5254e29`)
+- **What it is:** Age tracking, staleness warnings (`Needs recheck`), candidate re-ask capability, and one-click employer reconfirmation for Accessibility Passport answers.
+- **Why we built it:** Workplace accessibility changes over time (offices move, tools change, teams rotate). Showing an old employer statement from 8+ months ago without indicating its age can mislead disabled job seekers. Making answer age visible and allowing candidates to request a fresh check keeps the Passport honest without erasing the existing `Met` / `Not met` record.
+- **How we implemented it:**
+  - **Freshness Calculation (`src/lib/passport.ts`):** Added `DEFAULT_ANSWER_STALE_DAYS = 180` (configurable via `PASSPORT_ANSWER_STALE_DAYS`) and `getAnswerFreshness()` returning `{ ageDays, isStale, ageLabel }`. `buildPassport()` attaches `ageDays`, `ageLabel`, and `needsRecheck` while keeping `outcome` (`met` / `not_met` / `unknown`) unchanged.
+  - **Server Re-ask & Reconfirm (`src/lib/passport.server.ts`):** Updated `requestAccessNeedHandler` so candidates can re-ask a need when the existing answer is stale (`ageDays > maxAgeDays`), while still blocking re-asks on fresh answers. Updated `getJobAccessDetailHandler` and `getEmployerAccessInsightsHandler` so stale re-asks surface in the employer inbox with `recheck: true` and `needsRecheck` / `ageLabel` on `answered` items.
+  - **Accessible UI (`src/components/accessibility-passport.tsx`, `src/components/employer-access-dashboard.tsx`):** Shows answer date and age (`today`, `181 days ago`), a `"Needs recheck"` badge (`<Clock />` + text), an `"Ask to recheck"` button for candidates on stale answers, and a `"Reconfirm"` button for employers under **Answers on record** to refresh `answeredAt` to today.
+  - **Tests (`tests/passport-freshness.test.ts`):** Boundary-date tests at 180 days (not stale) vs 181 days (stale), plus full server tests for rejecting fresh re-asks, allowing stale re-asks, surfacing in employer insights, and clearing staleness on reconfirm.
+
+---
+
+## 5. Useful Commands for Testing / Setup
 
 ```bash
 # Run all checks
