@@ -176,6 +176,70 @@
   --mono-5-fg: #3f2a76;
   --mono-6-bg: #e3eed6;
   --mono-6-fg: #2f5a1a;
+
+  /* Home dashboard v2 (Sand). The hero and the control band stay dark in every theme. */
+  --home-hero-bg: #0a2420;
+  --home-hero-fg: #ffffff;
+  --home-hero-muted: #d7ebe5;
+  --home-hero-soft: #bfe3db;
+  --home-hero-accent: #7de0cf;
+  --home-hero-accent-fg: #0a2420;
+  --home-hero-glow: #14b8a6;
+  --home-hero-warm: #fbbf24;
+  --home-hero-pill-bg: #16342f;
+  --home-hero-pill-border: #2f6f64;
+  --home-hero-outline: rgb(255 255 255 / 60%);
+  --home-hero-ring: rgb(125 224 207 / 20%);
+
+  --home-band-bg: #0e2f2b;
+  --home-band-fg: #ffffff;
+  --home-band-muted: #cfe4de;
+  --home-band-soft: #a9cfc7;
+  --home-band-accent: #7de0cf;
+  --home-band-accent-fg: #0a2420;
+  --home-band-card: #163733;
+  --home-band-card-border: #2f6f64;
+  --home-band-track: #2c4d46;
+
+  --home-arch-from: #cdeee3;
+  --home-arch-mid: #7de0cf;
+  --home-arch-to: #14b8a6;
+  --home-arch-line: #0a2420;
+  --home-arch-shadow: rgb(0 0 0 / 45%);
+
+  --home-card-bg: #ffffff;
+  --home-card-fg: #14231f;
+  --home-card-muted: #4a5a55;
+  --home-card-label: #0b5f58;
+  --home-card-border: #e4dccb;
+  --home-card-track: #efe6d6;
+  --home-ink: #14231f;
+  --home-ink-fg: #ffffff;
+
+  --home-ok-bg: #ddf3ec;
+  --home-ok-border: #bfe3db;
+  --home-ok-fg: #0b5f58;
+  --home-wait-bg: #fff4dd;
+  --home-wait-border: #f0d79b;
+  --home-wait-fg: #6b4300;
+  --home-wait-deep: #3b2a00;
+  --home-wait-track: #f0d79b;
+  --home-wait-fill: #e0a21b;
+
+  --home-answer-from: #0f766e;
+  --home-answer-to: #0b5f58;
+  --home-answer-fg: #ffffff;
+  --home-answer-muted: #eaf7f4;
+  --home-answer-soft: #d7f0ea;
+  --home-answer-chip: #2a8079;
+  --home-answer-btn-bg: #ffffff;
+  --home-answer-btn-fg: #0b5f58;
+
+  --home-num-fill: #7de0cf;
+  --home-num-stroke: #0f766e;
+  --home-logo-from: #14b8a6;
+  --home-logo-to: #0b5f58;
+  --home-logo-mark: #ffffff;
 }
 
 .dark {
@@ -258,6 +322,40 @@
   --sidebar-accent-foreground: #f3f1ea;
   --sidebar-border: #2e413b;
   --sidebar-ring: #5fc9bb;
+
+  /* Home dashboard v2 (Midnight). */
+  --home-hero-bg: #08201c;
+  --home-arch-from: #16332d;
+  --home-arch-mid: #14b8a6;
+  --home-arch-to: #0b5f58;
+  --home-arch-line: #d7ebe5;
+  --home-arch-shadow: rgb(0 0 0 / 55%);
+  --home-card-bg: #12211e;
+  --home-card-fg: #f3f1ea;
+  --home-card-muted: #b7c6c0;
+  --home-card-label: #8fe0d0;
+  --home-card-border: #2e413b;
+  --home-card-track: #2e413b;
+  --home-ink: #f3f1ea;
+  --home-ink-fg: #0b1a17;
+  --home-ok-bg: #15332d;
+  --home-ok-border: #2f5548;
+  --home-ok-fg: #8fe0d0;
+  --home-wait-bg: #33270f;
+  --home-wait-border: #6b561f;
+  --home-wait-fg: #f3c66b;
+  --home-wait-deep: #f3e6c8;
+  --home-wait-track: #4a3b16;
+  --home-wait-fill: #e0a21b;
+  --home-answer-btn-bg: #f3f1ea;
+  --home-answer-btn-fg: #0b5f58;
+  --home-band-bg: #0a2521;
+  --home-band-soft: #a9cfc7;
+  --home-band-card: #12322d;
+  --home-band-card-border: #2f6f64;
+  --home-band-track: #2c4d46;
+  --home-num-fill: #7de0cf;
+  --home-num-stroke: #14b8a6;
 }
 
 @layer base {
@@ -331,6 +429,64 @@
   --mono-5-fg: oklch(1 0 0);
   --mono-6-bg: oklch(0.12 0 0);
   --mono-6-fg: oklch(1 0 0);
+
+  /* Home dashboard v2 (Contrast): black surfaces and white or yellow text, 7:1 or more. */
+  --home-hero-bg: #000000;
+  --home-hero-fg: #ffffff;
+  --home-hero-muted: #ffffff;
+  --home-hero-soft: #ffffff;
+  --home-hero-accent: oklch(0.9 0.2 100);
+  --home-hero-accent-fg: #000000;
+  --home-hero-glow: #000000;
+  --home-hero-warm: oklch(0.9 0.2 90);
+  --home-hero-pill-bg: #000000;
+  --home-hero-pill-border: oklch(0.9 0.2 100);
+  --home-hero-outline: #ffffff;
+  --home-hero-ring: #ffffff;
+  --home-band-bg: #000000;
+  --home-band-fg: #ffffff;
+  --home-band-muted: #ffffff;
+  --home-band-soft: #ffffff;
+  --home-band-accent: oklch(0.9 0.2 100);
+  --home-band-accent-fg: #000000;
+  --home-band-card: #000000;
+  --home-band-card-border: #ffffff;
+  --home-band-track: #333333;
+  --home-arch-from: #1a1a1a;
+  --home-arch-mid: #262626;
+  --home-arch-to: #333333;
+  --home-arch-line: #ffffff;
+  --home-arch-shadow: transparent;
+  --home-card-bg: #000000;
+  --home-card-fg: #ffffff;
+  --home-card-muted: #ffffff;
+  --home-card-label: oklch(0.9 0.2 100);
+  --home-card-border: #ffffff;
+  --home-card-track: #333333;
+  --home-ink: #ffffff;
+  --home-ink-fg: #000000;
+  --home-ok-bg: #000000;
+  --home-ok-border: #ffffff;
+  --home-ok-fg: oklch(0.9 0.2 100);
+  --home-wait-bg: #000000;
+  --home-wait-border: oklch(0.9 0.2 100);
+  --home-wait-fg: oklch(0.9 0.2 100);
+  --home-wait-deep: #ffffff;
+  --home-wait-track: #333333;
+  --home-wait-fill: oklch(0.9 0.2 100);
+  --home-answer-from: #000000;
+  --home-answer-to: #000000;
+  --home-answer-fg: #ffffff;
+  --home-answer-muted: #ffffff;
+  --home-answer-soft: #ffffff;
+  --home-answer-chip: #000000;
+  --home-answer-btn-bg: #ffffff;
+  --home-answer-btn-fg: #000000;
+  --home-num-fill: oklch(0.9 0.2 100);
+  --home-num-stroke: oklch(0.9 0.2 100);
+  --home-logo-from: oklch(0.9 0.2 100);
+  --home-logo-to: oklch(0.8 0.18 100);
+  --home-logo-mark: #000000;
 
   color-scheme: dark;
 }
@@ -456,6 +612,47 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
 :focus-visible {
   outline: 3px solid var(--color-brand) !important;
   outline-offset: 3px !important;
+}
+
+/* Home dashboard v2 helpers. All colours come from the theme tokens above. */
+.home-arch {
+  border-radius: 50% 50% 8% 8% / 38% 38% 6% 6%;
+}
+
+.home-arch-inner {
+  border-radius: 50% 50% 7% 7% / 36% 36% 5% 5%;
+  border: 1.5px solid color-mix(in oklab, var(--home-arch-line) 18%, transparent);
+}
+
+.home-arch-inner-2 {
+  border-color: color-mix(in oklab, var(--home-arch-line) 12%, transparent);
+}
+
+.home-ring {
+  background: conic-gradient(
+    var(--home-ring-fill) 0 var(--home-ring-value, 60%),
+    var(--home-ring-track) 0
+  );
+}
+
+.home-num {
+  color: var(--home-num-fill);
+  -webkit-text-stroke: 1.5px var(--home-num-stroke);
+}
+
+/* The hero and the control band are dark, so their focus ring uses the mint accent. */
+[data-home-dark="true"] :focus-visible {
+  outline-color: var(--home-hero-accent) !important;
+}
+
+/* Contrast theme keeps flat black surfaces: no gradients, no glow. */
+.hc [data-home-gradient="true"] {
+  background-image: none !important;
+}
+
+.hc [data-home-hero="true"],
+.hc [data-home-band="true"] {
+  border: 2px solid var(--color-border);
 }
 
 @layer base {

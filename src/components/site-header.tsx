@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Accessibility,
   Building2,
@@ -56,6 +56,34 @@ const EMPLOYER_NAV = [
   { to: "/employer/questions", label: "Questions" },
 ] as const;
 
+/** The logo arch: the doorway shape used across the home dashboard. */
+export function NirbandhaLogo({ className = "size-8 sm:size-9" }: { className?: string }) {
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center transition-transform group-hover:scale-105 ${className}`}
+    >
+      <svg viewBox="0 0 48 48" className="size-full" aria-hidden="true">
+        <defs>
+          <linearGradient id="nb-logo-arch" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--home-logo-from)" />
+            <stop offset="1" stopColor="var(--home-logo-to)" />
+          </linearGradient>
+        </defs>
+        <rect width="48" height="48" rx="14" fill="url(#nb-logo-arch)" />
+        <path
+          d="M14 35V22a10 10 0 0 1 20 0v13"
+          fill="none"
+          stroke="var(--home-logo-mark)"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="24" cy="29.5" r="3.4" fill="var(--home-hero-warm)" />
+      </svg>
+    </span>
+  );
+}
+
 export function SiteHeader() {
   const { savedJobs, theme, setTheme, highContrast, setHighContrast } = useAppState();
   const { user, isLoading, logout } = useAuth();
@@ -68,6 +96,7 @@ export function SiteHeader() {
         ? user.fullName.split(" ")[0]
         : "Account";
   const navItems = isEmployer ? EMPLOYER_NAV : PRIMARY_NAV;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [openQuestions, setOpenQuestions] = useState(0);
 
   // Open question count for the employer header badge. Refreshes while the tab
@@ -141,9 +170,7 @@ export function SiteHeader() {
               className="flex items-center gap-2 group min-w-0 sm:gap-3"
               aria-label="Nirbandha home: Work, without barriers."
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-brand text-brand-foreground transition-transform group-hover:scale-105 shadow-xs sm:size-9">
-                <Accessibility className="size-5" aria-hidden="true" />
-              </span>
+              <NirbandhaLogo />
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-serif text-xl font-bold tracking-tight text-foreground leading-none sm:text-2xl">
@@ -165,33 +192,38 @@ export function SiteHeader() {
             aria-label="Main navigation"
             className="hidden lg:flex min-w-max flex-1 flex-wrap items-center justify-center gap-0.5"
           >
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                data-tour={item.to}
-                className="inline-flex min-h-[48px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium leading-none text-muted-foreground transition-all hover:bg-secondary/80 hover:text-foreground"
-                activeOptions={{ exact: true }}
-                activeProps={{
-                  className: "bg-foreground text-background! font-semibold shadow-xs",
-                }}
-              >
-                {item.label}
-                {item.to === "/saved" && savedJobs.length > 0 && (
-                  <span className="ml-1.5 rounded-full bg-[#7BD3C2] text-[#141817] px-1.5 py-0.2 text-[10px] font-bold border border-foreground/30">
-                    {savedJobs.length}
-                  </span>
-                )}
-                {item.to === "/employer/questions" && openQuestions > 0 && (
-                  <span
-                    data-open-question-badge="true"
-                    className="ml-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-bold leading-none text-foreground"
-                  >
-                    {openQuestions}
-                  </span>
-                )}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = pathname === item.to || (item.to === "/dashboard" && pathname === "/");
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  data-tour={item.to}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-[48px] shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm leading-none transition-all ${
+                    active
+                      ? "bg-foreground font-semibold text-background shadow-xs"
+                      : "font-medium text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
+                  }`}
+                  activeOptions={{ exact: true }}
+                >
+                  {item.label}
+                  {item.to === "/saved" && savedJobs.length > 0 && (
+                    <span className="ml-1.5 rounded-full bg-[#7BD3C2] text-[#141817] px-1.5 py-0.2 text-[10px] font-bold border border-foreground/30">
+                      {savedJobs.length}
+                    </span>
+                  )}
+                  {item.to === "/employer/questions" && openQuestions > 0 && (
+                    <span
+                      data-open-question-badge="true"
+                      className="ml-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-bold leading-none text-foreground"
+                    >
+                      {openQuestions}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Right: Actions, Accessibility, & User Menu */}
