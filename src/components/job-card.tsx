@@ -1,71 +1,168 @@
+import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { Building2, MapPin } from "lucide-react";
-import type { Job } from "@/lib/jobs-data";
+import { Bookmark, BookmarkCheck } from "lucide-react";
+import { jobSourceTag, type Job } from "@/lib/jobs-data";
 import { useAppState } from "@/lib/app-state";
-import { accessibilityFit } from "@/lib/accessibility";
 import { JobTrustBadge } from "@/components/job-trust";
+import { AccessStrip } from "@/components/access-strip";
+import { FitRing } from "@/components/fit-ring";
+import { StatusChip } from "@/components/passport-status";
+import { buildPassport, formatPassportDate } from "@/lib/passport";
+import { normalisePrefs } from "@/lib/prefs";
+import { shortNeedLabel } from "@/lib/need-icons";
+import { companyInitials, monogramTint } from "@/lib/job-card-view";
 
 /**
- * One compact card: title, company, city, work mode, a plain-language
- * summary of how many access needs are met, a small trust label and one
- * "View job" button. Gaze and hand-gesture hooks (data attributes and the
- * card click target) stay unchanged.
+ * One job in the results grid (every job after the featured one).
+ *
+ * Monogram, serif title, meta line, the fit ring and the save button; then one
+ * compact pill per saved need with its status icon, the shared Passport
+ * summary line, the sample tag and trust label, and the two actions.
  */
-export function JobCard({ job }: { job: Job }) {
-  const { profile } = useAppState();
-  const fit = accessibilityFit(profile.accessibilityPreferences, job);
-  const answered = fit.availableCount + fit.notMetCount;
-
-  const needsSummary = !fit.hasPreferences
-    ? "Set your access needs to see what this role meets."
-    : answered > 0
-      ? `${fit.availableCount} of ${answered} answered needs met, ${fit.unknownCount} unknown.`
-      : "The employer has not answered your needs yet.";
+export function JobCard({
+  job,
+  bestMatch = false,
+  style,
+}: {
+  job: Job;
+  bestMatch?: boolean;
+  style?: CSSProperties;
+}) {
+  const { profile, isSaved, toggleSaved } = useAppState();
+  const needs = normalisePrefs(profile.accessibilityPreferences);
+  const saved = isSaved(job.id);
+  const passport = buildPassport(needs, job);
+  const postedLabel = job.postedAt ? `Posted ${formatPassportDate(job.postedAt)}` : job.posted;
+  const tint = monogramTint(job.company);
+  const initials = companyInitials(job.company);
+  const isSample = job.sample === true || job.source === "static";
 
   return (
     <article
       data-job-card="true"
       data-job-id={job.id}
+      data-best-match={bestMatch ? "true" : undefined}
       data-gaze-target="job-card"
-      className="nb-lift rounded-2xl border border-border bg-card p-5 shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:border-[#191716]/30 hover:shadow-[0_18px_40px_-26px_rgba(25,23,22,0.4)] data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand data-[active-card=true]:border-brand"
+      style={style}
+      className="job-card nb-fade-up flex h-full flex-col gap-4 rounded-[32px] border border-border bg-card p-5 shadow-[0_14px_32px_rgb(20_35_31/7%)] sm:p-7"
       aria-labelledby={`job-${job.id}-title`}
     >
-      <h3 id={`job-${job.id}-title`} className="font-serif text-xl font-normal text-foreground">
-        <Link
-          to="/jobs/$jobId"
-          params={{ jobId: job.id }}
-          className="hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      <div className="flex items-center gap-3 sm:gap-4">
+        <span
+          aria-hidden="true"
+          className={`flex size-[52px] shrink-0 items-center justify-center rounded-[16px] font-serif text-xl font-semibold sm:size-[60px] sm:rounded-[18px] sm:text-2xl ${tint}`}
         >
-          {job.title}
-        </Link>
-      </h3>
-
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600 dark:text-stone-400">
-        <span className="flex items-center gap-1 font-medium text-foreground">
-          <Building2 aria-hidden="true" className="size-4 text-stone-500" />
-          {job.company}
+          {initials}
         </span>
-        <span className="flex items-center gap-1">
-          <MapPin aria-hidden="true" className="size-4 text-stone-500" />
-          {job.city}
-        </span>
-        <span className="rounded-full border border-stone-300 px-2.5 py-0.5 text-xs dark:border-stone-700">
-          {job.workMode}
-        </span>
+        <div className="min-w-0 flex-1">
+          <h3
+            id={`job-${job.id}-title`}
+            className="font-serif text-[22px] font-semibold leading-[1.1] text-foreground sm:text-[28px]"
+          >
+            <Link
+              to="/jobs/$jobId"
+              params={{ jobId: job.id }}
+              className="inline-flex min-h-[48px] items-center rounded hover:underline focus-visible:outline-none"
+            >
+              {job.title}
+            </Link>
+          </h3>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            {job.company} · {job.city} · {postedLabel}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {passport.hasNeeds ? (
+            <FitRing job={job} needs={needs} size={64} className="sm:hidden" />
+          ) : null}
+          {passport.hasNeeds ? (
+            <FitRing job={job} needs={needs} size={80} className="hidden sm:block" />
+          ) : null}
+          <button
+            type="button"
+            onClick={() => toggleSaved(job.id)}
+            aria-pressed={saved}
+            aria-label={
+              saved
+                ? `Remove ${job.title} at ${job.company} from saved jobs`
+                : `Save ${job.title} at ${job.company}`
+            }
+            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-secondary focus-visible:outline-none"
+          >
+            {saved ? (
+              <BookmarkCheck aria-hidden="true" className="size-5 text-brand" strokeWidth={1.8} />
+            ) : (
+              <Bookmark aria-hidden="true" className="size-5" strokeWidth={1.8} />
+            )}
+          </button>
+        </div>
       </div>
 
-      <p className="mt-3 text-sm text-foreground">{needsSummary}</p>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-        <JobTrustBadge job={job} />
-        <Link
-          to="/jobs/$jobId"
-          params={{ jobId: job.id }}
-          aria-label={`View job: ${job.title} at ${job.company}`}
-          className="inline-flex min-h-9 items-center rounded-full border border-[#191716] bg-[#7BD3C2] px-4 py-1.5 text-xs font-semibold text-[#141817] shadow-[1px_1px_0px_#141817] transition-all hover:-translate-y-0.5 hover:bg-[#6ec2b1] active:translate-y-0"
+      {passport.hasNeeds ? (
+        <ul
+          aria-label="Your needs for this job"
+          className="flex flex-wrap gap-2"
+          data-need-pills="true"
         >
-          View job
-        </Link>
+          {passport.entries.map((entry) => (
+            <li key={entry.key} className="min-w-0">
+              <StatusChip
+                outcome={entry.outcome}
+                label={shortNeedLabel(entry.key)}
+                dataCardChip
+                className="gap-1.5 px-3 py-1 text-[13px]"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[15px] text-muted-foreground">
+          Set your access needs to see what this role meets.
+        </p>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <AccessStrip job={job} needs={needs} showBar={false} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-border pt-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5" data-card-chip="trust">
+          {jobSourceTag(job) ? (
+            <span
+              data-card-chip={isSample ? "sample" : "employer"}
+              className={
+                isSample
+                  ? "inline-flex items-center rounded-full border border-dashed border-border px-2.5 py-1 text-[12px] text-muted-foreground"
+                  : "inline-flex items-center rounded-full border border-brand/40 bg-brand-soft px-2.5 py-1 text-[12px] font-medium text-brand-ink"
+              }
+            >
+              {jobSourceTag(job)}
+            </span>
+          ) : null}
+          <JobTrustBadge job={job} />
+        </div>
+        <div className="flex w-full flex-row items-center gap-2 sm:w-auto">
+          {passport.unknown > 0 ? (
+            <Link
+              to="/jobs/$jobId"
+              params={{ jobId: job.id }}
+              hash="ask-employer"
+              data-ask-employer="true"
+              aria-label={`Ask employer: ${job.title} at ${job.company}`}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-foreground bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none sm:flex-none"
+            >
+              Ask employer
+            </Link>
+          ) : null}
+          <Link
+            to="/jobs/$jobId"
+            params={{ jobId: job.id }}
+            aria-label={`View job: ${job.title} at ${job.company}`}
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-foreground bg-foreground px-4 text-[15px] font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none sm:flex-none"
+          >
+            View job
+          </Link>
+        </div>
       </div>
     </article>
   );

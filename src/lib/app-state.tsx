@@ -22,6 +22,8 @@ import { applyInputExclusivity } from "./hands-free/input-exclusivity";
 import { type EyeTrackingConfig, DEFAULT_EYE_TRACKING_CONFIG } from "./eye-tracking";
 import { type VoiceNavConfig, DEFAULT_VOICE_NAV_CONFIG } from "./voice";
 import { type CandidateCommuteProfile, DEFAULT_COMMUTE_PROFILE } from "./commute";
+import { usePolling } from "./use-polling";
+import { normalisePrefs } from "./prefs";
 
 export { DEFAULT_VOICE_NAV_CONFIG } from "./voice";
 
@@ -248,6 +250,8 @@ type State = {
   addFeedback: (f: Omit<Feedback, "id" | "date" | "status">) => void;
   hasFeedback: (jobId: string) => boolean;
   allJobs: Job[];
+  publicJobsError: boolean;
+  reloadPublicJobs: () => void;
   findJob: (id: string) => Job | undefined;
   /* Disability & Multi-Modal Accessibility Features */
   dyslexiaFont: boolean;
@@ -342,6 +346,8 @@ function read<T>(fallback: T): T {
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
+  const auth = useOptionalAuth();
+  const signedInEmail = auth?.user?.email ?? "";
   const [hydrated, setHydrated] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("light");
   const [highContrast, setHighContrast] = useState(false);
@@ -352,6 +358,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [applications, setApplications] = useState<Application[]>([]);
   const [employerJobs, setEmployerJobs] = useState<Job[]>([]);
   const [publicJobsLoaded, setPublicJobsLoaded] = useState(false);
+  const [publicJobsError, setPublicJobsError] = useState(false);
+  const [publicJobsReloadKey, setPublicJobsReloadKey] = useState(0);
   const [feedback, setFeedback] = useState<Feedback[]>([]);
   /* Disability & Multi-Modal Accessibility Features */
   const [dyslexiaFont, setDyslexiaFont] = useState(false);
@@ -489,9 +497,52 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setHydrated(true);
   }, []);
 
+  // Load the signed-in candidate's saved profile from the server so a fresh
+  // browser shows the seeded access needs (for example the komal demo account).
+  useEffect(() => {
+    if (!hydrated || !signedInEmail) return;
+    let active = true;
+    (async () => {
+      try {
+        const { getUserProfile } = await import("./auth.functions");
+        const result = await getUserProfile({ data: {} });
+        if (!active || !result?.ok || !result.profile) return;
+        const remote = result.profile as Record<string, unknown>;
+        const serverNeeds = Array.isArray(remote["accessibilityPreferences"])
+          ? normalisePrefs(
+              (remote["accessibilityPreferences"] as unknown[]).filter(
+                (item): item is string => typeof item === "string",
+              ),
+            )
+          : [];
+        setProfile((previous) => {
+          const localHasNeeds = normalisePrefs(previous.accessibilityPreferences).length > 0;
+          return {
+            ...previous,
+            ...(typeof remote["name"] === "string" && remote["name"] && !previous.name
+              ? { name: remote["name"] }
+              : {}),
+            ...(!localHasNeeds && serverNeeds.length
+              ? { accessibilityPreferences: serverNeeds }
+              : {}),
+          };
+        });
+      } catch {
+        // Profile sync is best effort; the local profile stays usable.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [hydrated, signedInEmail]);
+
   useEffect(() => {
     let cancelled = false;
     async function loadPublicJobs() {
+      if (publicJobsReloadKey > 0) {
+        setPublicJobsLoaded(false);
+        setPublicJobsError(false);
+      }
       try {
         const { listPublicJobs } = await import("./jobs.functions");
         const res = await listPublicJobs({ data: undefined });
@@ -503,9 +554,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             const localOnly = prev.filter((j) => !serverIds.has(j.id));
             return [...converted, ...localOnly];
           });
+        } else if (!cancelled) {
+          setPublicJobsError(true);
         }
       } catch {
-        // Fall back gracefully to local/demo state
+        if (!cancelled) setPublicJobsError(true);
       } finally {
         if (!cancelled) setPublicJobsLoaded(true);
       }
@@ -514,7 +567,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [publicJobsReloadKey]);
+
+  // Live updates: refresh public jobs every 5 seconds while the tab is visible,
+  // and at once when the tab regains focus. This makes an employer-published
+  // job (or a new employer answer in the Passport) appear without a reload.
+  usePolling(
+    async () => {
+      try {
+        const { listPublicJobs } = await import("./jobs.functions");
+        const res = await listPublicJobs({ data: undefined });
+        if (!res.ok || !Array.isArray(res.jobs)) return;
+        const { employerJobToJob } = await import("./jobs-data");
+        const converted = res.jobs.map(employerJobToJob);
+        setEmployerJobs((prev) => {
+          const serverIds = new Set(converted.map((job) => job.id));
+          const localOnly = prev.filter((job) => !serverIds.has(job.id));
+          return [...converted, ...localOnly];
+        });
+      } catch {
+        // Keep the last known list; the next tick retries.
+      }
+    },
+    { runOnMount: false },
+  );
 
   useEffect(() => {
     if (!hydrated) return;
@@ -878,6 +954,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       ]),
     hasFeedback: (jobId) => feedback.some((f) => f.jobId === jobId),
     allJobs,
+    publicJobsError,
+    reloadPublicJobs: () => setPublicJobsReloadKey((k) => k + 1),
     findJob: (id) => allJobs.find((j) => j.id === id),
     accessUpdates,
     updateJobAccess: (jobId, keys) =>

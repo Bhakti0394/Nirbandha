@@ -3,11 +3,11 @@ import type { Job } from "@/lib/jobs-data";
 import { jobTrust, trustEvidenceLine } from "@/lib/passport";
 
 const STYLES: Record<number, string> = {
-  0: "bg-secondary text-muted-foreground border-border",
-  1: "bg-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/30",
-  2: "bg-blue-500/10 text-blue-800 dark:text-blue-200 border-blue-500/30",
-  3: "bg-success/15 text-success border-success/30",
-  4: "bg-brand/15 text-brand border-brand/30",
+  0: "bg-secondary text-foreground border-border",
+  1: "bg-warning/15 text-foreground border-warning/60",
+  2: "bg-brand-soft text-brand-ink border-brand/40",
+  3: "bg-brand-soft text-brand-ink border-brand/50",
+  4: "bg-brand text-brand-foreground border-brand",
 };
 
 function TrustIcon({ level }: { level: number }) {
@@ -27,7 +27,7 @@ export function AccessCommitmentsBadge({ job }: { job: Job }) {
   if (!job.accessCommitment) return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/15 px-2.5 py-1 text-xs font-semibold text-success"
+      className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/15 px-2.5 py-1 text-base font-semibold text-foreground"
       title="All six core access needs are listed or answered by this employer for this role."
     >
       <BadgeCheck aria-hidden="true" className="size-3.5" />
@@ -41,7 +41,7 @@ export function JobTrustBadge({ job, showEvidence = false }: { job: Job; showEvi
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${STYLES[trust.level]}`}
+        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0 text-sm font-semibold ${STYLES[trust.level]}`}
         title={trust.description}
       >
         <TrustIcon level={trust.level} />
@@ -49,7 +49,7 @@ export function JobTrustBadge({ job, showEvidence = false }: { job: Job; showEvi
       </span>
       <AccessCommitmentsBadge job={job} />
       {showEvidence ? (
-        <span className="text-xs text-muted-foreground">{trustEvidenceLine(trust)}</span>
+        <span className="text-base text-muted-foreground">{trustEvidenceLine(trust)}</span>
       ) : null}
     </div>
   );

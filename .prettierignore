@@ -6,3 +6,5 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+scripts/snap*.mjs
+docs/jobs/visual-results.json

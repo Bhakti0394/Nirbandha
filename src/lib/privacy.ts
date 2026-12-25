@@ -57,7 +57,7 @@ export function privacyRows(profile: Profile): PrivacyRow[] {
       value: profile.pronouns || "Not added",
       mode: "toggle",
       field: "sharePronouns",
-      help: "Optional. Never used in matching or ranking.",
+      help: "Optional. The skills match score never uses it.",
     },
     {
       key: "gender",

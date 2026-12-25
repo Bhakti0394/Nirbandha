@@ -27,7 +27,10 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "reset-demo": "node scripts/reset-demo.mjs",
+    "test:e2e": "node e2e/loop.mjs && node e2e/a11y.mjs && node e2e/ui-checks.mjs && node e2e/keyboard.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -91,6 +94,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.13.1",
     "@types/better-sqlite3": "^9.6.0",
@@ -107,6 +111,7 @@
     "globals": "^15.15.0",
     "jsdom": "^29.1.1",
     "nitro": "3.0.260603-beta",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",

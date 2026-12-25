@@ -75,7 +75,7 @@ describe("Search Engine (filterJobs)", () => {
 
   it("labels bundled examples as demos regardless of their legacy accessibility source", () => {
     for (const job of JOBS) {
-      expect(jobListingSource(job)).toBe("Demo listing");
+      expect(jobListingSource(job)).toBe("Sample listing");
     }
     const webSample = JOBS.find((job) => job.accessSource === "Discovered via web search")!;
     expect(jobAccessAttribution(webSample)).toMatch(/not confirmed/);
@@ -90,6 +90,7 @@ describe("Search Engine (filterJobs)", () => {
     };
 
     expect(jobListingSource(job)).toBe("Employer-posted listing");
+    expect(jobListingSource({ ...job, sample: true })).toBe("Sample listing");
     expect(jobAccessAttribution(job)).toMatch(/reported in the employer listing/);
     expect(jobAccessAttribution({ ...job, accessUpdated: true })).toMatch(/unavailable/);
   });

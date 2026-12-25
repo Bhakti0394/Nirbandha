@@ -10,19 +10,49 @@ with, for example `http://localhost:8080/`.
 1. Open `/`. Read the tagline and the hero. Press **Find Accessible Jobs**.
 2. On `/jobs`, type `developer` in the search box. Add one filter under **Accessibility support**,
    for example "Screen reader friendly".
-3. Open the first result. The top of the page shows the job title, the company, **Apply now** and
-   **Save**.
-4. Read the next card: **Your Accessibility Passport**. It reads "N met • N not met • N unknown" and
-   gives each need a badge and a **Source** line with a date.
-5. Press **Read Passport aloud**. Stop it with **Stop reading**.
-6. Open **Before you apply**. Read the matched skills, the missing accessibility details and the
-   suggested question. Press **Copy** if you want the question.
+3. Open the first result with **View job**. The header card shows the job title, the company, the
+   fit ring, **Your verdict**, **Apply now**, **Save job**, **Listen to this job** and
+   **Accessible view**.
+4. Read the right column: **Accessibility Passport** says "X of N confirmed" and gives each need a
+   status, source and date. Below it, **Skills match** shows how many required skills you list.
+5. Press **Ask the employer** in the verdict bar, the Passport card or a job card to jump to the
+   **Questions about this job** composer with an unknown need preselected. Press **Alt + R** to hear
+   the Passport.
+6. Open **Accessibility details** to see only what the employer stated, and **Prepare to apply**
+   for your skills gaps, questions to ask and a 6-item checklist.
 7. Press the **Hands-free** button at the bottom of the screen. Try Hand, Eye or Voice, one at a
    time. Press it again to release the camera and microphone.
 8. Open the footer link **Privacy**. Read **Privacy preview** and the India rights guide under
    **Rights & Protections in India (RPwD Act 2016)**.
 9. Press the **?** button in the header for the accessibility and privacy guide, or the account
    menu → **Resume** → **Build a resume** to make an accessible resume.
+
+## Home dashboard
+
+- **What it is:** the page after sign-in, at `/` and `/dashboard`. It shows your access needs at a
+  glance, what changed since your last visit, matched roles and the hands-free controls.
+- **Who uses it:** candidates. Signed-out visitors see the same page with a **Create an account**
+  card instead of the live cards.
+- **Steps:**
+  1. Sign in as a candidate. The header shows **Dashboard** as the active tab.
+  2. Read the hero. Press **Find accessible jobs** to open `/jobs`, or **Set my access needs** to
+     choose your needs in a dialog, then press **Save my needs**.
+  3. In **Since you were last here**, read the dark teal card for the latest employer answer to
+     your question, **New for you** for how many jobs posted since your last visit fit your needs,
+     and **Your resume** for how many of the 8 Resume Builder questions have an answer.
+  4. Press **Continue by voice** in the resume card to open the Resume Builder in Speak mode. With
+     no answers yet the card shows **Start your resume** instead.
+  5. In **Roles that fit you**, press **Ask employer** to open the job's question box or **View
+     job** to open the job page. Press **See all N jobs** to open `/jobs`.
+  6. In **No mouse? No problem.** press **Try hand control**, **Try eye control** or **Try voice
+     control**. Press the same button again, now **Turn off hand control** and so on, to stop it.
+     Only one mode runs at a time.
+- **What you see:** the answer card names the company and the change, for example "Quiet workspace
+  is now Met". Each role card shows a fit ring with the confirmed count from the Passport. Mode
+  status reads **Off** or **On**.
+- **Limits:** the hero Passport card is a sample, tagged **Sample**, and its three chips are tagged
+  **Example**. **New for you** counts jobs only from the second visit on the same device. The resume
+  count needs answers saved in your profile.
 
 ## Sign up and sign in as a candidate
 
@@ -37,9 +67,10 @@ with, for example `http://localhost:8080/`.
   5. Press the create button.
   6. If `REQUIRE_EMAIL_VERIFICATION=true`, enter the 6-digit code. Otherwise you are signed in.
 - **What you see:** the header shows your first name and the account menu opens with **Profile &
-     Resume**, **My Applications**, **Saved Roles** and **Resume**.
-- **Limits:** the demo candidate account has no usable password, so create your own. Passkeys need a
-  device with a platform authenticator; you can skip setup with **Skip biometric sign-in for now**.
+  Resume**, **My Applications**, **Saved Roles** and **Resume**.
+- **Limits:** the demo accounts use the public password `demo1234`. Create your own account for a
+  real application. Passkeys need a device with a platform authenticator; you can skip setup with
+  **Skip biometric sign-in for now**.
 
 ## Sign up and sign in as an employer
 
@@ -82,54 +113,147 @@ with, for example `http://localhost:8080/`.
 - **Who uses it:** candidates.
 - **Where:** `/jobs`.
 - **Steps:**
-  1. Type a role, a skill or a city in the search box, or press the microphone and speak.
-  2. Open **Job filters** and choose from **Location & work mode** (Remote, Hybrid, On-site),
-     **Employment type**, **Experience**, **City** and **Accessibility support**.
-  3. Press a job title to open the job.
-  4. On the job page, press **Save** to add it to **Saved** in the header.
-  5. Press **Listen** on the job page to hear the description.
+  1. Type a role, a skill or a city in the search box on the dark hero band, or press the microphone
+     and speak. Press **Find jobs**.
+  2. Your saved access needs show as chips under **Matching your needs**. Press **Edit** to change
+     them.
+  3. Open **Filters** (or the filter rail on a wide screen) and choose from **City**, **Job type**,
+     **Work mode**, **Experience** and **Accessibility support**. Removable chips show the active
+     filters; press **Clear all** to reset.
+  4. Sort with **Sort: Best fit**. Press the **i** button to read how sorting works.
+  5. Press a job title or **View job** to open the job.
+  6. On the job page, press **Save job** to add it to **Saved** in the header.
+  7. Press **Listen to this job** on the job page to hear the description.
 - **What you see:** the result count changes as you type. **Job filters cleared.** appears after a
-  reset.
+  reset. Sample listings are labelled **Sample listing**.
 - **Limits:** filters only use what the employer stated. A missing answer shows as unknown, not as a
   match.
+
+## Job detail page
+
+- **What it is:** one page that answers "Should I apply?". The header card holds the job, the fit
+  ring ("3/5 confirmed") and **Your verdict**. The verdict bar reads, for example, "Fits 3 of your 5
+  access needs. 2 are not stated yet, so ask the employer before you apply."
+- **Who uses it:** candidates.
+- **Where:** open any job from `/jobs` (job title or **View job**).
+- **Steps:**
+  1. Read **Your verdict**. The colour follows the result: mint (all met), amber (some unknown) or
+     red (some not met). An icon and the sentence always state the result too.
+  2. Use the action row: **Apply now**, **Save job**, **Listen to this job** (read-aloud) and
+     **Accessible view**.
+  3. Read **About the role**. Empty sub-headings are hidden.
+  4. Open **Accessibility details** to see what the employer stated, with source and date, plus one
+     row for what is not stated yet. Press **Choose what to ask**.
+  5. Open **Prepare to apply** for the skills gap, the questions to ask and a short checklist.
+  6. Press **Edit needs** in the Passport to change your access needs.
+- **What you see:** only **About the role** is open on load. At 390px a bottom bar keeps **Apply
+  now** and **Ask employer** in reach.
+- **Limits:** the page shows no compatibility percentage. Every count comes from the Accessibility
+  Passport. Nothing is called verified.
 
 ## Accessibility Passport
 
 - **What it is:** your stated needs checked against one job.
 - **Who uses it:** candidates.
-- **Where:** every job page, the card titled **Your Accessibility Passport**.
+- **Where:** every job page, the card titled **Accessibility Passport** in the right column.
 - **Steps:**
-  1. If you have not chosen needs, use the picker in the card and choose any that apply.
-  2. Read the summary line: "N met • N not met • N unknown".
-  3. Read each need. A badge says **Met**, **Not met** or **Unknown**.
-  4. Read **Source** and the date. The source is the employer or an applied candidate.
-  5. Press **Read Passport aloud** to hear the whole card.
-- **What you see:** unknown needs offer **Ask this employer** when the listing has an employer
-  account.
+  1. If you have not chosen needs, press **Add your needs**.
+  2. Read the heading: "X of N confirmed", then "N not met · N unknown".
+  3. Read each need. The status says **Met**, **Not met** or **Unknown** with an icon.
+  4. Read the source and date: for example "Employer claim · 14 December 2026" or
+     "Listing · 14 December 2026".
+  5. Press **Alt + R** (or the hands-free "Read Passport aloud" action) to hear the card.
+- **What you see:** when at least one need is unknown, **Ask the employer** appears in the card and
+  in the verdict bar. Both scroll to the composer in **Questions about this job** with the need
+  preselected. When an employer answer arrives, the card updates on its own and briefly shows
+  **Updated by an employer answer** (no animation under reduced motion).
 - **Limits:** the Passport repeats what was stated. It is not an audit. **Unknown** is not a "no".
+  A Hybrid or Remote listing meets **Remote or hybrid work** with source **Listing**.
 
 ### Source and date
 
 **Source** names who provided the detail: the employer listing, or a candidate who applied. The date
 is when it was saved. An old date means the answer may be out of date; ask again if it matters.
 
-## Ask the employer
+## Questions about this job (candidate Q&A)
 
-- **What it is:** one public question per unknown need.
-- **Who uses it:** a signed-in candidate asks. The employer answers.
-- **Where:** the **Ask this employer** button under an unknown need.
+- **What it is:** a public question and answer thread on every job page.
+- **Who uses it:** anyone can read it. A signed-in candidate asks; the employer answers.
+- **Where:** the **Questions about this job** section on `/jobs/<job id>`, under **About the role**.
 - **Steps:**
-  1. Sign in as a candidate.
-  2. Open a job and find an unknown need.
-  3. Press **Ask this employer**.
-  4. Read the toast: "Question sent. The employer's answer will appear here with its date."
-  5. As the employer, open **Employer portal** → **Candidate questions**.
-  6. Choose **We provide this** or **We do not provide this**, then **Save answer**.
-  7. Return to the job page as the candidate.
-- **What you see:** the button changes to **Question sent**, and the employer's statement appears
-  with its date and a count of confirmations and disputes.
-- **Limits:** one question per need per candidate. Some demo listings have no employer account to
-  answer.
+  1. Read the thread. Each entry shows the question, "A candidate", a relative time, and either
+     the employer answer (employer badge, company, date, answer text, and a chip such as
+     "Passport updated: Keyboard-friendly application is now Met") or **Waiting for the employer**.
+  2. To ask, sign in as a candidate. Signed-out visitors see **Sign in to ask**; after sign-in the
+     app returns you to the same job and composer.
+  3. Press **Ask the employer** in the verdict bar, the Passport card or the job card, or open the
+     section yourself. The **Your question is about** chips list your unknown needs, plus
+     **Something else**. The need you clicked from is preselected.
+  4. Type your question (up to 500 characters, live counter) and press **Send question**.
+  5. Wait on the page. An employer answer appears without a refresh (5-second poll while the tab is
+     visible), the Passport card updates, and a screen reader hears "New answer from <company>".
+  6. Use **Report** on a question to hide it until review.
+- **What you see:** "Public to all candidates. No name shown." Your name, account, profile and
+  access needs are never sent to the employer by the Q&A flow. Every entry shows "A candidate".
+- **Limits:** a question needs 5 to 500 characters. Links are blocked ("Links are not allowed in
+  questions."), basic profanity is blocked, and asking is rate limited to 5 questions per job per
+  day and 20 questions per day in total. Sample listings have no employer inbox; the loop job
+  serves real questions.
+
+## Post a job (employer)
+
+- **What it is:** a 3-step form that publishes a job with accessibility statements.
+- **Who uses it:** approved employer accounts.
+- **Where:** **Post a job** in the employer header, or `/employer/post`.
+- **Steps:**
+  1. **Role:** title, description, responsibilities (one per line), required and preferred skills,
+     city, work mode (Remote, Hybrid or On-site), employment type, experience and salary range.
+  2. **Accessibility:** for each of the 30 standard needs choose **Yes**, **No** or **Not sure yet**,
+     and add an optional note (max 200 characters). Seven needs show first; **Show 23 more items**
+     reveals the rest. Add the contact email for access questions. The preview card on the right
+     uses the candidate components and says how many items are stated (for example "4/30").
+  3. **Review and publish:** check the summary and the preview, then press **Publish job**.
+  - **Save draft** keeps the job private. Drafts save automatically once the role fields are
+    filled. **Back to role** / **Back to accessibility** move between steps.
+- **What you see:** after publishing, the job appears in `/jobs` for signed-in and signed-out
+  visitors with the tag **Posted by the employer** (sample listings keep **Sample listing**).
+  Changing a statement later updates its stated date.
+- **Limits:** server validation checks required fields, lengths and the work mode. A pending
+  employer account can prepare a draft but cannot publish until an admin approves the company.
+
+## My jobs (employer)
+
+- **What it is:** the list of your jobs with status and open question counts.
+- **Where:** **My jobs** in the employer header, or `/employer/jobs`.
+- **Steps:** press **Edit** to reopen the 3-step form, **Publish** for a draft, **Unpublish** to
+  return a published job to draft, **Close** to stop it, or **View job** to open the public page.
+- **What you see:** each card shows **Draft**, **Published** or **Closed**, the stated count and a
+  link such as "2 questions need an answer".
+
+## Candidate questions inbox (employer)
+
+- **What it is:** the inbox for answering public candidate questions.
+- **Who uses it:** employer accounts, for their own jobs only.
+- **Where:** **Questions** in the employer header (with a badge counting open questions), or
+  `/employer/questions`.
+- **Steps:**
+  1. Use the counters (**need an answer** / **answered**), the pills (**Needs an answer**,
+     **Answered**, **All**) and the job selector to filter. On mobile the list opens first; use
+     **Back to questions** to return to it.
+  2. Pick a question on the left. Read the question, the job, "A candidate", the time, the related
+     need and its current state.
+  3. Type the answer (plain text, max 600 characters, live counter).
+  4. Under **What does this mean for the Passport?** choose **Met**, **Not met** or **Don't change**
+     (default). If the need is currently Unknown you must choose Met or Not met before publishing.
+     The green sentence says exactly what candidates will see.
+  5. Tick **I confirm this answer is accurate. Nirbandha does not verify it.**
+  6. Press **Save draft**, or **Publish answer**.
+- **What you see:** publishing shows a toast and moves to the next open question. The answer
+  appears in the public thread; with Met or Not met the Passport shows source **Employer answered**
+  and today's date for every candidate, and the open count goes down.
+- **Limits:** you never see who asked or their access needs. You can only read and answer
+  questions for your own jobs. Questions from candidates arrive on their own within 5 seconds
+  while the inbox tab is visible.
 
 ## Confirm or dispute a claim
 
@@ -148,20 +272,18 @@ is when it was saved. An old date means the answer may be out of date; ask again
 
 ## Before You Apply
 
-- **What it is:** a short briefing and one question, built from the listing only, plus your sharing
-  choices.
+- **What it is:** the old preparation dialog has been replaced by **Prepare to apply** on the job
+  page. It shows the skills gap, the unknown needs to ask about and a 6-item checklist.
 - **Who uses it:** candidates.
-- **Where:** **Before you apply** on the job page.
+- **Where:** the **Prepare to apply** section on the job page.
 - **Steps:**
-  1. Press **Before you apply**.
-  2. Read the matched skills and the skills the role asks for.
-  3. Read the accessibility details the employer did not provide.
-  4. Read the suggested question, and press **Copy** to keep it.
-  5. Close the dialog and apply when you are ready.
-- **What you see:** the dialog title reads "Before you apply: <job title>". With `GEMINI_API_KEY` set
-  it also shows an **AI preparation summary**; without a key it shows the standard summary.
-- **Limits:** it never invents an employer claim. It cannot tell you whether the workplace is
-  reachable for you.
+  1. Open **Prepare to apply**.
+  2. Read step 1 (skills match), step 2 (questions to ask) and step 3 (final checklist).
+  3. Use **Ask the employer** in step 2 when there are unknown needs.
+- **What you see:** three summary chips: "Skills: X of Y required", "N questions to ask" and
+  "Checklist X of 6".
+- **Limits:** the AI preparation summary is no longer on the job page. The section never invents an
+  employer claim and cannot tell you whether the workplace is reachable for you.
 
 ## Application page scan (employers)
 
@@ -243,56 +365,56 @@ is when it was saved. An old date means the answer may be out of date; ask again
 
 ### Hand mode quick reference
 
-| Action | How |
-| --- | --- |
-| Point | Raise your index finger and move your hand |
-| Click | Hold the pointer still over a control |
-| Scroll | Hold two fingers up |
-| Pause | Make a fist |
+| Action | How                                        |
+| ------ | ------------------------------------------ |
+| Point  | Raise your index finger and move your hand |
+| Click  | Hold the pointer still over a control      |
+| Scroll | Hold two fingers up                        |
+| Pause  | Make a fist                                |
 
 ### Eye mode quick reference
 
-| Action | How |
-| --- | --- |
-| Point | Look at a control |
-| Click | Hold your gaze on it |
+| Action | How                                           |
+| ------ | --------------------------------------------- |
+| Point  | Look at a control                             |
+| Click  | Hold your gaze on it                          |
 | Scroll | Use the scroll bands or the on-screen buttons |
 
 ### Voice quick reference
 
 Say the wake word first: **Hey Janvi**, **Janvi** or **Computer**.
 
-| Say | Result |
-| --- | --- |
-| `help` | Lists the commands |
-| `open jobs` | Opens `/jobs` |
-| `go to dashboard` | Opens `/dashboard` |
-| `open my profile` | Opens `/profile` |
-| `my applications` | Opens `/applications` |
-| `resume match` | Opens `/resume-match` |
-| `employer portal` | Opens `/employer` |
-| `privacy` | Opens `/privacy` |
-| `go home` | Opens `/` |
-| `search for designer` | Searches jobs |
-| `type Mumbai` | Types into the focused field |
-| `clear search` | Clears the search box |
-| `submit` | Submits the focused form |
-| `next job` / `previous job` | Moves through the results |
-| `open job` / `open job 2` / `open the first job` | Opens a job |
-| `click Save` | Clicks a control by its text |
-| `click 3` | Clicks the control with badge 3 |
-| `show numbers` / `hide numbers` | Turns the numbered badges on or off |
-| `scroll down` / `scroll up` / `scroll to top` / `scroll to bottom` | Scrolls the page |
-| `go back` / `go forward` / `reload` | Browser history and reload |
-| `read page` | Reads the page aloud |
-| `read passport` | Reads the Passport aloud |
-| `stop reading` | Stops speech |
-| `high contrast` / `dark mode` / `dyslexia font` | Changes display settings |
-| `reading ruler` / `live captions` / `distraction free` | Toggles a reading aid |
-| `increase text` / `decrease text` / `normal font` | Changes text size |
-| `accessibility` | Opens the accessibility panel |
-| `sleep` / `stop listening` | Stops listening until you say **wake up** |
-| `turn off voice` | Turns voice control off |
+| Say                                                                | Result                                    |
+| ------------------------------------------------------------------ | ----------------------------------------- |
+| `help`                                                             | Lists the commands                        |
+| `open jobs`                                                        | Opens `/jobs`                             |
+| `go to dashboard`                                                  | Opens `/dashboard`                        |
+| `open my profile`                                                  | Opens `/profile`                          |
+| `my applications`                                                  | Opens `/applications`                     |
+| `resume match`                                                     | Opens `/resume-match`                     |
+| `employer portal`                                                  | Opens `/employer`                         |
+| `privacy`                                                          | Opens `/privacy`                          |
+| `go home`                                                          | Opens `/`                                 |
+| `search for designer`                                              | Searches jobs                             |
+| `type Mumbai`                                                      | Types into the focused field              |
+| `clear search`                                                     | Clears the search box                     |
+| `submit`                                                           | Submits the focused form                  |
+| `next job` / `previous job`                                        | Moves through the results                 |
+| `open job` / `open job 2` / `open the first job`                   | Opens a job                               |
+| `click Save`                                                       | Clicks a control by its text              |
+| `click 3`                                                          | Clicks the control with badge 3           |
+| `show numbers` / `hide numbers`                                    | Turns the numbered badges on or off       |
+| `scroll down` / `scroll up` / `scroll to top` / `scroll to bottom` | Scrolls the page                          |
+| `go back` / `go forward` / `reload`                                | Browser history and reload                |
+| `read page`                                                        | Reads the page aloud                      |
+| `read passport`                                                    | Reads the Passport aloud                  |
+| `stop reading`                                                     | Stops speech                              |
+| `high contrast` / `dark mode` / `dyslexia font`                    | Changes display settings                  |
+| `reading ruler` / `live captions` / `distraction free`             | Toggles a reading aid                     |
+| `increase text` / `decrease text` / `normal font`                  | Changes text size                         |
+| `accessibility`                                                    | Opens the accessibility panel             |
+| `sleep` / `stop listening`                                         | Stops listening until you say **wake up** |
+| `turn off voice`                                                   | Turns voice control off                   |
 
 Voice also accepts near-misses, such as `open joe` for `open job`. When the match is weak, the panel
 shows a **Did you mean** suggestion.
@@ -345,19 +467,19 @@ shows a **Did you mean** suggestion.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Alt + H` | Open or close the Hands-free menu |
-| `Alt + D` | Save or unsave the current job |
-| `Alt + A` | Apply to the current job |
-| `Alt + P` | Pause or resume hand mode |
-| `Alt + G` | Open Hands-free settings |
-| `Alt + K` | Previous job |
-| `Alt + J` | Next job |
-| `Alt + O` | Open the highlighted job |
-| `Alt + R` | Read the Passport aloud |
-| `Alt + S` | Stop reading |
-| `Alt + B` | Go back |
-| `Alt + Up` / `Alt + Down` | Resize the reading ruler |
+| Shortcut                  | Action                            |
+| ------------------------- | --------------------------------- |
+| `Alt + H`                 | Open or close the Hands-free menu |
+| `Alt + D`                 | Save or unsave the current job    |
+| `Alt + A`                 | Apply to the current job          |
+| `Alt + P`                 | Pause or resume hand mode         |
+| `Alt + G`                 | Open Hands-free settings          |
+| `Alt + K`                 | Previous job                      |
+| `Alt + J`                 | Next job                          |
+| `Alt + O`                 | Open the highlighted job          |
+| `Alt + R`                 | Read the Passport aloud           |
+| `Alt + S`                 | Stop reading                      |
+| `Alt + B`                 | Go back                           |
+| `Alt + Up` / `Alt + Down` | Resize the reading ruler          |
 
 These shortcuts do not fire while you type in a field.

@@ -1,0 +1,205 @@
+{
+  "base": "http://127.0.0.1:8080",
+  "flows": {
+    "signedOut": {
+      "clicksToMatchedList": 3,
+      "secondsToMatchedList": 12,
+      "noNeedsHeading": "Not matched to your needs yet",
+      "calloutVisible": true,
+      "coachStripShown": true,
+      "coachAskShown": true,
+      "coachAfterReload": 0,
+      "jobsHeading": "20 jobs fit your needs"
+    },
+    "welcome": {
+      "email": "firstrun.1797688467236.4@example.com",
+      "landedOn": "/welcome",
+      "interactionsAfterSignUp": 3,
+      "secondsSignUpToMatched": 10,
+      "matchedHeading": "20 jobs fit your needs",
+      "coachShownBeforeDismiss": 1,
+      "coachAfterReload": 0,
+      "openedJobWithUnknownNeed": true,
+      "passportVisible": true,
+      "askedEmployer": "no unknown need button on this job",
+      "unknownNeedShown": true
+    },
+    "skipAll": {
+      "email": "firstrun.1797688483698.971@example.com",
+      "landedOn": "/welcome",
+      "landedAfterSkip": "/jobs",
+      "heading": "Not matched to your needs yet",
+      "cards": 10
+    }
+  },
+  "tasks": {
+    "matchedList": {
+      "firstCardHasBestMatch": true,
+      "firstCardSummary": "2 of 2 confirmed · 0 not met · 0 unknown"
+    },
+    "filters": {
+      "hybridBengaluru": {
+        "filterActions": 4,
+        "resultText": "1 job fits your needs"
+      },
+      "clearAllClicks": 1,
+      "clearedText": "20 jobs fit your needs"
+    },
+    "remote": {
+      "interactions": 3,
+      "firstCardIsRemote": true,
+      "openedUrl": "/jobs/demo-job-kaveri-analyst"
+    }
+  },
+  "axe": [
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "metrics": {
+    "390": {
+      "fold": {
+        "top": 521,
+        "bottom": 833,
+        "height": 312,
+        "viewportHeight": 844,
+        "fullyVisible": true
+      },
+      "controlsAboveFoldCount": 6,
+      "controlsAboveFold": [
+        "job-search",
+        "Search jobs with your voice. Voice s",
+        "Find jobsFind",
+        "Edit",
+        "More filters",
+        "Sort jobs"
+      ],
+      "smallTargets": [],
+      "nestedScrollers": [],
+      "smallText": [],
+      "contrastFailures": [],
+      "contrastChecked": 77,
+      "horizontalOverflow": false,
+      "scrollWidth": 390,
+      "innerWidth": 390
+    },
+    "768": {
+      "fold": {
+        "top": 490,
+        "bottom": 762,
+        "height": 272,
+        "viewportHeight": 1024,
+        "fullyVisible": true
+      },
+      "controlsAboveFoldCount": 7,
+      "controlsAboveFold": [
+        "job-search",
+        "Search jobs with your voice. Voice s",
+        "Find jobsFind",
+        "Edit",
+        "Job type",
+        "More filters",
+        "Sort jobs"
+      ],
+      "smallTargets": [],
+      "nestedScrollers": [],
+      "smallText": [],
+      "contrastFailures": [],
+      "contrastChecked": 77,
+      "horizontalOverflow": false,
+      "scrollWidth": 768,
+      "innerWidth": 768
+    },
+    "1440": {
+      "fold": {
+        "top": 490,
+        "bottom": 762,
+        "height": 272,
+        "viewportHeight": 900,
+        "fullyVisible": true
+      },
+      "controlsAboveFoldCount": 7,
+      "controlsAboveFold": [
+        "job-search",
+        "Search jobs with your voice. Voice s",
+        "Find jobsFind",
+        "Edit",
+        "Job type",
+        "More filters",
+        "Sort jobs"
+      ],
+      "smallTargets": [],
+      "nestedScrollers": [],
+      "smallText": [],
+      "contrastFailures": [],
+      "contrastChecked": 77,
+      "horizontalOverflow": false,
+      "scrollWidth": 1440,
+      "innerWidth": 1440
+    }
+  },
+  "screenshots": [
+    "first-run-01-home-signed-out.png",
+    "first-run-02-jobs-no-needs.png",
+    "first-run-03-jobs-needs-saved-coach.png",
+    "first-run-04-hybrid-bengaluru.png",
+    "first-run-05-remote-job-detail.png",
+    "first-run-06-welcome-step-1.png",
+    "first-run-07-welcome-step-2.png",
+    "first-run-08-welcome-step-3.png",
+    "first-run-09-jobs-matched.png",
+    "first-run-10-job-passport.png",
+    "first-run-12-skip-all-jobs.png",
+    "after-jobs-v2-1440-light.png",
+    "after-jobs-v2-768-light.png",
+    "after-jobs-v2-390-light.png",
+    "after-jobs-v2-1440-dark.png",
+    "after-jobs-v2-768-dark.png",
+    "after-jobs-v2-390-dark.png",
+    "after-jobs-v2-1440-hc.png",
+    "after-jobs-v2-768-hc.png",
+    "after-jobs-v2-390-hc.png"
+  ]
+}

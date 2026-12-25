@@ -182,7 +182,7 @@ function LoginPage() {
         window.location.assign(redirect);
         return;
       }
-      navigate({ to: pendingRole === "employer" ? "/employer" : "/dashboard" });
+      navigate({ to: pendingRole === "employer" ? "/employer" : "/welcome" });
     } catch (passkeyError) {
       const details = getRequestError(passkeyError, "").toLowerCase();
       setError(
@@ -297,7 +297,14 @@ function LoginPage() {
         window.location.assign(redirect);
         return;
       }
-      navigate({ to: result.user.role === "employer" ? "/employer" : "/dashboard" });
+      navigate({
+        to:
+          result.user.role === "employer"
+            ? "/employer"
+            : mode === "register"
+              ? "/welcome"
+              : "/dashboard",
+      });
     } catch (requestError) {
       setError(
         getRequestError(requestError, "We couldn't complete your request. Please try again."),
@@ -335,7 +342,7 @@ function LoginPage() {
           window.location.assign(redirect);
           return;
         }
-        window.location.assign(res.user?.role === "employer" ? "/employer" : "/dashboard");
+        window.location.assign(res.user?.role === "employer" ? "/employer" : "/welcome");
       }, 600);
     } catch {
       setError("Failed to verify email code. Please try again.");

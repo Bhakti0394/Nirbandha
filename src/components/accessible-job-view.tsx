@@ -1,10 +1,14 @@
-import { ACCESS_FEATURES, INCLUSION_FEATURES, type Job } from "@/lib/jobs-data";
+import { INCLUSION_FEATURES, type Job } from "@/lib/jobs-data";
+import { useAppState } from "@/lib/app-state";
+import { PassportEntryList } from "@/components/accessibility-passport";
+import { jobAccessAttribution } from "@/lib/jobs-data";
 
 /**
  * An alternative, strictly structured presentation of a listing. The original
  * description stays available — this is a second way to read the same facts.
  */
 export function AccessibleJobView({ job }: { job: Job }) {
+  const { profile } = useAppState();
   const blocks: { heading: string; items: string[] }[] = [
     { heading: "Role", items: [job.title] },
     { heading: "Company", items: [job.company] },
@@ -17,9 +21,7 @@ export function AccessibleJobView({ job }: { job: Job }) {
     },
     {
       heading: "Accessibility",
-      items: job.access.length
-        ? job.access.map((a) => `${ACCESS_FEATURES[a]} (${job.accessSource.toLowerCase()})`)
-        : ["Not provided by the employer"],
+      items: [jobAccessAttribution(job)],
     },
     {
       heading: "Inclusion",
@@ -53,6 +55,21 @@ export function AccessibleJobView({ job }: { job: Job }) {
               ))}
             </ul>
           )}
+          {b.heading === "Accessibility" ? (
+            <div className="mt-3 rounded-xl border border-border bg-card/40 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Your Accessibility Passport
+              </p>
+              <div className="mt-2">
+                <PassportEntryList job={job} needs={profile.accessibilityPreferences} />
+                {!profile.accessibilityPreferences.length ? (
+                  <p className="text-sm text-muted-foreground">
+                    Choose your needs on this page to see met, not met and unknown here.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </section>
       ))}
     </div>

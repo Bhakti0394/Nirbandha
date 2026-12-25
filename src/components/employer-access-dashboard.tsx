@@ -7,7 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { answerAccessNeed, getEmployerAccessInsights } from "@/lib/passport.functions";
 import type { EmployerAccessInsights } from "@/lib/passport.server";
-import type { AccessFeature } from "@/lib/jobs-data";
+import { ACCESS_FEATURES, type AccessFeature } from "@/lib/jobs-data";
+import { STATUS_LABELS } from "@/lib/passport";
 
 /**
  * Employer-facing accessibility score. Every number is computed from this
@@ -237,9 +238,8 @@ export function EmployerAccessDashboard() {
           <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
             {data.answered.map((answer) => (
               <li key={`${answer.jobId}:${answer.key}`}>
-                {answer.jobTitle} • {answer.key.replace(/_/g, " ")} —{" "}
-                {answer.status === "met" ? "provided" : "not provided"} •{" "}
-                {new Date(answer.answeredAt).toLocaleDateString()}
+                {answer.jobTitle} • {ACCESS_FEATURES[answer.key] ?? answer.key} —{" "}
+                {STATUS_LABELS[answer.status]} • {new Date(answer.answeredAt).toLocaleDateString()}
               </li>
             ))}
           </ul>

@@ -66,11 +66,21 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-highlight: var(--highlight);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-band-accent: var(--band-accent);
+  --color-pill: var(--pill);
+  --color-pill-foreground: var(--pill-foreground);
+  --color-pill-muted: var(--pill-muted);
+  --color-ring-track: var(--ring-track);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
@@ -79,38 +89,37 @@
 :root {
   --radius: 0.75rem;
 
-  --font-display: "Newsreader", "Playfair Display", "Georgia", serif;
-  --font-sans: "Plus Jakarta Sans", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", "Newsreader", "Georgia", serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
-  /* Warm natural ivory parchment paper palette from reference */
-  --background: #faf7f2;
-  --foreground: #191716;
+  /* Nirbandha palette: cream paper, deep ink, brand teal and soft mint. */
+  --background: #faf6ee;
+  --foreground: #14231f;
 
   --card: #ffffff;
-  --card-foreground: #191716;
+  --card-foreground: #14231f;
 
   --popover: #ffffff;
-  --popover-foreground: #191716;
+  --popover-foreground: #14231f;
 
-  /* Seafoam mint teal from reference screenshot pill buttons */
-  --primary: #7bd3c2;
-  --primary-foreground: #141817;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
 
-  --secondary: #f2ece4;
-  --secondary-foreground: #191716;
+  --secondary: #f2ede2;
+  --secondary-foreground: #14231f;
 
-  --muted: #f2ece4;
-  --muted-foreground: #78716c;
+  --muted: #f2ede2;
+  --muted-foreground: #4a5a55;
 
-  --accent: #efe9e0;
-  --accent-foreground: #191716;
+  --accent: #ece5d8;
+  --accent-foreground: #14231f;
 
-  --destructive: #cf4e3d;
+  --destructive: #c0432e;
   --destructive-foreground: #ffffff;
 
-  --border: #e5dfd5;
-  --input: #e5dfd5;
-  --ring: #191716;
+  --border: #e4dccb;
+  --input: #d9d0bd;
+  --ring: #0f766e;
 
   --chart-1: #7bd3c2;
   --chart-2: #e5b34c;
@@ -118,68 +127,227 @@
   --chart-4: #4e9a7e;
   --chart-5: #6b7280;
 
-  --sidebar: #faf7f2;
-  --sidebar-foreground: #191716;
-  --sidebar-primary: #7bd3c2;
-  --sidebar-primary-foreground: #141817;
-  --sidebar-accent: #f2ece4;
-  --sidebar-accent-foreground: #191716;
-  --sidebar-border: #e5dfd5;
-  --sidebar-ring: #191716;
+  --sidebar: #faf6ee;
+  --sidebar-foreground: #14231f;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2ede2;
+  --sidebar-accent-foreground: #14231f;
+  --sidebar-border: #e4dccb;
+  --sidebar-ring: #0f766e;
 
-  --brand: #7bd3c2;
-  --brand-foreground: #141817;
-  --brand-soft: #e8f7f4;
+  --brand: #0f766e;
+  --brand-foreground: #ffffff;
+  --brand-soft: #ddf3ec;
+  --brand-ink: #0b5f58;
 
-  --success: #3d8b6e;
+  --success: #157a55;
   --success-foreground: #ffffff;
 
-  --warning: #dda843;
-  --warning-foreground: #141817;
+  --warning: #e0a21b;
+  --warning-foreground: #14231f;
 
-  --highlight: #e5b34c;
+  --highlight: #e0a21b;
+
+  /* Jobs band: dark brand colour behind the hero search pill. */
+  --band: #0e2f2b;
+  --band-foreground: #ffffff;
+  --band-muted: #b9d9d2;
+  --band-accent: #8fe3d2;
+
+  /* Search pill inside the band. */
+  --pill: #ffffff;
+  --pill-foreground: #14231f;
+  --pill-muted: #4a5a55;
+
+  /* Fit ring track. */
+  --ring-track: #e4dccb;
+
+  /* Six monogram tint pairs. Each pair is 4.5:1 or better on the initials. */
+  --mono-1-bg: #ddf3ec;
+  --mono-1-fg: #0b5f58;
+  --mono-2-bg: #fde8c4;
+  --mono-2-fg: #6b4708;
+  --mono-3-bg: #dbe7fb;
+  --mono-3-fg: #1a3f7a;
+  --mono-4-bg: #fadcd6;
+  --mono-4-fg: #7a2415;
+  --mono-5-bg: #e6dff7;
+  --mono-5-fg: #3f2a76;
+  --mono-6-bg: #e3eed6;
+  --mono-6-fg: #2f5a1a;
+
+  /* Home dashboard v2 (Sand). The hero and the control band stay dark in every theme. */
+  --home-hero-bg: #0a2420;
+  --home-hero-fg: #ffffff;
+  --home-hero-muted: #d7ebe5;
+  --home-hero-soft: #bfe3db;
+  --home-hero-accent: #7de0cf;
+  --home-hero-accent-fg: #0a2420;
+  --home-hero-glow: #14b8a6;
+  --home-hero-warm: #fbbf24;
+  --home-hero-pill-bg: #16342f;
+  --home-hero-pill-border: #2f6f64;
+  --home-hero-outline: rgb(255 255 255 / 60%);
+  --home-hero-ring: rgb(125 224 207 / 20%);
+
+  --home-band-bg: #0e2f2b;
+  --home-band-fg: #ffffff;
+  --home-band-muted: #cfe4de;
+  --home-band-soft: #a9cfc7;
+  --home-band-accent: #7de0cf;
+  --home-band-accent-fg: #0a2420;
+  --home-band-card: #163733;
+  --home-band-card-border: #2f6f64;
+  --home-band-track: #2c4d46;
+
+  --home-arch-from: #cdeee3;
+  --home-arch-mid: #7de0cf;
+  --home-arch-to: #14b8a6;
+  --home-arch-line: #0a2420;
+  --home-arch-shadow: rgb(0 0 0 / 45%);
+
+  --home-card-bg: #ffffff;
+  --home-card-fg: #14231f;
+  --home-card-muted: #4a5a55;
+  --home-card-label: #0b5f58;
+  --home-card-border: #e4dccb;
+  --home-card-track: #efe6d6;
+  --home-ink: #14231f;
+  --home-ink-fg: #ffffff;
+
+  --home-ok-bg: #ddf3ec;
+  --home-ok-border: #bfe3db;
+  --home-ok-fg: #0b5f58;
+  --home-wait-bg: #fff4dd;
+  --home-wait-border: #f0d79b;
+  --home-wait-fg: #6b4300;
+  --home-wait-deep: #3b2a00;
+  --home-wait-track: #f0d79b;
+  --home-wait-fill: #e0a21b;
+
+  --home-answer-from: #0f766e;
+  --home-answer-to: #0b5f58;
+  --home-answer-fg: #ffffff;
+  --home-answer-muted: #eaf7f4;
+  --home-answer-soft: #d7f0ea;
+  --home-answer-chip: #2a8079;
+  --home-answer-btn-bg: #ffffff;
+  --home-answer-btn-fg: #0b5f58;
+
+  --home-num-fill: #0f766e;
+  --home-num-stroke: #0f766e;
+  --home-logo-from: #14b8a6;
+  --home-logo-to: #0b5f58;
+  --home-logo-mark: #ffffff;
+
+  /* Jobs v2 and Job detail v2. The hero, featured card and verdict bar stay dark in every theme. */
+  --jobs-page-glow: #cdeee3;
+  --jobs-page-dot: #e9dfcb;
+  --jobs-filter-bg: #f3ecdd;
+  --jobs-featured-bg: #0e2f2b;
+  --jobs-featured-fg: #ffffff;
+  --jobs-featured-muted: #cfe4de;
+  --jobs-featured-soft: #bfe3db;
+  --jobs-featured-accent: #7de0cf;
+  --jobs-featured-accent-fg: #0a2420;
+  --jobs-featured-line: rgb(255 255 255 / 40%);
+  --jobs-featured-outline: rgb(255 255 255 / 55%);
+  --jobs-featured-glow: rgb(20 184 166 / 45%);
+  --jobs-featured-soft-bg: rgb(125 224 207 / 16%);
+  --jobs-tile-icon-bg: rgb(255 255 255 / 8%);
+  --jobs-tile-met-bg: rgb(125 224 207 / 14%);
+  --jobs-tile-met-border: rgb(125 224 207 / 45%);
+  --jobs-tile-met-fg: #7de0cf;
+  --jobs-tile-wait-bg: rgb(251 191 36 / 12%);
+  --jobs-tile-wait-border: rgb(251 191 36 / 45%);
+  --jobs-tile-wait-fg: #fbbf24;
+  --jobs-tile-miss-bg: rgb(248 113 113 / 14%);
+  --jobs-tile-miss-border: rgb(248 113 113 / 45%);
+  --jobs-tile-miss-fg: #fda4a4;
+  --jobs-verdict-wait-bg: rgb(251 191 36 / 16%);
+  --jobs-verdict-wait-border: rgb(251 191 36 / 55%);
+  --jobs-verdict-wait-fg: #fde68a;
+  --jobs-verdict-met-bg: rgb(125 224 207 / 14%);
+  --jobs-verdict-met-border: rgb(125 224 207 / 50%);
+  --jobs-verdict-met-fg: #7de0cf;
+  --jobs-verdict-miss-bg: rgb(248 113 113 / 16%);
+  --jobs-verdict-miss-border: rgb(248 113 113 / 55%);
+  --jobs-verdict-miss-fg: #fecaca;
+  --jobs-arch-from: #cdeee3;
+  --jobs-arch-mid: #7de0cf;
+  --jobs-arch-to: #14b8a6;
+  --jobs-arch-line: rgb(10 36 32 / 28%);
+  --jobs-arch-fg: #0a2420;
+  --jobs-arch-muted: #0b5f58;
+  --jobs-arch-dot: #fbbf24;
 }
 
 .dark {
-  --background: #171615;
-  --foreground: #f5f2eb;
+  --background: #101a18;
+  --foreground: #f3f1ea;
 
-  --card: #201e1c;
-  --card-foreground: #f5f2eb;
+  --card: #17231f;
+  --card-foreground: #f3f1ea;
 
-  --popover: #201e1c;
-  --popover-foreground: #f5f2eb;
+  --popover: #17231f;
+  --popover-foreground: #f3f1ea;
 
-  --primary: #7bd3c2;
-  --primary-foreground: #141817;
+  --primary: #5fc9bb;
+  --primary-foreground: #0b1a17;
 
-  --secondary: #2a2724;
-  --secondary-foreground: #f5f2eb;
+  --secondary: #1e2b27;
+  --secondary-foreground: #f3f1ea;
 
-  --muted: #272422;
-  --muted-foreground: #a8a29e;
+  --muted: #1b2824;
+  --muted-foreground: #b7c6c0;
 
-  --accent: #2e2b28;
-  --accent-foreground: #f5f2eb;
+  --accent: #243430;
+  --accent-foreground: #f3f1ea;
 
-  --destructive: #cf4e3d;
-  --destructive-foreground: #ffffff;
+  --destructive: #f08572;
+  --destructive-foreground: #1a0d0a;
 
-  --border: #383430;
-  --input: #383430;
-  --ring: #7bd3c2;
+  --border: #2e413b;
+  --input: #3a4f48;
+  --ring: #5fc9bb;
 
-  --brand: #7bd3c2;
-  --brand-foreground: #141817;
-  --brand-soft: #7bd3c220;
+  --brand: #5fc9bb;
+  --brand-foreground: #0b1a17;
+  --brand-soft: #15332d;
+  --brand-ink: #8fe0d0;
 
-  --success: #4e9a7e;
-  --success-foreground: #141817;
+  --success: #5fc9a5;
+  --success-foreground: #0b1a17;
 
-  --warning: #e5b34c;
-  --warning-foreground: #141817;
+  --warning: #f0b84a;
+  --warning-foreground: #1a1205;
 
-  --highlight: #e5b34c;
+  --highlight: #f0b84a;
+
+  --band: #0a2521;
+  --band-foreground: #f3f1ea;
+  --band-muted: #b7c6c0;
+  --band-accent: #6fe0cc;
+
+  --pill: #f3f1ea;
+  --pill-foreground: #14231f;
+  --pill-muted: #4a5a55;
+
+  --ring-track: #2e413b;
+
+  --mono-1-bg: #15332d;
+  --mono-1-fg: #8fe0d0;
+  --mono-2-bg: #33270f;
+  --mono-2-fg: #f3c66b;
+  --mono-3-bg: #16263f;
+  --mono-3-fg: #a9c8f5;
+  --mono-4-bg: #3a1c17;
+  --mono-4-fg: #f5b0a0;
+  --mono-5-bg: #2a2147;
+  --mono-5-fg: #cdbdf5;
+  --mono-6-bg: #20301a;
+  --mono-6-fg: #b9dc9c;
 
   --chart-1: #7bd3c2;
   --chart-2: #e5b34c;
@@ -187,14 +355,57 @@
   --chart-4: #4e9a7e;
   --chart-5: #a8a29e;
 
-  --sidebar: #1c1a18;
-  --sidebar-foreground: #f5f2eb;
-  --sidebar-primary: #7bd3c2;
-  --sidebar-primary-foreground: #141817;
-  --sidebar-accent: #2a2724;
-  --sidebar-accent-foreground: #f5f2eb;
-  --sidebar-border: #383430;
-  --sidebar-ring: #7bd3c2;
+  --sidebar: #14201d;
+  --sidebar-foreground: #f3f1ea;
+  --sidebar-primary: #5fc9bb;
+  --sidebar-primary-foreground: #0b1a17;
+  --sidebar-accent: #1e2b27;
+  --sidebar-accent-foreground: #f3f1ea;
+  --sidebar-border: #2e413b;
+  --sidebar-ring: #5fc9bb;
+
+  /* Home dashboard v2 (Midnight). */
+  --home-hero-bg: #08201c;
+  --home-arch-from: #16332d;
+  --home-arch-mid: #14b8a6;
+  --home-arch-to: #0b5f58;
+  --home-arch-line: #d7ebe5;
+  --home-arch-shadow: rgb(0 0 0 / 55%);
+  --home-card-bg: #12211e;
+  --home-card-fg: #f3f1ea;
+  --home-card-muted: #b7c6c0;
+  --home-card-label: #8fe0d0;
+  --home-card-border: #2e413b;
+  --home-card-track: #2e413b;
+  --home-ink: #f3f1ea;
+  --home-ink-fg: #0b1a17;
+  --home-ok-bg: #15332d;
+  --home-ok-border: #2f5548;
+  --home-ok-fg: #8fe0d0;
+  --home-wait-bg: #33270f;
+  --home-wait-border: #6b561f;
+  --home-wait-fg: #f3c66b;
+  --home-wait-deep: #f3e6c8;
+  --home-wait-track: #4a3b16;
+  --home-wait-fill: #e0a21b;
+  --home-answer-btn-bg: #f3f1ea;
+  --home-answer-btn-fg: #0b5f58;
+  --home-band-bg: #0a2521;
+  --home-band-soft: #a9cfc7;
+  --home-band-card: #12322d;
+  --home-band-card-border: #2f6f64;
+  --home-band-track: #2c4d46;
+  --home-num-fill: #7de0cf;
+  --home-num-stroke: #14b8a6;
+
+  /* Jobs v2 (Midnight). */
+  --jobs-page-glow: #16332d;
+  --jobs-page-dot: #24332f;
+  --jobs-filter-bg: #1b2a26;
+  --jobs-featured-bg: #0a2521;
+  --jobs-featured-line: rgb(255 255 255 / 35%);
+  --jobs-featured-outline: rgb(255 255 255 / 55%);
+  --jobs-featured-glow: rgb(20 184 166 / 35%);
 }
 
 @layer base {
@@ -238,11 +449,135 @@
   --brand: oklch(0.9 0.2 100);
   --brand-foreground: oklch(0 0 0);
   --brand-soft: oklch(0.2 0 0);
+  --brand-ink: oklch(0.9 0.2 100);
   --success: oklch(0.85 0.2 145);
   --success-foreground: oklch(0 0 0);
   --warning: oklch(0.9 0.2 90);
   --warning-foreground: oklch(0 0 0);
   --highlight: oklch(0.9 0.2 100);
+
+  --band: oklch(0 0 0);
+  --band-foreground: oklch(1 0 0);
+  --band-muted: oklch(1 0 0);
+  --band-accent: oklch(0.9 0.2 100);
+
+  --pill: oklch(0 0 0);
+  --pill-foreground: oklch(1 0 0);
+  --pill-muted: oklch(1 0 0);
+
+  --ring-track: oklch(0.85 0 0);
+
+  --mono-1-bg: oklch(0.12 0 0);
+  --mono-1-fg: oklch(1 0 0);
+  --mono-2-bg: oklch(0.12 0 0);
+  --mono-2-fg: oklch(1 0 0);
+  --mono-3-bg: oklch(0.12 0 0);
+  --mono-3-fg: oklch(1 0 0);
+  --mono-4-bg: oklch(0.12 0 0);
+  --mono-4-fg: oklch(1 0 0);
+  --mono-5-bg: oklch(0.12 0 0);
+  --mono-5-fg: oklch(1 0 0);
+  --mono-6-bg: oklch(0.12 0 0);
+  --mono-6-fg: oklch(1 0 0);
+
+  /* Home dashboard v2 (Contrast): black surfaces and white or yellow text, 7:1 or more. */
+  --home-hero-bg: #000000;
+  --home-hero-fg: #ffffff;
+  --home-hero-muted: #ffffff;
+  --home-hero-soft: #ffffff;
+  --home-hero-accent: oklch(0.9 0.2 100);
+  --home-hero-accent-fg: #000000;
+  --home-hero-glow: #000000;
+  --home-hero-warm: oklch(0.9 0.2 90);
+  --home-hero-pill-bg: #000000;
+  --home-hero-pill-border: oklch(0.9 0.2 100);
+  --home-hero-outline: #ffffff;
+  --home-hero-ring: #ffffff;
+  --home-band-bg: #000000;
+  --home-band-fg: #ffffff;
+  --home-band-muted: #ffffff;
+  --home-band-soft: #ffffff;
+  --home-band-accent: oklch(0.9 0.2 100);
+  --home-band-accent-fg: #000000;
+  --home-band-card: #000000;
+  --home-band-card-border: #ffffff;
+  --home-band-track: #333333;
+  --home-arch-from: #1a1a1a;
+  --home-arch-mid: #262626;
+  --home-arch-to: #333333;
+  --home-arch-line: #ffffff;
+  --home-arch-shadow: transparent;
+  --home-card-bg: #000000;
+  --home-card-fg: #ffffff;
+  --home-card-muted: #ffffff;
+  --home-card-label: oklch(0.9 0.2 100);
+  --home-card-border: #ffffff;
+  --home-card-track: #333333;
+  --home-ink: #ffffff;
+  --home-ink-fg: #000000;
+  --home-ok-bg: #000000;
+  --home-ok-border: #ffffff;
+  --home-ok-fg: oklch(0.9 0.2 100);
+  --home-wait-bg: #000000;
+  --home-wait-border: oklch(0.9 0.2 100);
+  --home-wait-fg: oklch(0.9 0.2 100);
+  --home-wait-deep: #ffffff;
+  --home-wait-track: #333333;
+  --home-wait-fill: oklch(0.9 0.2 100);
+  --home-answer-from: #000000;
+  --home-answer-to: #000000;
+  --home-answer-fg: #ffffff;
+  --home-answer-muted: #ffffff;
+  --home-answer-soft: #ffffff;
+  --home-answer-chip: #000000;
+  --home-answer-btn-bg: #ffffff;
+  --home-answer-btn-fg: #000000;
+  --home-num-fill: oklch(0.9 0.2 100);
+  --home-num-stroke: oklch(0.9 0.2 100);
+  --home-logo-from: oklch(0.9 0.2 100);
+  --home-logo-to: oklch(0.8 0.18 100);
+  --home-logo-mark: #000000;
+
+  /* Jobs v2 (Contrast). Dark surfaces go to black with white or yellow marks. */
+  --jobs-page-glow: #1a1a1a;
+  --jobs-page-dot: #333333;
+  --jobs-filter-bg: #000000;
+  --jobs-featured-bg: #000000;
+  --jobs-featured-fg: #ffffff;
+  --jobs-featured-muted: #ffffff;
+  --jobs-featured-soft: #ffffff;
+  --jobs-featured-accent: oklch(0.9 0.2 100);
+  --jobs-featured-accent-fg: #000000;
+  --jobs-featured-line: #ffffff;
+  --jobs-featured-outline: #ffffff;
+  --jobs-featured-glow: transparent;
+  --jobs-featured-soft-bg: #000000;
+  --jobs-tile-icon-bg: #000000;
+  --jobs-tile-met-bg: #000000;
+  --jobs-tile-met-border: #ffffff;
+  --jobs-tile-met-fg: oklch(0.9 0.2 100);
+  --jobs-tile-wait-bg: #000000;
+  --jobs-tile-wait-border: #ffffff;
+  --jobs-tile-wait-fg: oklch(0.9 0.2 90);
+  --jobs-tile-miss-bg: #000000;
+  --jobs-tile-miss-border: #ffffff;
+  --jobs-tile-miss-fg: #ffffff;
+  --jobs-verdict-wait-bg: #000000;
+  --jobs-verdict-wait-border: #ffffff;
+  --jobs-verdict-wait-fg: #ffffff;
+  --jobs-verdict-met-bg: #000000;
+  --jobs-verdict-met-border: #ffffff;
+  --jobs-verdict-met-fg: #ffffff;
+  --jobs-verdict-miss-bg: #000000;
+  --jobs-verdict-miss-border: #ffffff;
+  --jobs-verdict-miss-fg: #ffffff;
+  --jobs-arch-from: #1a1a1a;
+  --jobs-arch-mid: #262626;
+  --jobs-arch-to: #333333;
+  --jobs-arch-line: #ffffff;
+  --jobs-arch-fg: #ffffff;
+  --jobs-arch-muted: #ffffff;
+  --jobs-arch-dot: oklch(0.9 0.2 90);
 
   color-scheme: dark;
 }
@@ -293,19 +628,19 @@
    Large and extra-large stay clearly bigger for the accessibility text-size control. */
 html,
 html[data-font-size="medium"] {
-  font-size: 14px;
+  font-size: 16px;
 }
 
 html[data-font-size="small"] {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 html[data-font-size="large"] {
-  font-size: 17px;
+  font-size: 19px;
 }
 
 html[data-font-size="x-large"] {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 html[data-motion="reduced"] *,
@@ -370,6 +705,85 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
   outline-offset: 3px !important;
 }
 
+/* Home dashboard v2 helpers. All colours come from the theme tokens above. */
+.home-arch {
+  border-radius: 50% 50% 8% 8% / 38% 38% 6% 6%;
+}
+
+.home-arch-inner {
+  border-radius: 50% 50% 7% 7% / 36% 36% 5% 5%;
+  border: 1.5px solid color-mix(in oklab, var(--home-arch-line) 18%, transparent);
+}
+
+.home-arch-inner-2 {
+  border-color: color-mix(in oklab, var(--home-arch-line) 12%, transparent);
+}
+
+.home-ring {
+  background: conic-gradient(
+    var(--home-ring-fill) 0 var(--home-ring-value, 60%),
+    var(--home-ring-track) 0
+  );
+}
+
+.home-num {
+  color: var(--home-num-fill);
+  -webkit-text-stroke: 1.5px var(--home-num-stroke);
+}
+
+/* Jobs v2 helpers: the arch panel and the page backdrop. Colours come from tokens. */
+.jobs-page-bg {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(900px 520px at 90% 0, var(--jobs-page-glow) 0, transparent 70%),
+    radial-gradient(var(--jobs-page-dot) 1.2px, transparent 1.2px);
+  background-size:
+    auto,
+    28px 28px;
+  background-repeat: no-repeat, repeat;
+}
+
+.jobs-arch {
+  border-radius: 180px 180px 36px 36px;
+}
+
+.jobs-arch-inner {
+  border-radius: 168px 168px 28px 28px;
+  border: 1.5px solid var(--jobs-arch-line);
+}
+
+[data-jobs-dark="true"] :focus-visible {
+  outline-color: var(--jobs-featured-accent) !important;
+}
+
+.hc .jobs-page-bg {
+  background-image: none;
+}
+
+.hc [data-jobs-gradient="true"] {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.hc [data-jobs-glow="true"] {
+  display: none !important;
+}
+
+/* The hero and the control band are dark, so their focus ring uses the mint accent. */
+[data-home-dark="true"] :focus-visible {
+  outline-color: var(--home-hero-accent) !important;
+}
+
+/* Contrast theme keeps flat black surfaces: no gradients, no glow. */
+.hc [data-home-gradient="true"] {
+  background-image: none !important;
+}
+
+.hc [data-home-hero="true"],
+.hc [data-home-band="true"] {
+  border: 2px solid var(--color-border);
+}
+
 @layer base {
   body {
     font-family: var(--font-sans);
@@ -388,6 +802,193 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
     outline-offset: 2px;
     border-radius: 4px;
   }
+}
+
+/* One icon set: every lucide icon uses a 1.8px stroke. */
+svg.lucide {
+  stroke-width: 1.8;
+}
+
+/* Page background: faint dot grid and a soft teal glow in the top right. */
+@utility nb-page-bg {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(
+      circle at 92% -8%,
+      color-mix(in oklab, var(--color-brand) 20%, transparent),
+      transparent 40%
+    ),
+    radial-gradient(
+      color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px,
+      transparent 1.3px
+    );
+  background-size:
+    auto,
+    22px 22px;
+}
+
+.hc .nb-page-bg {
+  background-image: none;
+}
+
+/* Shared first-run and Jobs page utilities. Colours come from theme tokens so
+   light, dark and high-contrast themes all follow the same classes. */
+@utility nb-btn-primary {
+  background-color: var(--color-foreground);
+  color: var(--color-background);
+  border: 1px solid var(--color-foreground);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    background-color: color-mix(in oklab, var(--color-foreground) 88%, var(--color-background));
+  }
+}
+
+@utility nb-chip {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+@utility nb-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 26px;
+  box-shadow:
+    0 1px 2px rgb(20 35 31 / 5%),
+    0 14px 34px -22px rgb(20 35 31 / 30%);
+}
+
+/* The search bar is the focal point: a tall pill with a soft shadow and a
+   teal focus ring. */
+@utility nb-search-pill {
+  min-height: 64px;
+  box-shadow:
+    0 2px 6px rgb(20 35 31 / 6%),
+    0 20px 44px -26px rgb(15 118 110 / 50%);
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--color-brand);
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--color-brand) 35%, transparent),
+      0 20px 44px -26px rgb(15 118 110 / 50%);
+  }
+}
+
+.hc .nb-search-pill:focus-within {
+  box-shadow: 0 0 0 4px #ffffff;
+}
+
+/* Job cards lift a little on hover and the top card gets a teal border. */
+.job-card {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+@media (hover: hover) {
+  .job-card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 2px 4px rgb(20 35 31 / 6%),
+      0 24px 46px -26px rgb(20 35 31 / 38%);
+  }
+}
+
+.job-card[data-best-match="true"] {
+  border: 2px solid var(--color-brand);
+  box-shadow:
+    0 0 0 1px var(--color-brand),
+    0 20px 44px -28px rgb(15 118 110 / 55%);
+}
+
+@utility nb-mint-panel {
+  background-color: var(--color-brand-soft);
+  border-color: color-mix(in oklab, var(--color-brand) 35%, var(--color-border));
+}
+
+/* Monogram tiles: colour picked by a hash of the company name. */
+@utility nb-mono-1 {
+  background-color: var(--mono-1-bg);
+  color: var(--mono-1-fg);
+}
+@utility nb-mono-2 {
+  background-color: var(--mono-2-bg);
+  color: var(--mono-2-fg);
+}
+@utility nb-mono-3 {
+  background-color: var(--mono-3-bg);
+  color: var(--mono-3-fg);
+}
+@utility nb-mono-4 {
+  background-color: var(--mono-4-bg);
+  color: var(--mono-4-fg);
+}
+@utility nb-mono-5 {
+  background-color: var(--mono-5-bg);
+  color: var(--mono-5-fg);
+}
+@utility nb-mono-6 {
+  background-color: var(--mono-6-bg);
+  color: var(--mono-6-fg);
+}
+
+/* Jobs hero band. The glow and rings come from theme tokens only. */
+@utility nb-hero-band {
+  background-color: var(--color-band);
+  color: var(--color-band-foreground);
+  background-image: radial-gradient(
+    circle at 88% 35%,
+    color-mix(in oklab, var(--color-band-accent) 26%, transparent),
+    transparent 45%
+  );
+}
+
+.hc .nb-hero-band {
+  background-image: none;
+  border-bottom: 2px solid var(--color-band-foreground);
+}
+
+@keyframes nb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility nb-fade-up {
+  animation: nb-fade-up 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-fade-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+html[data-motion="reduced"] .nb-fade-up {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+
+.hc .nb-card,
+.hc .nb-search-pill,
+.hc .job-card {
+  box-shadow: none !important;
 }
 
 @utility surface-card {

@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Mic, MicOff, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useVoiceSearch, normaliseSpokenQuery } from "@/lib/speech";
 import { parseVoiceQuery, type QueryChip } from "@/lib/voice-query";
 import type { Filters } from "@/lib/search";
 
+/**
+ * The one large white pill search bar in the Jobs hero band. It is 64px tall,
+ * with a leading search icon, the voice mic (existing behaviour only) and a
+ * mint "Find jobs" button inside the pill.
+ */
 export function JobSearchBar({
   value,
   onChange,
@@ -20,7 +23,7 @@ export function JobSearchBar({
   /** When provided, spoken queries become structured filters instead of plain text. */
   onVoiceParse?: (result: { filters: Filters; chips: QueryChip[]; heard: string }) => void;
   id?: string;
-  /** Hide the visible label and hint so a surrounding card can stay short. */
+  /** Hide the visible helper line so the surrounding band can stay short. */
   compact?: boolean;
 }) {
   const [status, setStatus] = useState("");
@@ -39,71 +42,83 @@ export function JobSearchBar({
     onSubmit?.(cleaned);
   });
 
+  const micState = !supported ? "not supported" : listening ? "listening" : "off";
+  const micLabel = !supported
+    ? "Voice search is not supported in this browser"
+    : listening
+      ? "Stop voice search. Microphone is listening."
+      : "Search jobs with your voice";
+
+  const helper = listening
+    ? "Listening. Say something like: remote data analyst jobs."
+    : status ||
+      (supported
+        ? "Tip: use the mic to say a role, place or work mode."
+        : "Voice search is not supported in this browser. Type your search instead.");
+  const showHelper = !compact && (listening || status.length > 0);
+
   return (
     <form
       role="search"
-      className="flex flex-col gap-2 sm:flex-row"
+      className="nb-search-form"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit?.(value);
       }}
     >
-      <div className="flex-1">
-        <label htmlFor={id} className={compact ? "sr-only" : "mb-1 block text-sm font-medium"}>
-          Search by job title, skill, company or location
-        </label>
-        <div className="flex gap-2">
-          <Input
-            id={id}
-            type="search"
-            value={value}
-            placeholder="e.g. Data Analyst, React, Chennai"
-            onChange={(e) => onChange(e.target.value)}
-            className={compact ? "h-9" : "h-10"}
-          />
-          <Button
-            type="button"
-            variant={listening ? "default" : "outline"}
-            className={compact ? "h-9 min-w-9" : "h-10 min-w-10"}
-            aria-pressed={listening}
-            aria-label={
-              supported
-                ? listening
-                  ? "Stop voice search"
-                  : "Search jobs using your voice"
-                : "Voice search is not available in this browser"
+      <label htmlFor={id} className="sr-only">
+        Search for a job
+      </label>
+      <div className="nb-search-pill flex min-h-[64px] items-center gap-[8px] rounded-full border border-border bg-pill p-1.5 pl-4 text-pill-foreground sm:pl-5">
+        <Search aria-hidden="true" className="size-5 shrink-0 text-pill-muted" strokeWidth={1.8} />
+        <input
+          id={id}
+          type="search"
+          value={value}
+          placeholder="Job title, skill, company or city"
+          onChange={(e) => onChange(e.target.value)}
+          className="h-[48px] min-w-0 flex-1 border-0 bg-transparent text-base text-pill-foreground outline-none placeholder:text-pill-muted focus-visible:outline-none"
+        />
+        <button
+          type="button"
+          aria-pressed={listening}
+          aria-disabled={!supported}
+          aria-label={`${micLabel}. Voice search: ${micState}.`}
+          title={micLabel}
+          onClick={() => {
+            if (!supported) {
+              setStatus("Voice search is not supported in this browser. Type your search instead.");
+              return;
             }
-            disabled={!supported}
-            onClick={() => (listening ? stop() : start())}
-          >
-            {listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
-          </Button>
-        </div>
-        {supported && !compact ? (
-          <p className="mt-1 text-xs text-muted-foreground">
-            Try: “Find remote frontend developer jobs with accessible interviews.”
-          </p>
-        ) : null}
-      </div>
-      <div className="flex items-end">
-        <Button
-          type="submit"
-          className={compact ? "h-9 w-full sm:w-auto" : "h-10 w-full sm:w-auto"}
+            if (listening) stop();
+            else start();
+          }}
+          className={`inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            listening
+              ? "border-band bg-band text-band-foreground"
+              : "border-border bg-pill text-pill-foreground hover:bg-secondary"
+          } ${supported ? "" : "opacity-70"}`}
         >
-          <Search aria-hidden="true" />
+          {listening ? (
+            <MicOff aria-hidden="true" className="size-5" strokeWidth={1.8} />
+          ) : (
+            <Mic aria-hidden="true" className="size-5" strokeWidth={1.8} />
+          )}
+        </button>
+        <button
+          type="submit"
+          className="inline-flex h-[56px] shrink-0 items-center gap-[8px] rounded-full bg-brand px-5 text-base font-bold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7"
+        >
           Find jobs
-        </Button>
+        </button>
       </div>
-      <p aria-live="polite" className="sr-only">
-        {listening
-          ? "Listening. Say something like: remote software developer jobs in Chennai."
-          : status}
+      <p
+        aria-live="polite"
+        role="status"
+        className={`mt-2 text-sm ${showHelper ? "text-muted-foreground" : "sr-only"}`}
+      >
+        {helper}
       </p>
-      {!supported ? (
-        <p className="text-xs text-muted-foreground sm:sr-only">
-          Voice search isn't available in this browser — text search works the same way.
-        </p>
-      ) : null}
     </form>
   );
 }

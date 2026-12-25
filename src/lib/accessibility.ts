@@ -5,15 +5,20 @@ import {
   type InclusionFeature,
   type Job,
 } from "./jobs-data";
+import { buildPassport, jobHasAccess } from "./passport";
+import { normalisePrefs, prefLabels } from "./prefs";
+
+export { normalisePrefs, prefLabels };
 
 /**
  * Accessibility Fit + transparency helpers.
  *
  * PRINCIPLE: nothing here is a "disability score". We only compare the
  * accessibility features an employer has stated for a role against the
- * accessibility preferences a candidate has explicitly chosen. Identity,
- * disability and gender are never inputs, and Accessibility Fit never changes
- * the professional match score or any ranking of candidates.
+ * access needs a candidate has explicitly chosen. The skills match score never
+ * uses disability or access needs. Access needs are used only to show the
+ * candidate how well each job supports them, and are not shared with employers
+ * unless the candidate agrees when they apply.
  */
 
 /**
@@ -44,56 +49,6 @@ export const ACCESS_PREFERENCE_OPTIONS: { key: AccessFeature; label: string }[] 
   Object.entries(ACCESS_FEATURES) as [AccessFeature, string][]
 ).map(([key, label]) => ({ key, label }));
 
-const LEGACY_PREFS: Record<string, AccessFeature> = {
-  "screen reader user": "screen_reader",
-  "keyboard-only navigation": "keyboard_friendly",
-  "magnification / large text": "screen_reader",
-  "captions for meetings": "captioned_meetings",
-  "captions-first meetings": "captions_first",
-  "sign language interpreter": "sign_interpreter",
-  "text-based communication": "text_communication",
-  "chat-based interview": "chat_interviews",
-  "step-free access": "step_free_access",
-  "accessible washrooms": "accessible_washrooms",
-  "accessible parking / transport": "accessible_transport",
-  "plain language": "plain_language",
-  "quiet workspace": "quiet_workspace",
-  "written instructions": "written_instructions",
-  "extended assessment time": "extended_time_assessments",
-  "flexible hours": "flexible_hours",
-  "remote days": "remote_days",
-  "rest breaks": "rest_breaks",
-  "leave flexibility": "leave_flexibility",
-  "assistive technology at work": "assistive_tech",
-  "flexible or remote working": "flexible_work",
-  "accessible interview format": "accessible_interview",
-  neuro_quiet_workspace: "quiet_workspace",
-  neuro_written_instructions: "written_instructions",
-  neuro_extended_time: "extended_time_assessments",
-  health_flexible_hours: "flexible_hours",
-  health_rest_breaks: "rest_breaks",
-  health_medical_leave: "leave_flexibility",
-  health_wfh_flares: "remote_days",
-};
-
-export function normalisePrefs(list: string[] | undefined = []): AccessFeature[] {
-  if (!list || !Array.isArray(list)) return [];
-  const keys = Object.keys(ACCESS_FEATURES) as AccessFeature[];
-  const out: AccessFeature[] = [];
-  for (const raw of list) {
-    const direct = keys.find((k) => k === raw);
-    const legacy = LEGACY_PREFS[raw.toLowerCase()];
-    const byLabel = keys.find((k) => ACCESS_FEATURES[k].toLowerCase() === raw.toLowerCase());
-    const key = direct ?? legacy ?? byLabel;
-    if (key && !out.includes(key)) out.push(key);
-  }
-  return out;
-}
-
-export function prefLabels(list: string[]) {
-  return normalisePrefs(list).map((k) => ACCESS_FEATURES[k]);
-}
-
 function levelFor(_job: Job, provided: boolean): TransparencyLevel {
   return provided ? "employer" : "unspecified";
 }
@@ -102,7 +57,7 @@ export function accessTransparency(job: Job): TransparencyRow[] {
   return (Object.entries(ACCESS_FEATURES) as [AccessFeature, string][]).map(([key, label]) => ({
     key,
     label,
-    level: levelFor(job, job.access.includes(key)),
+    level: levelFor(job, jobHasAccess(job, key)),
   }));
 }
 
@@ -159,29 +114,25 @@ export function accessibilityFit(preferences: string[], job: Job): Accessibility
   const provided = rows.filter((r) => r.level !== "unspecified");
   const myRows = rows.filter((r) => prefs.includes(r.key as AccessFeature));
 
-  const answerFor = (key: string) => job.accessAnswers?.find((answer) => answer.key === key);
+  // The Passport is the single place that decides met, not met and unknown.
+  // The fit numbers are read from it, so the list, card and dashboard agree.
+  const passport = buildPassport(preferences, job);
+  const outcomeByKey = new Map(passport.entries.map((entry) => [entry.key, entry.outcome]));
   const available: TransparencyRow[] = [];
   const missing: TransparencyRow[] = [];
   const unknown: TransparencyRow[] = [];
   for (const row of myRows) {
-    const answer = answerFor(row.key);
-    if (answer) {
-      if (answer.status === "met") available.push(row);
-      else missing.push(row);
-    } else if (row.level !== "unspecified") {
-      available.push(row);
-    } else {
-      unknown.push(row);
-    }
+    const outcome = outcomeByKey.get(row.key as AccessFeature);
+    if (outcome === "met") available.push(row);
+    else if (outcome === "not_met") missing.push(row);
+    else unknown.push(row);
   }
 
   const answered = available.length + missing.length;
   const score = answered ? Math.round((available.length / answered) * 100) : 0;
-  const summary = !prefs.length
-    ? "Choose the support you need once, and every job will show what is met, not met or unknown."
-    : answered
-      ? `${available.length} of ${answered} answered needs are met${unknown.length ? ` • ${unknown.length} unknown (not counted for or against)` : ""}.`
-      : "The employer has not answered any of your needs yet. Unknown is not a no.";
+  const summary = passport.hasNeeds
+    ? passport.summary
+    : "Choose the support you need once, and every job will show what is met, not met or unknown.";
   return {
     score,
     fitScore: score,

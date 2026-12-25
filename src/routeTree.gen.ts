@@ -19,7 +19,11 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ResumeBuilderRouteImport } from './routes/resume-builder'
 import { Route as ResumeMatchRouteImport } from './routes/resume-match'
 import { Route as SavedRouteImport } from './routes/saved'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as ApplyJobIdRouteImport } from './routes/apply.$jobId'
+import { Route as EmployerJobsRouteImport } from './routes/employer_.jobs'
+import { Route as EmployerPostRouteImport } from './routes/employer_.post'
+import { Route as EmployerQuestionsRouteImport } from './routes/employer_.questions'
 import { Route as JobsIndexRouteImport } from './routes/jobs.index'
 import { Route as JobsJobIdRouteImport } from './routes/jobs.$jobId'
 
@@ -73,9 +77,29 @@ const SavedRoute = SavedRouteImport.update({
   path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApplyJobIdRoute = ApplyJobIdRouteImport.update({
   id: '/apply/$jobId',
   path: '/apply/$jobId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerJobsRoute = EmployerJobsRouteImport.update({
+  id: '/employer_/jobs',
+  path: '/employer/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerPostRoute = EmployerPostRouteImport.update({
+  id: '/employer_/post',
+  path: '/employer/post',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerQuestionsRoute = EmployerQuestionsRouteImport.update({
+  id: '/employer_/questions',
+  path: '/employer/questions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JobsIndexRoute = JobsIndexRouteImport.update({
@@ -100,7 +124,11 @@ export interface FileRoutesByFullPath {
   '/resume-builder': typeof ResumeBuilderRoute
   '/resume-match': typeof ResumeMatchRoute
   '/saved': typeof SavedRoute
+  '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
+  '/employer/jobs': typeof EmployerJobsRoute
+  '/employer/post': typeof EmployerPostRoute
+  '/employer/questions': typeof EmployerQuestionsRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/': typeof JobsIndexRoute
 }
@@ -115,7 +143,11 @@ export interface FileRoutesByTo {
   '/resume-builder': typeof ResumeBuilderRoute
   '/resume-match': typeof ResumeMatchRoute
   '/saved': typeof SavedRoute
+  '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
+  '/employer/jobs': typeof EmployerJobsRoute
+  '/employer/post': typeof EmployerPostRoute
+  '/employer/questions': typeof EmployerQuestionsRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs': typeof JobsIndexRoute
 }
@@ -131,7 +163,11 @@ export interface FileRoutesById {
   '/resume-builder': typeof ResumeBuilderRoute
   '/resume-match': typeof ResumeMatchRoute
   '/saved': typeof SavedRoute
+  '/welcome': typeof WelcomeRoute
   '/apply/$jobId': typeof ApplyJobIdRoute
+  '/employer_/jobs': typeof EmployerJobsRoute
+  '/employer_/post': typeof EmployerPostRoute
+  '/employer_/questions': typeof EmployerQuestionsRoute
   '/jobs/$jobId': typeof JobsJobIdRoute
   '/jobs/': typeof JobsIndexRoute
 }
@@ -148,7 +184,11 @@ export interface FileRouteTypes {
     | '/resume-builder'
     | '/resume-match'
     | '/saved'
+    | '/welcome'
     | '/apply/$jobId'
+    | '/employer/jobs'
+    | '/employer/post'
+    | '/employer/questions'
     | '/jobs/$jobId'
     | '/jobs/'
   fileRoutesByTo: FileRoutesByTo
@@ -163,7 +203,11 @@ export interface FileRouteTypes {
     | '/resume-builder'
     | '/resume-match'
     | '/saved'
+    | '/welcome'
     | '/apply/$jobId'
+    | '/employer/jobs'
+    | '/employer/post'
+    | '/employer/questions'
     | '/jobs/$jobId'
     | '/jobs'
   id:
@@ -178,7 +222,11 @@ export interface FileRouteTypes {
     | '/resume-builder'
     | '/resume-match'
     | '/saved'
+    | '/welcome'
     | '/apply/$jobId'
+    | '/employer_/jobs'
+    | '/employer_/post'
+    | '/employer_/questions'
     | '/jobs/$jobId'
     | '/jobs/'
   fileRoutesById: FileRoutesById
@@ -194,7 +242,11 @@ export interface RootRouteChildren {
   ResumeBuilderRoute: typeof ResumeBuilderRoute
   ResumeMatchRoute: typeof ResumeMatchRoute
   SavedRoute: typeof SavedRoute
+  WelcomeRoute: typeof WelcomeRoute
   ApplyJobIdRoute: typeof ApplyJobIdRoute
+  EmployerJobsRoute: typeof EmployerJobsRoute
+  EmployerPostRoute: typeof EmployerPostRoute
+  EmployerQuestionsRoute: typeof EmployerQuestionsRoute
   JobsJobIdRoute: typeof JobsJobIdRoute
   JobsIndexRoute: typeof JobsIndexRoute
 }
@@ -271,11 +323,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apply/$jobId': {
       id: '/apply/$jobId'
       path: '/apply/$jobId'
       fullPath: '/apply/$jobId'
       preLoaderRoute: typeof ApplyJobIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employer_/jobs': {
+      id: '/employer_/jobs'
+      path: '/employer/jobs'
+      fullPath: '/employer/jobs'
+      preLoaderRoute: typeof EmployerJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employer_/post': {
+      id: '/employer_/post'
+      path: '/employer/post'
+      fullPath: '/employer/post'
+      preLoaderRoute: typeof EmployerPostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employer_/questions': {
+      id: '/employer_/questions'
+      path: '/employer/questions'
+      fullPath: '/employer/questions'
+      preLoaderRoute: typeof EmployerQuestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/jobs/': {
@@ -306,7 +386,11 @@ const rootRouteChildren: RootRouteChildren = {
   ResumeBuilderRoute: ResumeBuilderRoute,
   ResumeMatchRoute: ResumeMatchRoute,
   SavedRoute: SavedRoute,
+  WelcomeRoute: WelcomeRoute,
   ApplyJobIdRoute: ApplyJobIdRoute,
+  EmployerJobsRoute: EmployerJobsRoute,
+  EmployerPostRoute: EmployerPostRoute,
+  EmployerQuestionsRoute: EmployerQuestionsRoute,
   JobsJobIdRoute: JobsJobIdRoute,
   JobsIndexRoute: JobsIndexRoute,
 }

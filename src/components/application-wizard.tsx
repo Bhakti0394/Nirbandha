@@ -217,8 +217,9 @@ function SharingPreview({ data }: { data: WizardData }) {
         </div>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        Sharing an accommodation request is always voluntary and never affects your match score.
-        Disclosure is never presented as improving your chances.
+        Sharing an accommodation request is always voluntary. The skills match score never uses your
+        access needs or accommodation requests. Disclosure is never presented as improving your
+        chances.
       </p>
     </section>
   );

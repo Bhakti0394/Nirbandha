@@ -8,9 +8,12 @@ import { workDetailsSchema, type WorkDetails } from "./work-support";
 import { scoreJob } from "./matching";
 import type { Profile } from "./app-state";
 import { CORE_NEEDS, type AccessAnswer } from "./passport";
+import { statementInputSchema } from "./loop";
 import {
+  CANONICAL_NEEDS,
   employerJobToJob,
   type AccessFeature,
+  type AccessStatement,
   type Employment,
   type ExperienceBand,
   type InclusionFeature,
@@ -44,6 +47,9 @@ export type EmployerJob = {
   company: string;
   description: string;
   workDetails?: WorkDetails | undefined;
+  responsibilities: string[];
+  preferredSkills: string[];
+  contactEmail?: string | undefined;
   location: string;
   workMode: WorkMode;
   employmentType: Employment;
@@ -57,6 +63,10 @@ export type EmployerJob = {
   status: JobStatus;
   createdAt: string;
   updatedAt: string;
+  /** Employer accessibility statements (yes / no / not_sure) with source and date. */
+  accessStatements?: AccessStatement[];
+  /** Open questions waiting for this employer, for My jobs. */
+  openQuestionCount?: number;
   /** Public evidence attached when the listing is served to candidates. */
   accessAnswers?: AccessAnswer[];
   candidateConfirmations?: number;
@@ -132,6 +142,10 @@ export const createJobSchema = z.object({
   company: z.string().trim().min(1, "Company name is required").max(200),
   description: z.string().trim().min(10, "Description must be at least 10 characters").max(5000),
   workDetails: workDetailsSchema.optional(),
+  responsibilities: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  preferredSkills: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
+  contactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),
+  statements: z.array(statementInputSchema).max(CANONICAL_NEEDS.length).default([]),
   location: z.string().trim().max(100).default(""),
   workMode: z.enum(WORK_MODES),
   employmentType: z.enum(EMPLOYMENT_TYPES),
@@ -403,10 +417,17 @@ export async function ensureSqliteTables(): Promise<void> {
   } catch {
     // The column is already present on new or upgraded databases.
   }
-  try {
-    db.exec("ALTER TABLE employer_jobs ADD COLUMN application_url TEXT NOT NULL DEFAULT ''");
-  } catch {
-    // The column is already present on new or upgraded databases.
+  for (const sql of [
+    "ALTER TABLE employer_jobs ADD COLUMN application_url TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE employer_jobs ADD COLUMN responsibilities TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE employer_jobs ADD COLUMN preferred_skills TEXT NOT NULL DEFAULT '[]'",
+    "ALTER TABLE employer_jobs ADD COLUMN contact_email TEXT NOT NULL DEFAULT ''",
+  ]) {
+    try {
+      db.exec(sql);
+    } catch {
+      // The column is already present on new or upgraded databases.
+    }
   }
   try {
     db.exec("ALTER TABLE employer_jobs ADD COLUMN work_details TEXT NOT NULL DEFAULT '{}'");
@@ -438,6 +459,14 @@ function docToEmployerJob(doc: Record<string, unknown>): EmployerJob {
     company: String(doc["company"]),
     description: String(doc["description"]),
     workDetails: workDetails.data,
+    responsibilities: parseJsonArray(doc["responsibilities"]),
+    preferredSkills: parseJsonArray(doc["preferredSkills"] || doc["preferred_skills"]),
+    contactEmail:
+      doc["contactEmail"] != null
+        ? String(doc["contactEmail"])
+        : doc["contact_email"] != null
+          ? String(doc["contact_email"])
+          : undefined,
     location: String(doc["location"] || ""),
     workMode: (doc["workMode"] || doc["work_mode"] || "Remote") as WorkMode,
     employmentType: (doc["employmentType"] || doc["employment_type"] || "Full-time") as Employment,
@@ -594,6 +623,9 @@ export async function createJobHandler(
     company: data.company,
     description: data.description,
     ...(data.workDetails ? { workDetails: data.workDetails } : {}),
+    responsibilities: data.responsibilities ?? [],
+    preferredSkills: data.preferredSkills ?? [],
+    ...(data.contactEmail ? { contactEmail: data.contactEmail } : {}),
     location: data.workMode === "Remote" ? "Remote (India)" : data.location,
     workMode: data.workMode,
     employmentType: data.employmentType,
@@ -612,6 +644,10 @@ export async function createJobHandler(
     try {
       const mongo = await getMongoDb();
       await mongo.collection("employer_jobs").insertOne({ ...job });
+      if (data.statements?.length) {
+        const { saveEmployerFormStatements } = await import("./loop.server");
+        await saveEmployerFormStatements(job.id, user.id, data.statements);
+      }
       return { ok: true, job };
     } catch (err) {
       console.warn("MongoDB createJob error:", err);
@@ -624,8 +660,9 @@ export async function createJobHandler(
     `INSERT INTO employer_jobs
      (id, employer_id, title, company, description, location, work_mode, employment_type,
       experience_level, skills, salary_range, accessibility_features, inclusion_features,
-      status, created_at, updated_at, work_details, application_url)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      status, created_at, updated_at, work_details, application_url, responsibilities,
+      preferred_skills, contact_email)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     job.id,
     job.employerId,
@@ -645,7 +682,14 @@ export async function createJobHandler(
     job.updatedAt,
     JSON.stringify(job.workDetails ?? {}),
     job.applicationUrl ?? "",
+    JSON.stringify(job.responsibilities),
+    JSON.stringify(job.preferredSkills),
+    job.contactEmail ?? "",
   );
+  if (data.statements?.length) {
+    const { saveEmployerFormStatements } = await import("./loop.server");
+    await saveEmployerFormStatements(job.id, user.id, data.statements);
+  }
 
   return { ok: true, job };
 }
@@ -677,6 +721,11 @@ export async function updateJobHandler(
       if (data.title !== undefined) updateFields["title"] = data.title;
       if (data.company !== undefined) updateFields["company"] = data.company;
       if (data.description !== undefined) updateFields["description"] = data.description;
+      if (data.responsibilities !== undefined)
+        updateFields["responsibilities"] = data.responsibilities;
+      if (data.preferredSkills !== undefined)
+        updateFields["preferredSkills"] = data.preferredSkills;
+      if (data.contactEmail !== undefined) updateFields["contactEmail"] = data.contactEmail;
       if (data.workDetails !== undefined) updateFields["workDetails"] = data.workDetails;
       if (data.location !== undefined) updateFields["location"] = data.location;
       if (data.workMode !== undefined) {
@@ -698,6 +747,14 @@ export async function updateJobHandler(
       if (data.status !== undefined) updateFields["status"] = data.status;
 
       await mongo.collection("employer_jobs").updateOne({ id: data.jobId }, { $set: updateFields });
+      if (data.statements !== undefined) {
+        const { saveEmployerFormStatements } = await import("./loop.server");
+        await saveEmployerFormStatements(
+          data.jobId,
+          String(existing["employerId"] ?? user.id),
+          data.statements,
+        );
+      }
       const updated = await mongo.collection("employer_jobs").findOne({ id: data.jobId });
       return { ok: true, job: docToEmployerJob(updated as Record<string, unknown>) };
     } catch (err) {
@@ -728,6 +785,18 @@ export async function updateJobHandler(
   if (data.description !== undefined) {
     fields.push("description = ?");
     values.push(data.description);
+  }
+  if (data.responsibilities !== undefined) {
+    fields.push("responsibilities = ?");
+    values.push(JSON.stringify(data.responsibilities));
+  }
+  if (data.preferredSkills !== undefined) {
+    fields.push("preferred_skills = ?");
+    values.push(JSON.stringify(data.preferredSkills));
+  }
+  if (data.contactEmail !== undefined) {
+    fields.push("contact_email = ?");
+    values.push(data.contactEmail);
   }
   if (data.location !== undefined) {
     fields.push("location = ?");
@@ -780,6 +849,14 @@ export async function updateJobHandler(
 
   values.push(data.jobId);
   db.prepare(`UPDATE employer_jobs SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+  if (data.statements !== undefined) {
+    const { saveEmployerFormStatements } = await import("./loop.server");
+    await saveEmployerFormStatements(
+      data.jobId,
+      String(existing["employer_id"] ?? user.id),
+      data.statements,
+    );
+  }
   const updated = db.prepare("SELECT * FROM employer_jobs WHERE id = ?").get(data.jobId) as Record<
     string,
     unknown
@@ -925,7 +1002,12 @@ export async function listMyJobsHandler(explicitToken?: string): Promise<{
         .find({ employerId: user.id })
         .sort({ updatedAt: -1 })
         .toArray();
-      return { ok: true, jobs: docs.map((d) => docToEmployerJob(d as Record<string, unknown>)) };
+      const jobs = docs.map((d) => docToEmployerJob(d as Record<string, unknown>));
+      const counts = await openQuestionCounts(user.id);
+      return {
+        ok: true,
+        jobs: jobs.map((job) => ({ ...job, openQuestionCount: counts[job.id] ?? 0 })),
+      };
     } catch (err) {
       console.warn("MongoDB listMyJobs error:", err);
     }
@@ -936,7 +1018,32 @@ export async function listMyJobsHandler(explicitToken?: string): Promise<{
   const rows = db
     .prepare("SELECT * FROM employer_jobs WHERE employer_id = ? ORDER BY updated_at DESC")
     .all(user.id) as Record<string, unknown>[];
-  return { ok: true, jobs: rows.map(docToEmployerJob) };
+  const counts = await openQuestionCounts(user.id);
+  return {
+    ok: true,
+    jobs: rows.map((row) => {
+      const job = docToEmployerJob(row);
+      return { ...job, openQuestionCount: counts[job.id] ?? 0 };
+    }),
+  };
+}
+
+async function openQuestionCounts(employerId: string): Promise<Record<string, number>> {
+  try {
+    const { countOpenQuestionsByJob } = await import("./loop.server");
+    return await countOpenQuestionsByJob(employerId);
+  } catch {
+    return {};
+  }
+}
+
+async function readStatementsSafe(jobIds: string[]): Promise<AccessStatement[]> {
+  try {
+    const { readStatementsForJobs } = await import("./loop.server");
+    return await readStatementsForJobs(jobIds);
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -956,6 +1063,9 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
   >();
   const confirmationsByCompany = new Map<string, { count: number; last: string }>();
   const votesByJob = new Map<string, { confirms: number; disputes: number }>();
+  // Per-need vote counts, so the list and the Passport card agree on which
+  // answers applied candidates confirmed or disputed.
+  const votesByAnswer = new Map<string, { confirms: number; disputes: number }>();
 
   const addVote = (row: Record<string, unknown>) => {
     const jobId = String(row["jobId"] ?? row["job_id"] ?? "");
@@ -964,6 +1074,13 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
     if (row["vote"] === "confirm") current.confirms += 1;
     else if (row["vote"] === "dispute") current.disputes += 1;
     votesByJob.set(jobId, current);
+    const need = String(row["need"] ?? "");
+    if (!need) return;
+    const key = `${jobId}:${need}`;
+    const answer = votesByAnswer.get(key) ?? { confirms: 0, disputes: 0 };
+    if (row["vote"] === "confirm") answer.confirms += 1;
+    else if (row["vote"] === "dispute") answer.disputes += 1;
+    votesByAnswer.set(key, answer);
   };
 
   const addAnswer = (row: Record<string, unknown>) => {
@@ -1043,6 +1160,11 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
     safely(`SELECT * FROM job_access_answers WHERE job_id IN (${placeholders})`, jobIds).forEach(
       addAnswer,
     );
+    // Votes are read before answers are mapped so each answer carries counts.
+    safely(
+      `SELECT job_id, need, vote FROM job_access_answer_votes WHERE job_id IN (${placeholders})`,
+      jobIds,
+    ).forEach(addVote);
     safely(`SELECT * FROM job_access_audits WHERE job_id IN (${placeholders})`, jobIds).forEach(
       addAudit,
     );
@@ -1058,14 +1180,31 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
     ).forEach(addVote);
   }
 
+  const statements = await readStatementsSafe(jobIds);
+  const statementsByJob = new Map<string, AccessStatement[]>();
+  for (const statement of statements) {
+    const list = statementsByJob.get(statement.jobId) ?? [];
+    list.push(statement);
+    statementsByJob.set(statement.jobId, list);
+  }
+
   return jobs.map((job) => {
     const answers = answersByJob.get(job.id);
+    const jobStatements = statementsByJob.get(job.id);
     const audit = auditsByJob.get(job.id);
     const confirmation = confirmationsByCompany.get(job.company);
     const votes = votesByJob.get(job.id);
     const decorated: EmployerJob = {
       ...job,
-      ...(answers && answers.length ? { accessAnswers: answers } : {}),
+      ...(jobStatements && jobStatements.length ? { accessStatements: jobStatements } : {}),
+      ...(answers && answers.length
+        ? {
+            accessAnswers: answers.map((answer) => {
+              const counts = votesByAnswer.get(`${job.id}:${answer.key}`);
+              return counts ? { ...answer, ...counts } : answer;
+            }),
+          }
+        : {}),
       ...(audit ? { audit } : {}),
       candidateConfirmations: confirmation?.count ?? 0,
       ...(confirmation?.last ? { lastCandidateConfirmation: confirmation.last } : {}),

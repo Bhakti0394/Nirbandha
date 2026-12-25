@@ -1,15 +1,13 @@
-import { CircleDashed, ShieldCheck, Building2, Accessibility } from "lucide-react";
+import { CircleDashed, Building2 } from "lucide-react";
 import type { Job } from "@/lib/jobs-data";
 import {
   TRANSPARENCY_HELP,
   TRANSPARENCY_LABEL,
   accessTransparency,
-  accessibilityFit,
   inclusionTransparency,
   transparencyCounts,
   type TransparencyRow,
 } from "@/lib/accessibility";
-import { Progress } from "@/components/ui/progress";
 
 function LevelIcon({ level }: { level: TransparencyRow["level"] }) {
   if (level === "employer")
@@ -74,81 +72,6 @@ export function AccessibilityTransparencyCard({ job }: { job: Job }) {
 
       <h3 className="mt-5 text-sm font-semibold">Inclusion information</h3>
       <Rows rows={inclusionTransparency(job)} />
-    </section>
-  );
-}
-
-export function AccessibilityFitCard({ job, preferences }: { job: Job; preferences: string[] }) {
-  const fit = accessibilityFit(preferences, job);
-  return (
-    <section aria-labelledby="fit-heading" className="surface-card p-5">
-      <h2 id="fit-heading" className="flex items-center gap-2 text-xl font-semibold">
-        <Accessibility aria-hidden="true" className="size-5 text-brand" />
-        Accessibility Fit
-      </h2>
-      {fit.hasPreferences ? (
-        <>
-          <p className="mt-3 text-4xl font-bold">
-            {fit.hasAnswered ? `${fit.score}%` : "Unknown"}{" "}
-            <span className="text-base font-medium text-muted-foreground">Access Fit</span>
-          </p>
-          {fit.hasAnswered ? (
-            <Progress
-              value={fit.score}
-              className="mt-2"
-              aria-label={`Access Fit ${fit.score} percent`}
-            />
-          ) : null}
-          <p className="mt-3 text-sm">{fit.summary}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Rule: unknown needs are excluded from both sides of the percentage. A job is never
-            marked down because an employer has not answered yet. Access Fit is separate from your
-            skills match and never changes it.
-          </p>
-
-          <h3 className="mt-4 text-sm font-semibold">Your preferences this role provides</h3>
-          {fit.available.length ? (
-            <Rows rows={fit.available} />
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">
-              None of your preferences are listed for this role.
-            </p>
-          )}
-
-          {fit.missing.length ? (
-            <>
-              <h3 className="mt-4 text-sm font-semibold">Not available (answered)</h3>
-              <Rows rows={fit.missing} />
-            </>
-          ) : null}
-
-          {fit.unknown.length ? (
-            <>
-              <h3 className="mt-4 text-sm font-semibold">Unknown — employer has not said</h3>
-              <Rows rows={fit.unknown} />
-              <p className="mt-2 text-xs text-muted-foreground">
-                Unknown is not a “no” and is not counted against this job. Ask the employer from
-                your Accessibility Passport.
-              </p>
-            </>
-          ) : null}
-        </>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">{fit.summary}</p>
-      )}
-
-      <h3 className="mt-5 text-sm font-semibold">This role provides</h3>
-      {fit.provided.length ? (
-        <Rows rows={fit.provided} />
-      ) : (
-        <p className="mt-2 text-sm text-muted-foreground">No accessibility information provided.</p>
-      )}
-
-      <p className="mt-4 text-xs text-muted-foreground">
-        Accessibility Fit compares only the preferences you chose against employer-provided
-        information. It is not a disability score, it never affects your professional match score,
-        and it is never shared with employers.
-      </p>
     </section>
   );
 }

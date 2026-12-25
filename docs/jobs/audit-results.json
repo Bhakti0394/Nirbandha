@@ -1,0 +1,119 @@
+{
+  "base": "http://127.0.0.1:8080",
+  "tasks": {
+    "account": {
+      "email": "jobs.candidate.1797668538053@example.com",
+      "landedOn": "/dashboard"
+    },
+    "a": {
+      "interactions": 2,
+      "resultCountText": "8 jobs fit your needs",
+      "firstCardIsRemote": true,
+      "firstCardSummary": "1 of 2 confirmed · 0 not met · 1 unknown",
+      "openedJobUrl": "/jobs/demo-job-nimbus-support",
+      "openedFrom": "/jobs/demo-job-nimbus-support"
+    },
+    "b": {
+      "filterInteractions": 2,
+      "resultCountText": "1 job fits your needs",
+      "cards": 1,
+      "allHybridBengaluru": true
+    },
+    "c": {
+      "interactions": 1,
+      "resultCountText": "20 jobs fit your needs",
+      "activeChips": 0
+    },
+    "d": {
+      "resultsUpdated": true,
+      "beforeFirstReason": "Confirms screen-reader friendly and captioned meetings.",
+      "afterFirstReason": "Confirms captioned meetings and quiet workspace.",
+      "needsLine": "Matching your needs Matching your needs: Captioned meetings Quiet workspace Edit",
+      "resultCountText": "20 jobs fit your needs"
+    }
+  },
+  "axe": [
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "hc",
+      "width": 390,
+      "violations": []
+    }
+  ],
+  "metrics": {
+    "controlsAboveFold": [
+      "job-search",
+      "Search jobs with your voice",
+      "Find jobs",
+      "Edit",
+      "INPUT",
+      "INPUT",
+      "INPUT",
+      "Any job typeFull-timePart-timeInternship",
+      "More filters",
+      "Best fitNewest"
+    ],
+    "controlsAboveFoldCount": 10,
+    "smallTargets": [],
+    "nestedScrollers": [],
+    "smallText": [],
+    "pageScrolls": true
+  },
+  "screenshots": [
+    "task-0-needs-saved.png",
+    "task-a-1-remote-jobs.png",
+    "task-a-2-job-detail.png",
+    "task-b-hybrid-bengaluru.png",
+    "task-c-cleared.png",
+    "task-d-need-changed.png",
+    "after-jobs-1440-light.png",
+    "after-jobs-768-light.png",
+    "after-jobs-390-light.png",
+    "after-jobs-390-filters-sheet.png",
+    "after-jobs-1440-dark.png",
+    "after-jobs-768-dark.png",
+    "after-jobs-390-dark.png",
+    "after-jobs-1440-hc.png",
+    "after-jobs-768-hc.png",
+    "after-jobs-390-hc.png"
+  ]
+}
