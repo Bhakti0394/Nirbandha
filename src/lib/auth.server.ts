@@ -182,6 +182,9 @@ export function getAdminEmails(): string[] {
 export function isUserAdmin(userDoc?: Record<string, unknown> | UserRow | null): boolean {
   if (!userDoc) return false;
   const doc = userDoc as Record<string, unknown>;
+  const isVerified =
+    doc["emailVerified"] === true || doc["email_verified"] === 1 || doc["email_verified"] === true;
+  if (!isVerified) return false;
   if (doc["isAdmin"] === true || doc["is_admin"] === 1 || doc["is_admin"] === true) {
     return true;
   }

@@ -27,7 +27,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "verify-admin": "node scripts/verify-admin.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

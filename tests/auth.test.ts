@@ -45,9 +45,12 @@ describe("Authentication & Session Management", () => {
       process.env["ADMIN_EMAILS"] = "admin@example.com, superuser@example.com";
       const adminList = getAdminEmails();
       expect(adminList).toEqual(["admin@example.com", "superuser@example.com"]);
-      expect(isUserAdmin({ email: "admin@example.com" })).toBe(true);
-      expect(isUserAdmin({ email: "superuser@example.com" })).toBe(true);
-      expect(isUserAdmin({ email: "regular_user@example.com", isAdmin: false })).toBe(false);
+      expect(isUserAdmin({ email: "admin@example.com" })).toBe(false);
+      expect(isUserAdmin({ email: "admin@example.com", emailVerified: true })).toBe(true);
+      expect(isUserAdmin({ email: "superuser@example.com", email_verified: 1 })).toBe(true);
+      expect(
+        isUserAdmin({ email: "regular_user@example.com", isAdmin: false, emailVerified: true }),
+      ).toBe(false);
     } finally {
       if (originalAdminEnv !== undefined) {
         process.env["ADMIN_EMAILS"] = originalAdminEnv;
