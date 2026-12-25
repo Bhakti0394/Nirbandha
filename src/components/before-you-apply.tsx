@@ -60,6 +60,10 @@ export function BeforeYouApply({
   triggerLabel?: string;
 }) {
   const brief = buildBriefing(profile, job);
+  const workModeMatches =
+    Boolean(profile.workPreference) &&
+    (profile.workPreference === "No preference" || profile.workPreference === job.workMode);
+  const strongMatch = brief.matchScore >= 70 && brief.matched.length > 0;
   const generate = useServerFn(generateApplyBriefing);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -126,30 +130,34 @@ export function BeforeYouApply({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4 rounded-lg border border-success/30 bg-success/5 p-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-success">
-            <CheckCircle2 aria-hidden="true" className="size-4" />
-            You're a strong match
-          </h3>
-          <ul className="mt-2 space-y-1.5">
-            {brief.matched.map((m) => (
-              <li key={m} className="flex items-center gap-2 text-sm">
-                <span className="text-success" aria-hidden="true">
-                  ✓
-                </span>
-                {m}
-              </li>
-            ))}
-            {brief.accessibilityProvided.length > 0 && (
-              <li className="flex items-center gap-2 text-sm">
-                <span className="text-success" aria-hidden="true">
-                  ✓
-                </span>
-                {brief.workArrangement.split(" • ")[0]} matches your preference
-              </li>
-            )}
-          </ul>
-        </div>
+        {brief.matched.length > 0 || workModeMatches ? (
+          <div className="mt-4 rounded-lg border border-success/30 bg-success/5 p-4">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold text-success">
+              <CheckCircle2 aria-hidden="true" className="size-4" />
+              {strongMatch ? "You're a strong match" : "What already matches"}
+            </h3>
+            <ul className="mt-2 space-y-1.5">
+              {brief.matched.map((m) => (
+                <li key={m} className="flex items-center gap-2 text-sm">
+                  <span className="text-success" aria-hidden="true">
+                    ✓
+                  </span>
+                  {m}
+                </li>
+              ))}
+              {workModeMatches && (
+                <li className="flex items-center gap-2 text-sm">
+                  <span className="text-success" aria-hidden="true">
+                    ✓
+                  </span>
+                  {profile.workPreference === "No preference"
+                    ? `${job.workMode} arrangement fits your flexible work preference`
+                    : `${job.workMode} matches your work preference`}
+                </li>
+              )}
+            </ul>
+          </div>
+        ) : null}
 
         {brief.missingInformation.length > 0 || brief.mayNeed.length > 0 ? (
           <div className="mt-4 rounded-lg border border-warning/30 bg-warning/5 p-4">
