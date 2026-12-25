@@ -43,6 +43,7 @@ import {
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/lib/app-state";
 import { EmployerAccessDashboard } from "@/components/employer-access-dashboard";
 import { ApplicationPageScan } from "@/components/application-page-scan";
+import { EmployerInterviewAccommodations } from "@/components/interview-accommodations";
 import { PortalGate } from "@/components/portal-gate";
 import { useAuth } from "@/lib/auth-context";
 import { listEmployerAccounts, setEmployerStatus } from "@/lib/jobs.functions";
@@ -917,6 +918,14 @@ function EmployerPage() {
                                   This link is visible to you and the candidate in the application
                                   tracker.
                                 </p>
+                                <EmployerInterviewAccommodations
+                                  application={a}
+                                  onUpdated={(updated) =>
+                                    setApplications((prev) =>
+                                      prev.map((item) => (item.id === updated.id ? updated : item)),
+                                    )
+                                  }
+                                />
                               </div>
                             ) : null}
                           </div>

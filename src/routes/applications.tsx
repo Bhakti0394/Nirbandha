@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MatchPill } from "@/components/match-insights";
 import { AccessibilityFeedbackDialog } from "@/components/accessibility-feedback";
+import { CandidateInterviewAccommodations } from "@/components/interview-accommodations";
 import {
   APPLICATION_STATUSES,
   useAppState,
@@ -80,6 +81,7 @@ function toCandidateApplication(application: StoredApplication): Application {
     matchScore: application.matchScore,
     nextStep: nextStepByStatus[application.status],
     interviewMeetingLink: application.interviewMeetingLink,
+    accommodationConfirmations: application.accommodationConfirmations,
   };
 }
 
@@ -328,6 +330,11 @@ function ApplicationsPage() {
                         Your employer will add the meeting link here.
                       </p>
                     )}
+
+                    <CandidateInterviewAccommodations
+                      accommodations={a.accommodations}
+                      confirmations={a.accommodationConfirmations}
+                    />
                   </div>
                 ) : null}
 
