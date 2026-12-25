@@ -3,6 +3,8 @@ import { useAuth } from "@/lib/auth-context";
 import { NeedsEditorDialog } from "@/components/needs-picker";
 import { HomeHero } from "@/components/home-hero";
 import { HomeLiveStrip } from "@/components/home-live-strip";
+import { HomeRoles } from "@/components/home-roles";
+import { HomeControlBand } from "@/components/home-control-band";
 import { greetingName } from "@/lib/home-dashboard";
 
 /**
@@ -20,6 +22,8 @@ export function HomeDashboard() {
     <div data-home="true" className="nb-page-bg min-w-0 pb-6">
       <HomeHero name={name} onSetNeeds={() => setNeedsOpen(true)} />
       <HomeLiveStrip onSetNeeds={() => setNeedsOpen(true)} />
+      <HomeRoles onSetNeeds={() => setNeedsOpen(true)} />
+      <HomeControlBand />
       <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
     </div>
   );
