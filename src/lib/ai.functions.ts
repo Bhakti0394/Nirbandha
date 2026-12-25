@@ -16,7 +16,15 @@ function asStringList(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String) : [];
 }
 
-async function callAI(system: string, user: string, maxTokens = 1200) {
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+
+/** Resolve the Gemini model ID from GEMINI_MODEL env var, falling back to a current default. */
+export function getGeminiModel(): string {
+  const configured = process.env["GEMINI_MODEL"]?.trim();
+  return configured || DEFAULT_GEMINI_MODEL;
+}
+
+export async function callAI(system: string, user: string, maxTokens = 1200) {
   const key = process.env["GEMINI_API_KEY"];
   if (!key) {
     return {
@@ -25,8 +33,9 @@ async function callAI(system: string, user: string, maxTokens = 1200) {
     };
   }
   try {
+    const model = encodeURIComponent(getGeminiModel());
     const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
