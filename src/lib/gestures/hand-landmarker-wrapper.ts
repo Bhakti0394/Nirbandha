@@ -29,6 +29,8 @@ export const HAND_CONNECTIONS: [number, number][] = [
   [13, 17],
 ];
 
+export const HAND_WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm";
+
 type TasksVision = typeof import("@mediapipe/tasks-vision");
 
 let landmarkerInstance: import("@mediapipe/tasks-vision").HandLandmarker | null = null;
@@ -59,11 +61,16 @@ export async function getHandLandmarker(): Promise<
   loadPromise = (async () => {
     try {
       const vision: TasksVision = await import("@mediapipe/tasks-vision");
-      const wasmFileset = await vision.FilesetResolver.forVisionTasks(
-        // Pin WASM version to match installed @mediapipe/tasks-vision@0.10.21
-        // to prevent silent breakage from upstream @latest changes.
-        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm",
-      );
+      let wasmFileset;
+      try {
+        // Match the exact installed @mediapipe/tasks-vision@1.0.1 version first
+        wasmFileset = await vision.FilesetResolver.forVisionTasks(HAND_WASM_URL);
+      } catch (e1) {
+        console.warn("Hand WASM resolver 1.0.1 failed, trying 0.10.21 fallback:", e1);
+        wasmFileset = await vision.FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm",
+        );
+      }
 
       const modelAssetPath =
         "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
