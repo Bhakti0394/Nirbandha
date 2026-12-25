@@ -994,22 +994,9 @@ const SCAN_MAX_BYTES = 512 * 1024;
 const SCAN_MAX_REDIRECTS = 3;
 const SCAN_TIMEOUT_MS = 8_000;
 
-function privateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal") ||
-    host === "metadata.google.internal" ||
-    host === "::1" ||
-    host === "0.0.0.0" ||
-    host === ""
-  ) {
-    return true;
-  }
-  // IPv4, including the decimal-only form some resolvers accept.
+function isPrivateIpv4(host: string): boolean {
   if (/^\d+$/.test(host)) return true;
+  if (/^0\./.test(host)) return true;
   if (/^127\./.test(host)) return true;
   if (/^10\./.test(host)) return true;
   if (/^192\.168\./.test(host)) return true;
@@ -1017,6 +1004,63 @@ function privateHost(hostname: string): boolean {
   if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return true;
   if (/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host)) return true;
   return false;
+}
+
+function isPrivateIpv6(host: string): boolean {
+  // Strip zone ID if present (e.g. fe80::1%eth0)
+  const clean = host.split("%")[0]!.toLowerCase();
+  if (clean === "::" || clean === "::1" || clean === "0:0:0:0:0:0:0:1" || clean === "0:0:0:0:0:0:0:0") {
+    return true;
+  }
+  // IPv4-mapped IPv6 dotted form: ::ffff:127.0.0.1
+  const mappedDotted = clean.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mappedDotted?.[1]) return isPrivateIpv4(mappedDotted[1]);
+  // IPv4-mapped IPv6 hex form: ::ffff:7f00:1
+  const mappedHex = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (mappedHex?.[1] && mappedHex?.[2]) {
+    const hi = parseInt(mappedHex[1], 16);
+    const lo = parseInt(mappedHex[2], 16);
+    const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+    return isPrivateIpv4(ipv4);
+  }
+  // Unique local IPv6 (fc00::/7 -> fc.. or fd..)
+  if (/^f[cd][0-9a-f]{2}:/.test(clean) || /^f[cd][0-9a-f]{0,2}:/.test(clean)) return true;
+  // Link-local IPv6 (fe80::/10 -> fe80..febf)
+  if (/^fe[89ab][0-9a-f]:/.test(clean)) return true;
+  // Multicast (ff00::/8)
+  if (/^ff[0-9a-f]{2}:/.test(clean)) return true;
+  return false;
+}
+
+export function privateHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "metadata.google.internal" ||
+    host === ""
+  ) {
+    return true;
+  }
+  if (host.includes(":")) return isPrivateIpv6(host);
+  return isPrivateIpv4(host);
+}
+
+async function resolvesToPrivateIp(hostname: string): Promise<boolean> {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (privateHost(host)) return true;
+  const net = await import("node:net");
+  if (net.isIP(host)) return privateHost(host);
+  try {
+    const dns = await import("node:dns/promises");
+    const records = await dns.lookup(host, { all: true });
+    if (!records.length) return true;
+    return records.some((r) => privateHost(r.address));
+  } catch {
+    return true;
+  }
 }
 
 export function validateScanUrl(raw: string): { url: URL } | { error: string } {
@@ -1059,6 +1103,14 @@ async function safeFetchHtml(start: string): Promise<FetchOutcome> {
   current = first.url;
 
   for (let hop = 0; hop <= SCAN_MAX_REDIRECTS; hop += 1) {
+    if (await resolvesToPrivateIp(current.hostname)) {
+      return {
+        error:
+          hop === 0
+            ? "Private and local addresses cannot be scanned."
+            : "The page redirected to an address that is not allowed.",
+      };
+    }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), SCAN_TIMEOUT_MS);
     try {

@@ -12,6 +12,7 @@ import {
   answerAccessNeedHandler,
   getEmployerAccessInsightsHandler,
   getJobAccessDetailHandler,
+  privateHost,
   requestAccessNeedHandler,
   scanHtml,
   validateScanUrl,
@@ -446,5 +447,18 @@ describe("Accessibility Passport server flow", () => {
     expect(listing?.candidateConfirmations ?? 0).toBe(0);
     const job = listing ? employerJobToJob(listing) : null;
     if (job) expect(jobTrust(job).level).toBe(1);
+  });
+
+  it("blocks IPv4-mapped IPv6, unique-local IPv6, and link-local IPv6 in SSRF guard (F9)", () => {
+    expect(privateHost("::ffff:127.0.0.1")).toBe(true);
+    expect(privateHost("::ffff:7f00:1")).toBe(true);
+    expect(privateHost("fc00::1")).toBe(true);
+    expect(privateHost("fd12:3456:789a::1")).toBe(true);
+    expect(privateHost("fe80::1")).toBe(true);
+    expect(privateHost("0.0.0.0")).toBe(true);
+    expect(privateHost("example.com")).toBe(false);
+    expect("error" in validateScanUrl("https://[::ffff:127.0.0.1]/")).toBe(true);
+    expect("error" in validateScanUrl("https://[fd00::1]/")).toBe(true);
+    expect("url" in validateScanUrl("https://example.com/apply")).toBe(true);
   });
 });
