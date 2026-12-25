@@ -128,7 +128,7 @@ function Segmented<T extends string>({
               type="button"
               onClick={() => onChange(option.value)}
               aria-pressed={active}
-              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-brand text-[#141817]"
                   : "text-muted-foreground hover:bg-background hover:text-foreground"
@@ -162,7 +162,7 @@ function ToggleRow({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+      className={`flex w-full min-h-[48px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
         active
           ? "border-[#191716] bg-brand/25 text-foreground dark:border-brand"
           : "border-border bg-background text-foreground hover:bg-secondary"
@@ -328,7 +328,7 @@ export function AccessibilitySheetTrigger() {
             <SheetClose asChild>
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold"
+                className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold"
               >
                 <X className="size-4" /> Close
               </button>
