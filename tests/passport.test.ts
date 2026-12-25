@@ -461,4 +461,18 @@ describe("Accessibility Passport server flow", () => {
     expect("error" in validateScanUrl("https://[fd00::1]/")).toBe(true);
     expect("url" in validateScanUrl("https://example.com/apply")).toBe(true);
   });
+
+  it("counts unanswered needs accurately even when unrelated needs are answered (F18)", async () => {
+    // Answer a need that was never requested ("rest_breaks"), then request "quiet_workspace".
+    await answerAccessNeedHandler(
+      { jobId, need: "rest_breaks", status: "met", source: "Flexible breaks" },
+      employerToken,
+    );
+    await requestAccessNeedHandler({ jobId, need: "quiet_workspace" }, candidateToken);
+    const detail = await getJobAccessDetailHandler(jobId, candidateToken);
+    expect(detail.ok).toBe(true);
+    if (detail.ok) {
+      expect(detail.pendingQuestions).toBeGreaterThanOrEqual(1);
+    }
+  });
 });

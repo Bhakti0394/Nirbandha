@@ -638,7 +638,8 @@ export async function getJobAccessDetailHandler(
     }
   }
 
-  const pendingQuestions = Math.max(0, (await countRequests(job.id)) - answers.length);
+  const answeredSet = new Set<string>(answers.map((a) => a.key));
+  const pendingQuestions = await countUnansweredNeeds(job.id, answeredSet);
 
   return {
     ok: true,
@@ -654,11 +655,14 @@ export async function getJobAccessDetailHandler(
   };
 }
 
-async function countRequests(jobId: string): Promise<number> {
+async function countUnansweredNeeds(jobId: string, answeredNeeds: Set<string>): Promise<number> {
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
-      return await mongo.collection("job_access_requests").countDocuments({ jobId });
+      const needs = (await mongo
+        .collection("job_access_requests")
+        .distinct("need", { jobId })) as string[];
+      return needs.filter((need) => !answeredNeeds.has(String(need))).length;
     } catch {
       // fall through
     }
@@ -666,10 +670,10 @@ async function countRequests(jobId: string): Promise<number> {
   await ensurePassportTables();
   const db = await getDatabase();
   try {
-    const row = db
-      .prepare("SELECT COUNT(*) AS count FROM job_access_requests WHERE job_id = ?")
-      .get(jobId) as { count: number } | undefined;
-    return row?.count ?? 0;
+    const rows = db
+      .prepare("SELECT DISTINCT need FROM job_access_requests WHERE job_id = ?")
+      .all(jobId) as { need: string }[];
+    return rows.filter((row) => !answeredNeeds.has(row.need)).length;
   } catch {
     return 0;
   }
