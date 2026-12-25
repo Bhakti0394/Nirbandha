@@ -151,6 +151,30 @@ export type TrustSummary = {
   audit?: Job["audit"];
 };
 
+const RATING_KEYS = ["application", "interview", "communication", "assessment"] as const;
+
+export function isPositiveFeedbackRatings(raw: unknown): boolean {
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+  }
+  if (!obj || typeof obj !== "object") return false;
+  const record = obj as Record<string, unknown>;
+  const values: number[] = [];
+  for (const key of RATING_KEYS) {
+    const n = Number(record[key]);
+    if (Number.isFinite(n) && n >= 1 && n <= 5) values.push(n);
+  }
+  if (values.length === 0) return false;
+  if (values.some((v) => v <= 2)) return false;
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  return avg >= 3.5;
+}
+
 export function jobTrust(job: Job): TrustSummary {
   const feedbackConfirmations = job.candidateConfirmations ?? 0;
   const answerConfirmations = job.answerConfirmations ?? 0;

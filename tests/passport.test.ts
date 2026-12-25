@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { getDatabase, registerAccountHandler } from "@/lib/auth.server";
+import { submitFeedbackHandler } from "@/lib/feedback.server";
 import {
   applyToJobHandler,
   createJobHandler,
@@ -370,5 +371,80 @@ describe("Accessibility Passport server flow", () => {
     const anonymous = await requestAccessNeedHandler({ jobId, need: "written_instructions" });
     expect(anonymous.ok).toBe(false);
     expect((await getSessionUser(candidateToken))?.role).toBe("candidate");
+  });
+
+  it("does not count negative accessibility feedback as candidate confirmation (F3)", async () => {
+    const stamp = Date.now();
+    const negCompany = `NegTestCo ${stamp}`;
+    const emp = await registerAccountHandler({
+      fullName: "Neg Employer",
+      email: `neg_emp_${stamp}@company.org`,
+      password: "StrongPassword123!",
+      role: "employer",
+      companyName: negCompany,
+    });
+    expect(emp.ok).toBe(true);
+    const db = await getDatabase();
+    db.prepare("UPDATE users SET employer_status = 'approved' WHERE email = ?").run(
+      `neg_emp_${stamp}@company.org`,
+    );
+    const created = await createJobHandler(
+      {
+        title: "Neg Feedback Role",
+        company: negCompany,
+        description: "Testing negative feedback filtering.",
+        location: "Pune",
+        workMode: "Remote",
+        employmentType: "Full-time",
+        experienceLevel: "Fresher",
+        skills: ["TypeScript"],
+        accessibilityFeatures: [{ key: "screen_reader", status: "employer-provided" }],
+        inclusionFeatures: [],
+        status: "draft",
+      },
+      emp.token,
+    );
+    if (!created.ok) throw new Error(created.error);
+    await publishJobHandler({ jobId: created.job.id }, emp.token);
+
+    const cand = await registerAccountHandler({
+      fullName: "Neg Candidate",
+      email: `neg_cand_${stamp}@jobseeker.in`,
+      password: "StrongPassword123!",
+      role: "candidate",
+    });
+    expect(cand.ok).toBe(true);
+    await applyToJobHandler(
+      {
+        jobId: created.job.id,
+        resumeName: "cv.pdf",
+        resumeText: "",
+        coverLetter: "Applying.",
+        accommodations: [],
+        shareAccommodations: false,
+      },
+      cand.token,
+    );
+    await submitFeedbackHandler(
+      {
+        jobId: created.job.id,
+        company: negCompany,
+        ratings: { application: 1, interview: 2 },
+        barriers: ["Inaccessible form"],
+        note: "Could not complete form.",
+        anonymous: true,
+      },
+      cand.token,
+    );
+
+    const detail = await getJobAccessDetailHandler(created.job.id, cand.token);
+    expect(detail.ok).toBe(true);
+    if (detail.ok) expect(detail.confirmations).toBe(0);
+
+    const publicJobs = await listPublicJobsHandler();
+    const listing = publicJobs.jobs.find((j) => j.id === created.job.id);
+    expect(listing?.candidateConfirmations ?? 0).toBe(0);
+    const job = listing ? employerJobToJob(listing) : null;
+    if (job) expect(jobTrust(job).level).toBe(1);
   });
 });

@@ -7,7 +7,7 @@ import type { AccountRole } from "./auth.functions";
 import { workDetailsSchema, type WorkDetails } from "./work-support";
 import { scoreJob } from "./matching";
 import type { Profile } from "./app-state";
-import { CORE_NEEDS, type AccessAnswer } from "./passport";
+import { CORE_NEEDS, isPositiveFeedbackRatings, type AccessAnswer } from "./passport";
 import {
   employerJobToJob,
   type AccessFeature,
@@ -1017,14 +1017,16 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
         mongo
           .collection("accessibility_feedback")
           .find({ company: { $in: companies } })
-          .project({ company: 1, createdAt: 1 })
+          .project({ company: 1, createdAt: 1, ratings: 1 })
           .toArray(),
       ]);
       answers.forEach((row) => addAnswer(row as Record<string, unknown>));
       audits.forEach((row) => addAudit(row as Record<string, unknown>));
-      feedback.forEach((row) =>
-        addConfirmation(String(row["company"] ?? ""), String(row["createdAt"] ?? "")),
-      );
+      feedback.forEach((row) => {
+        if (isPositiveFeedbackRatings(row["ratings"])) {
+          addConfirmation(String(row["company"] ?? ""), String(row["createdAt"] ?? ""));
+        }
+      });
       votes.forEach((row) => addVote(row as Record<string, unknown>));
     } catch {
       // Evidence is additive; a storage hiccup must not hide the listing.
@@ -1047,11 +1049,13 @@ async function decoratePublicJobs(jobs: EmployerJob[]): Promise<EmployerJob[]> {
       addAudit,
     );
     safely(
-      `SELECT company, created_at FROM accessibility_feedback WHERE company IN (${companyPlaceholders})`,
+      `SELECT company, created_at, ratings FROM accessibility_feedback WHERE company IN (${companyPlaceholders})`,
       companies,
-    ).forEach((row) =>
-      addConfirmation(String(row["company"] ?? ""), String(row["created_at"] ?? "")),
-    );
+    ).forEach((row) => {
+      if (isPositiveFeedbackRatings(row["ratings"])) {
+        addConfirmation(String(row["company"] ?? ""), String(row["created_at"] ?? ""));
+      }
+    });
     safely(
       `SELECT job_id, vote FROM job_access_answer_votes WHERE job_id IN (${placeholders})`,
       jobIds,

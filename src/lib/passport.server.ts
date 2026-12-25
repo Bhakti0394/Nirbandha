@@ -6,6 +6,7 @@ import { normalisePrefs } from "./accessibility";
 import { ACCESS_FEATURES, type AccessFeature } from "./jobs-data";
 import {
   employerAccessScore,
+  isPositiveFeedbackRatings,
   type AccessAnswer,
   type EmployerAccessJob,
   type EmployerAccessScore,
@@ -231,14 +232,15 @@ async function confirmationsFor(company: string): Promise<{ count: number; last?
       const docs = await mongo
         .collection("accessibility_feedback")
         .find({ company })
-        .project({ createdAt: 1 })
+        .project({ createdAt: 1, ratings: 1 })
         .toArray();
-      const dates = docs
+      const positive = docs.filter((doc) => isPositiveFeedbackRatings(doc["ratings"]));
+      const dates = positive
         .map((doc) => String(doc["createdAt"] ?? ""))
         .filter(Boolean)
         .sort();
       return {
-        count: docs.length,
+        count: positive.length,
         ...(dates.length ? { last: dates[dates.length - 1] } : {}),
       };
     } catch {
@@ -249,13 +251,14 @@ async function confirmationsFor(company: string): Promise<{ count: number; last?
   const db = await getDatabase();
   try {
     const rows = db
-      .prepare("SELECT created_at FROM accessibility_feedback WHERE company = ?")
-      .all(company) as { created_at: string }[];
-    const dates = rows
+      .prepare("SELECT created_at, ratings FROM accessibility_feedback WHERE company = ?")
+      .all(company) as { created_at: string; ratings: string }[];
+    const positive = rows.filter((row) => isPositiveFeedbackRatings(row.ratings));
+    const dates = positive
       .map((row) => row.created_at)
       .filter(Boolean)
       .sort();
-    return { count: rows.length, ...(dates.length ? { last: dates[dates.length - 1] } : {}) };
+    return { count: positive.length, ...(dates.length ? { last: dates[dates.length - 1] } : {}) };
   } catch {
     return { count: 0 };
   }
@@ -941,9 +944,12 @@ async function countConfirmations(companies: string[]): Promise<number> {
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
-      return await mongo
+      const docs = await mongo
         .collection("accessibility_feedback")
-        .countDocuments({ company: { $in: companies } });
+        .find({ company: { $in: companies } })
+        .project({ ratings: 1 })
+        .toArray();
+      return docs.filter((doc) => isPositiveFeedbackRatings(doc["ratings"])).length;
     } catch {
       // fall through
     }
@@ -952,12 +958,10 @@ async function countConfirmations(companies: string[]): Promise<number> {
   const db = await getDatabase();
   const placeholders = companies.map(() => "?").join(", ");
   try {
-    const row = db
-      .prepare(
-        `SELECT COUNT(*) AS count FROM accessibility_feedback WHERE company IN (${placeholders})`,
-      )
-      .get(...companies) as { count: number } | undefined;
-    return row?.count ?? 0;
+    const rows = db
+      .prepare(`SELECT ratings FROM accessibility_feedback WHERE company IN (${placeholders})`)
+      .all(...companies) as { ratings: string }[];
+    return rows.filter((row) => isPositiveFeedbackRatings(row.ratings)).length;
   } catch {
     return 0;
   }
