@@ -585,13 +585,18 @@ export async function createJobHandler(
     };
   }
 
+  const boundCompany = user.isAdmin ? data.company.trim() : user.companyName?.trim();
+  if (!boundCompany) {
+    return { ok: false, error: "Your employer account has no verified company name." };
+  }
+
   const id = uuid();
   const now = new Date().toISOString();
   const job: EmployerJob = {
     id,
     employerId: user.id,
     title: data.title,
-    company: data.company,
+    company: boundCompany,
     description: data.description,
     ...(data.workDetails ? { workDetails: data.workDetails } : {}),
     location: data.workMode === "Remote" ? "Remote (India)" : data.location,
@@ -675,7 +680,11 @@ export async function updateJobHandler(
 
       const updateFields: Record<string, unknown> = { updatedAt: now };
       if (data.title !== undefined) updateFields["title"] = data.title;
-      if (data.company !== undefined) updateFields["company"] = data.company;
+      if (data.company !== undefined) {
+        updateFields["company"] = user.isAdmin
+          ? data.company.trim()
+          : user.companyName?.trim() || String(existing["company"]);
+      }
       if (data.description !== undefined) updateFields["description"] = data.description;
       if (data.workDetails !== undefined) updateFields["workDetails"] = data.workDetails;
       if (data.location !== undefined) updateFields["location"] = data.location;
@@ -723,7 +732,9 @@ export async function updateJobHandler(
   }
   if (data.company !== undefined) {
     fields.push("company = ?");
-    values.push(data.company);
+    values.push(
+      user.isAdmin ? data.company.trim() : user.companyName?.trim() || String(existing["company"]),
+    );
   }
   if (data.description !== undefined) {
     fields.push("description = ?");

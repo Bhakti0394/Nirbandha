@@ -692,5 +692,34 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
       expect(payload.shareAccommodations).toBe(false);
       expect(payload.accommodationNote).toBe("Need live captions");
     });
+
+    it("binds created and updated job company to the approved employer account (F4)", async () => {
+      const created = await createJobHandler(
+        {
+          title: "Company Bound Role",
+          company: "Spoofed Rival Corp",
+          description: "Testing that employer cannot spoof company name.",
+          location: "Bengaluru",
+          workMode: "Remote",
+          employmentType: "Full-time",
+          experienceLevel: "0-2 years",
+          skills: ["React"],
+          accessibilityFeatures: [],
+          inclusionFeatures: [],
+          status: "draft",
+        },
+        employerTokenA,
+      );
+      expect(created.ok).toBe(true);
+      if (created.ok) {
+        expect(created.job.company).toBe("TechInclusive India");
+        const updated = await updateJobHandler(
+          { jobId: created.job.id, company: "Another Spoofed Corp" },
+          employerTokenA,
+        );
+        expect(updated.ok).toBe(true);
+        if (updated.ok) expect(updated.job.company).toBe("TechInclusive India");
+      }
+    });
   });
 });
