@@ -126,6 +126,16 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export type AccessibilityPreset = "custom" | "blind" | "motor" | "deaf" | "cognitive";
 
+export type AccommodationConfirmationStatus = "pending" | "confirmed" | "cannot_provide";
+
+export type InterviewAccommodationConfirmation = {
+  item: string;
+  status: AccommodationConfirmationStatus;
+  note?: string | undefined;
+  alternative?: string | undefined;
+  updatedAt?: string | undefined;
+};
+
 export type Application = {
   jobId: string;
   status: ApplicationStatus;
@@ -145,6 +155,7 @@ export type Application = {
   interviewFormat?: string;
   /** Video-call URL supplied by the employer once an interview is scheduled. */
   interviewMeetingLink?: string | undefined;
+  accommodationConfirmations?: InterviewAccommodationConfirmation[] | undefined;
   accommodationsConfirmed?: boolean;
   emailSubject?: string;
   emailSnippet?: string;

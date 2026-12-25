@@ -191,3 +191,27 @@ export const getMyApplications = createServerFn({ method: "POST" })
     const { getMyApplicationsHandler } = await import("./jobs.server");
     return getMyApplicationsHandler();
   });
+
+export const updateInterviewAccommodations = createServerFn({ method: "POST" })
+  .validator((data: unknown) =>
+    z
+      .object({
+        applicationId: z.string().min(1),
+        confirmations: z
+          .array(
+            z.object({
+              item: z.string().trim().min(1).max(200),
+              status: z.enum(["pending", "confirmed", "cannot_provide"]),
+              note: z.string().trim().max(500).optional(),
+              alternative: z.string().trim().max(500).optional(),
+            }),
+          )
+          .min(1)
+          .max(30),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { updateInterviewAccommodationsHandler } = await import("./jobs.server");
+    return updateInterviewAccommodationsHandler(data);
+  });

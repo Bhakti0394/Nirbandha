@@ -6,7 +6,11 @@ import { sendEmail } from "./mailer.server";
 import type { AccountRole } from "./auth.functions";
 import { workDetailsSchema, type WorkDetails } from "./work-support";
 import { scoreJob } from "./matching";
-import type { Profile } from "./app-state";
+import type {
+  AccommodationConfirmationStatus,
+  InterviewAccommodationConfirmation,
+  Profile,
+} from "./app-state";
 import { CORE_NEEDS, isPositiveFeedbackRatings, type AccessAnswer } from "./passport";
 import {
   employerJobToJob,
@@ -89,6 +93,7 @@ export type StoredApplication = {
   /** Candidate-authored request, stored only when the candidate shares it. */
   accommodationNote?: string | undefined;
   shareAccommodations: boolean;
+  accommodationConfirmations?: InterviewAccommodationConfirmation[] | undefined;
   pronouns?: string | undefined;
   sharePronouns?: boolean | undefined;
   legalName?: string | undefined;
@@ -181,6 +186,21 @@ export const updateApplicationStatusSchema = z.object({
   applicationId: z.string().min(1),
   status: z.enum(APPLICATION_STATUSES_ENUM),
   interviewMeetingLink: z.string().url().optional().or(z.literal("")),
+});
+
+export const updateInterviewAccommodationsSchema = z.object({
+  applicationId: z.string().min(1),
+  confirmations: z
+    .array(
+      z.object({
+        item: z.string().trim().min(1).max(200),
+        status: z.enum(["pending", "confirmed", "cannot_provide"]),
+        note: z.string().trim().max(500).optional(),
+        alternative: z.string().trim().max(500).optional(),
+      }),
+    )
+    .min(1)
+    .max(30),
 });
 
 // ---------------------------------------------------------------------------
@@ -432,6 +452,13 @@ export async function ensureSqliteTables(): Promise<void> {
     // The column is already present on new or upgraded databases.
   }
   try {
+    db.exec(
+      "ALTER TABLE job_applications ADD COLUMN accommodation_confirmations TEXT NOT NULL DEFAULT '[]'",
+    );
+  } catch {
+    // The column is already present on new or upgraded databases.
+  }
+  try {
     db.exec("ALTER TABLE employer_jobs ADD COLUMN application_url TEXT NOT NULL DEFAULT ''");
   } catch {
     // The column is already present on new or upgraded databases.
@@ -492,7 +519,38 @@ function docToEmployerJob(doc: Record<string, unknown>): EmployerJob {
   };
 }
 
+function parseAccommodationConfirmations(raw: unknown): InterviewAccommodationConfirmation[] {
+  let list: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  const out: InterviewAccommodationConfirmation[] = [];
+  for (const entry of list) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry as Record<string, unknown>;
+    const item = String(obj["item"] ?? "").trim();
+    const rawStatus = String(obj["status"] ?? "pending");
+    const status: AccommodationConfirmationStatus =
+      rawStatus === "confirmed" || rawStatus === "cannot_provide" ? rawStatus : "pending";
+    if (!item) continue;
+    out.push({
+      item,
+      status,
+      ...(obj["note"] ? { note: String(obj["note"]) } : {}),
+      ...(obj["alternative"] ? { alternative: String(obj["alternative"]) } : {}),
+      ...(obj["updatedAt"] ? { updatedAt: String(obj["updatedAt"]) } : {}),
+    });
+  }
+  return out;
+}
+
 function docToApplication(doc: Record<string, unknown>): StoredApplication {
+  const shareAccommodations = Boolean(doc["shareAccommodations"] || doc["share_accommodations"]);
   return {
     id: String(doc["id"] || doc["_id"]),
     jobId: String(doc["jobId"] || doc["job_id"]),
@@ -504,7 +562,12 @@ function docToApplication(doc: Record<string, unknown>): StoredApplication {
     coverLetter: String(doc["coverLetter"] || doc["cover_letter"] || ""),
     accommodations: parseJsonArray(doc["accommodations"]),
     accommodationNote: String(doc["accommodationNote"] || doc["accommodation_note"] || ""),
-    shareAccommodations: Boolean(doc["shareAccommodations"] || doc["share_accommodations"]),
+    shareAccommodations,
+    accommodationConfirmations: shareAccommodations
+      ? parseAccommodationConfirmations(
+          doc["accommodationConfirmations"] ?? doc["accommodation_confirmations"],
+        )
+      : [],
     pronouns: String(doc["pronouns"] || ""),
     sharePronouns: Boolean(doc["sharePronouns"] || doc["share_pronouns"]),
     legalName: String(doc["legalName"] || doc["legal_name"] || ""),
@@ -572,6 +635,9 @@ function sanitizeApplicationForEmployer(app: StoredApplication): StoredApplicati
     // Only show accommodations, pronouns, and legal name if explicitly shared
     accommodations: app.shareAccommodations ? app.accommodations : [],
     accommodationNote: app.shareAccommodations ? app.accommodationNote : "",
+    accommodationConfirmations: app.shareAccommodations
+      ? (app.accommodationConfirmations ?? [])
+      : [],
     pronouns: app.sharePronouns ? app.pronouns : "",
     legalName: app.shareLegalName ? app.legalName : "",
   };
@@ -1572,6 +1638,149 @@ export async function updateApplicationStatusHandler(
   }
   values.push(data.applicationId);
   db.prepare(`UPDATE job_applications SET ${fields.join(", ")} WHERE id = ?`).run(...values);
+
+  const updated = db
+    .prepare("SELECT * FROM job_applications WHERE id = ?")
+    .get(data.applicationId) as Record<string, unknown>;
+  return {
+    ok: true,
+    application: sanitizeApplicationForEmployer(docToApplication(updated)),
+  };
+}
+
+function validateAccommodationConfirmations(
+  app: StoredApplication,
+  confirmations: z.infer<typeof updateInterviewAccommodationsSchema>["confirmations"],
+  now: string,
+): { ok: true; list: InterviewAccommodationConfirmation[] } | { ok: false; error: string } {
+  if (app.status !== "Interview") {
+    return {
+      ok: false,
+      error: "Interview accommodations can only be updated when status is Interview.",
+    };
+  }
+  if (!app.shareAccommodations || !app.accommodations.length) {
+    return {
+      ok: false,
+      error: "This candidate did not share any interview accommodation requests.",
+    };
+  }
+
+  const allowed = new Set(app.accommodations);
+  const byItem = new Map<string, InterviewAccommodationConfirmation>();
+  for (const existing of app.accommodationConfirmations ?? []) {
+    if (allowed.has(existing.item)) byItem.set(existing.item, existing);
+  }
+
+  for (const entry of confirmations) {
+    if (!allowed.has(entry.item)) {
+      return {
+        ok: false,
+        error: `"${entry.item}" was not shared by this candidate.`,
+      };
+    }
+    const note = entry.note?.trim() || "";
+    const alternative = entry.alternative?.trim() || "";
+    if (entry.status === "cannot_provide" && !note) {
+      return {
+        ok: false,
+        error: `Please provide a reason when marking "${entry.item}" as Cannot provide.`,
+      };
+    }
+    byItem.set(entry.item, {
+      item: entry.item,
+      status: entry.status,
+      ...(note ? { note } : {}),
+      ...(alternative ? { alternative } : {}),
+      updatedAt: now,
+    });
+  }
+
+  return {
+    ok: true,
+    list: app.accommodations.map(
+      (item) => byItem.get(item) ?? { item, status: "pending" as const },
+    ),
+  };
+}
+
+export async function updateInterviewAccommodationsHandler(
+  raw: unknown,
+  explicitToken?: string,
+): Promise<{ ok: true; application: StoredApplication } | { ok: false; error: string }> {
+  const user = await getSessionUser(explicitToken);
+  if (!user) return { ok: false, error: "Please sign in." };
+  if (user.role !== "employer" && !user.isAdmin) {
+    return { ok: false, error: "Only employer accounts can confirm interview accommodations." };
+  }
+
+  const parsedResult = updateInterviewAccommodationsSchema.safeParse(raw);
+  if (!parsedResult.success) {
+    return {
+      ok: false,
+      error: parsedResult.error.issues[0]?.message || "Invalid accommodation confirmation data.",
+    };
+  }
+  const data = parsedResult.data;
+  const now = new Date().toISOString();
+
+  if (isMongoConfigured()) {
+    try {
+      const mongo = await getMongoDb();
+      const appDoc = await mongo.collection("job_applications").findOne({ id: data.applicationId });
+      if (!appDoc) return { ok: false, error: "Application not found." };
+
+      const jobDoc = await mongo.collection("employer_jobs").findOne({ id: appDoc["jobId"] });
+      if (!jobDoc || (String(jobDoc["employerId"]) !== user.id && !user.isAdmin)) {
+        return { ok: false, error: "You can only manage applications for your own jobs." };
+      }
+
+      const currentApp = docToApplication(appDoc as Record<string, unknown>);
+      const validated = validateAccommodationConfirmations(currentApp, data.confirmations, now);
+      if (!validated.ok) return validated;
+
+      await mongo
+        .collection("job_applications")
+        .updateOne(
+          { id: data.applicationId },
+          { $set: { accommodationConfirmations: validated.list, updatedAt: now } },
+        );
+      const updated = await mongo
+        .collection("job_applications")
+        .findOne({ id: data.applicationId });
+      return {
+        ok: true,
+        application: sanitizeApplicationForEmployer(
+          docToApplication(updated as Record<string, unknown>),
+        ),
+      };
+    } catch (err) {
+      console.warn("MongoDB updateInterviewAccommodations error:", err);
+    }
+  }
+
+  await ensureSqliteTables();
+  const db = await getDatabase();
+
+  const appRow = db
+    .prepare("SELECT * FROM job_applications WHERE id = ?")
+    .get(data.applicationId) as Record<string, unknown> | undefined;
+  if (!appRow) return { ok: false, error: "Application not found." };
+
+  const jobRow = db
+    .prepare("SELECT * FROM employer_jobs WHERE id = ?")
+    .get(String(appRow["job_id"])) as Record<string, unknown> | undefined;
+  if (!jobRow || (String(jobRow["employer_id"]) !== user.id && !user.isAdmin)) {
+    return { ok: false, error: "You can only manage applications for your own jobs." };
+  }
+
+  const currentApp = docToApplication(appRow);
+  const validated = validateAccommodationConfirmations(currentApp, data.confirmations, now);
+  if (!validated.ok) return validated;
+
+  db.prepare(
+    "UPDATE job_applications SET accommodation_confirmations = ?, updated_at = ? WHERE id = ?",
+  ).run(JSON.stringify(validated.list), now, data.applicationId);
 
   const updated = db
     .prepare("SELECT * FROM job_applications WHERE id = ?")
