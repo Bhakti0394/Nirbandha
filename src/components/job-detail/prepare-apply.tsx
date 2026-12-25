@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, ChevronDown, Circle, MessageCircleQuestion } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, ListChecks, MessageCircleQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ACCESS_FEATURES, type Job } from "@/lib/jobs-data";
 import { prepareApplyInfo, skillsMatchInfo, type PrepareApplyInfo } from "@/lib/job-detail-view";
@@ -62,27 +62,35 @@ export function PrepareToApply({
       aria-labelledby="prepare-heading"
       data-section="prepare"
       data-expanded={open ? "true" : "false"}
-      className="border border-border bg-card p-5 shadow-[0_12px_30px_-18px_rgba(20,35,31,0.28)] sm:px-9 sm:py-6"
+      className="border border-border bg-card px-5 py-5 shadow-[0_12px_30px_-18px_rgba(20,35,31,0.28)] sm:px-8 sm:py-6"
       style={{ borderRadius: 28 }}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2
-            id="prepare-heading"
-            className="font-serif text-2xl font-semibold leading-tight text-foreground sm:text-[30px]"
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="flex size-11 shrink-0 items-center justify-center rounded-[14px] border border-brand/30 bg-brand-soft text-brand-ink"
           >
-            Prepare to apply
-          </h2>
-          <div className="mt-2 flex flex-wrap gap-2.5">
-            <span className="inline-flex items-center rounded-full bg-secondary px-3.5 py-1.5 text-sm font-semibold text-foreground">
-              Skills: {info.skills.met} of {info.skills.total} required
-            </span>
-            <span className="inline-flex items-center rounded-full bg-secondary px-3.5 py-1.5 text-sm font-semibold text-foreground">
-              {info.questions} question{info.questions === 1 ? "" : "s"} to ask
-            </span>
-            <span className="inline-flex items-center rounded-full bg-secondary px-3.5 py-1.5 text-sm font-semibold text-foreground">
-              Checklist {info.checklist.done} of {info.checklist.total}
-            </span>
+            <ListChecks className="size-5" strokeWidth={1.8} />
+          </span>
+          <div className="min-w-0">
+            <h2
+              id="prepare-heading"
+              className="font-serif text-2xl font-semibold leading-tight text-foreground sm:text-[28px]"
+            >
+              Prepare to apply
+            </h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <span className="inline-flex items-center rounded-full bg-secondary px-3.5 py-1.5 text-sm font-semibold text-foreground">
+                Skills: {info.skills.met} of {info.skills.total} required
+              </span>
+              <span className="inline-flex items-center rounded-full bg-secondary px-3.5 py-1.5 text-sm font-semibold text-foreground">
+                {info.questions} question{info.questions === 1 ? "" : "s"} to ask
+              </span>
+              <span className="inline-flex items-center rounded-full bg-secondary px-3.5 py-1.5 text-sm font-semibold text-foreground">
+                Checklist {info.checklist.done} of {info.checklist.total}
+              </span>
+            </div>
           </div>
         </div>
         <button
