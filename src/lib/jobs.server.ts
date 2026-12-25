@@ -1600,6 +1600,15 @@ export async function getMyApplicationsHandler(explicitToken?: string): Promise<
 // Email Notifications
 // ---------------------------------------------------------------------------
 
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 async function sendApplicationNotification(
   jobDoc: Record<string, unknown>,
   app: StoredApplication,
@@ -1647,13 +1656,18 @@ Sign in to the Nirbandha Employer Portal to review this application.
 
 — Nirbandha`;
 
+    const safeTitle = escapeHtml(jobTitle);
+    const safeCompany = escapeHtml(company);
+    const safeCandidate = escapeHtml(app.candidateName);
+    const safeCreatedAt = escapeHtml(app.createdAt);
+
     const html = `
       <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #1c1917;">
         <h2 style="color: #0f172a; margin-bottom: 16px;">New application received</h2>
-        <p style="font-size: 15px; line-height: 1.5;">A candidate has applied to your job posting <strong>"${jobTitle}"</strong> at <strong>${company}</strong>.</p>
+        <p style="font-size: 15px; line-height: 1.5;">A candidate has applied to your job posting <strong>"${safeTitle}"</strong> at <strong>${safeCompany}</strong>.</p>
         <div style="margin: 16px 0; padding: 16px; background: #f5f5f4; border-radius: 8px;">
-          <p style="margin: 0; font-size: 14px;"><strong>Candidate:</strong> ${app.candidateName}</p>
-          <p style="margin: 4px 0 0; font-size: 14px;"><strong>Applied:</strong> ${app.createdAt}</p>
+          <p style="margin: 0; font-size: 14px;"><strong>Candidate:</strong> ${safeCandidate}</p>
+          <p style="margin: 4px 0 0; font-size: 14px;"><strong>Applied:</strong> ${safeCreatedAt}</p>
         </div>
         <p style="font-size: 13px; color: #78716c;">Sign in to the Nirbandha Employer Portal to review this application.</p>
       </div>
