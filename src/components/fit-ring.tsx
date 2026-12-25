@@ -44,13 +44,14 @@ export function FitRing({
         style={{ width: inner, height: inner }}
       >
         <strong
-          className={cn("font-semibold leading-none text-foreground", big ? "text-[34px]" : "text-[21px]")}
+          className={cn(
+            "font-semibold leading-none text-foreground",
+            big ? "text-[34px]" : "text-[21px]",
+          )}
         >
           {met}/{total}
         </strong>
-        <span
-          className={cn("text-muted-foreground", big ? "mt-1 text-[11px]" : "text-[11px]")}
-        >
+        <span className={cn("text-muted-foreground", big ? "mt-1 text-[11px]" : "text-[11px]")}>
           confirmed
         </span>
       </div>
