@@ -27,6 +27,33 @@ with, for example `http://localhost:8080/`.
 9. Press the **?** button in the header for the accessibility and privacy guide, or the account
    menu → **Resume** → **Build a resume** to make an accessible resume.
 
+## Home dashboard
+
+- **What it is:** the page after sign-in, at `/` and `/dashboard`. It shows your access needs at a
+  glance, what changed since your last visit, matched roles and the hands-free controls.
+- **Who uses it:** candidates. Signed-out visitors see the same page with a **Create an account**
+  card instead of the live cards.
+- **Steps:**
+  1. Sign in as a candidate. The header shows **Dashboard** as the active tab.
+  2. Read the hero. Press **Find accessible jobs** to open `/jobs`, or **Set my access needs** to
+     choose your needs in a dialog, then press **Save my needs**.
+  3. In **Since you were last here**, read the dark teal card for the latest employer answer to
+     your question, **New for you** for how many jobs posted since your last visit fit your needs,
+     and **Your resume** for how many of the 8 Resume Builder questions have an answer.
+  4. Press **Continue by voice** in the resume card to open the Resume Builder in Speak mode. With
+     no answers yet the card shows **Start your resume** instead.
+  5. In **Roles that fit you**, press **Ask employer** to open the job's question box or **View
+     job** to open the job page. Press **See all N jobs** to open `/jobs`.
+  6. In **No mouse? No problem.** press **Try hand control**, **Try eye control** or **Try voice
+     control**. Press the same button again, now **Turn off hand control** and so on, to stop it.
+     Only one mode runs at a time.
+- **What you see:** the answer card names the company and the change, for example "Quiet workspace
+  is now Met". Each role card shows a fit ring with the confirmed count from the Passport. Mode
+  status reads **Off** or **On**.
+- **Limits:** the hero Passport card is a sample, tagged **Sample**, and its three chips are tagged
+  **Example**. **New for you** counts jobs only from the second visit on the same device. The resume
+  count needs answers saved in your profile.
+
 ## Sign up and sign in as a candidate
 
 - **What it is:** one account with a candidate portal and an employer portal.
