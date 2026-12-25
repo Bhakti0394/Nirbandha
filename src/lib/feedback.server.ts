@@ -1,6 +1,7 @@
 import { ensureSqliteTables, getSessionUser } from "./jobs.server";
 import { getDatabase } from "./auth.server";
 import { isMongoConfigured, getMongoDb } from "./mongodb.server";
+import { JOBS } from "./jobs-data";
 
 /**
  * Candidate accessibility feedback is stored on the server so that every
@@ -110,6 +111,31 @@ function docFromRow(row: Record<string, unknown>): FeedbackDoc {
   };
 }
 
+async function resolveJobCompany(jobId: string): Promise<string | null> {
+  if (isMongoConfigured()) {
+    try {
+      const mongo = await getMongoDb();
+      const doc = await mongo
+        .collection("employer_jobs")
+        .findOne({ id: jobId }, { projection: { company: 1 } });
+      if (doc?.["company"]) {
+        const name = String(doc["company"]).trim();
+        if (name) return name;
+      }
+    } catch {
+      // fall through to SQLite / static jobs
+    }
+  }
+  await ensureSqliteTables();
+  const db = await getDatabase();
+  const row = db.prepare("SELECT company FROM employer_jobs WHERE id = ?").get(jobId) as
+    | { company?: string }
+    | undefined;
+  if (row?.company?.trim()) return row.company.trim();
+  const staticJob = JOBS.find((j) => j.id === jobId);
+  return staticJob?.company.trim() || null;
+}
+
 export async function submitFeedbackHandler(
   data: FeedbackSubmission,
   explicitToken?: string,
@@ -123,11 +149,11 @@ export async function submitFeedbackHandler(
 
   const id = `fb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const now = new Date().toISOString();
-  const company = data.company.trim();
-  if (!company) return { ok: false, error: "This listing has no company to review." };
   if (!Object.keys(data.ratings).length && !data.barriers.length && !data.note.trim()) {
     return { ok: false, error: "Add at least one rating or note before submitting." };
   }
+  const company = await resolveJobCompany(data.jobId);
+  if (!company) return { ok: false, error: "This listing has no company to review." };
 
   if (isMongoConfigured()) {
     try {

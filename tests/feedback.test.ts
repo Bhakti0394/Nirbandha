@@ -138,4 +138,48 @@ describe("Accessibility feedback requires an application", () => {
     expect(second.ok).toBe(false);
     if (!second.ok) expect(second.error).toMatch(/already shared/i);
   });
+
+  it("derives company server-side from the applied job and ignores client-supplied company (F2)", async () => {
+    const stamp = Date.now();
+    const cand2 = await registerAccountHandler({
+      fullName: "Feedback Applicant 2",
+      email: `fb_applicant2_${stamp}@jobseeker.in`,
+      password: "StrongPassword123!",
+      role: "candidate",
+    });
+    expect(cand2.ok).toBe(true);
+    const cand2Token = cand2.token!;
+
+    const applied = await applyToJobHandler(
+      {
+        jobId,
+        resumeName: "feedback2.pdf",
+        resumeText: "",
+        coverLetter: "Applying before sharing feedback.",
+        accommodations: [],
+        shareAccommodations: false,
+      },
+      cand2Token,
+    );
+    expect(applied.ok).toBe(true);
+
+    const res = await submitFeedbackHandler(
+      {
+        jobId,
+        company: "Spoofed Rival Corp",
+        ratings: { application: 5 },
+        barriers: [],
+        note: "Great process.",
+        anonymous: true,
+      },
+      cand2Token,
+    );
+    expect(res.ok).toBe(true);
+
+    const db = await getDatabase();
+    const row = db
+      .prepare("SELECT company FROM accessibility_feedback WHERE job_id = ? ORDER BY created_at DESC LIMIT 1")
+      .get(jobId) as { company: string } | undefined;
+    expect(row?.company).toBe(company);
+  });
 });
