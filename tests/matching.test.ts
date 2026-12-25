@@ -257,4 +257,25 @@ describe("Accessibility Taxonomy, Canonicalization & Fit", () => {
     expect(emptyFit.score).toBe(0);
     expect(emptyFit.hasPreferences).toBe(false);
   });
+
+  it("matches career tokens as whole words rather than substrings (F17)", () => {
+    const jsJob: Job = {
+      ...JOBS[0]!,
+      title: "JavaScript Developer",
+      category: "Software",
+    };
+    const javaProfile = {
+      ...DEFAULT_PROFILE,
+      headline: "Java Backend Engineer",
+      careerInterests: "",
+    };
+    const jsProfile = {
+      ...DEFAULT_PROFILE,
+      headline: "JavaScript Frontend Engineer",
+      careerInterests: "",
+    };
+    // "java" must not substring-match "javascript"
+    expect(scoreJob(javaProfile, jsJob).career).toBe(45);
+    expect(scoreJob(jsProfile, jsJob).career).toBeGreaterThan(45);
+  });
 });

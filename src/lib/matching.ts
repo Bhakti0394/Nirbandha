@@ -166,8 +166,8 @@ export function scoreJob(profile: Profile, job: Job): MatchResult {
   const experience = experienceScore(profile.experienceBand, job.experience);
 
   const tokens = careerTokens(profile);
-  const target = normalise(`${job.title} ${job.category}`);
-  const careerHits = tokens.filter((t) => target.includes(t)).length;
+  const targetWords = new Set(normalise(`${job.title} ${job.category}`).split(" "));
+  const careerHits = tokens.filter((t) => targetWords.has(t)).length;
   const career =
     tokens.length === 0 ? 60 : careerHits > 0 ? Math.min(100, 70 + careerHits * 15) : 45;
 
