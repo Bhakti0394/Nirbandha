@@ -89,6 +89,10 @@ export type StoredApplication = {
   /** Candidate-authored request, stored only when the candidate shares it. */
   accommodationNote?: string | undefined;
   shareAccommodations: boolean;
+  pronouns?: string | undefined;
+  sharePronouns?: boolean | undefined;
+  legalName?: string | undefined;
+  shareLegalName?: boolean | undefined;
   matchScore: number;
   status: ApplicationStatus;
   interviewMeetingLink?: string | undefined;
@@ -166,6 +170,10 @@ export const applyToJobSchema = z.object({
   shareAccommodations: z.boolean().default(false),
   preferredName: z.string().trim().max(120).optional(),
   shareDisplayName: z.boolean().optional(),
+  pronouns: z.string().trim().max(60).optional(),
+  sharePronouns: z.boolean().optional(),
+  legalName: z.string().trim().max(120).optional(),
+  shareLegalName: z.boolean().optional(),
   // Any client-supplied match score is ignored; the server computes it.
 });
 
@@ -404,6 +412,26 @@ export async function ensureSqliteTables(): Promise<void> {
     // The column is already present on new or upgraded databases.
   }
   try {
+    db.exec("ALTER TABLE job_applications ADD COLUMN pronouns TEXT NOT NULL DEFAULT ''");
+  } catch {
+    // The column is already present on new or upgraded databases.
+  }
+  try {
+    db.exec("ALTER TABLE job_applications ADD COLUMN share_pronouns INTEGER NOT NULL DEFAULT 0");
+  } catch {
+    // The column is already present on new or upgraded databases.
+  }
+  try {
+    db.exec("ALTER TABLE job_applications ADD COLUMN legal_name TEXT NOT NULL DEFAULT ''");
+  } catch {
+    // The column is already present on new or upgraded databases.
+  }
+  try {
+    db.exec("ALTER TABLE job_applications ADD COLUMN share_legal_name INTEGER NOT NULL DEFAULT 0");
+  } catch {
+    // The column is already present on new or upgraded databases.
+  }
+  try {
     db.exec("ALTER TABLE employer_jobs ADD COLUMN application_url TEXT NOT NULL DEFAULT ''");
   } catch {
     // The column is already present on new or upgraded databases.
@@ -477,6 +505,10 @@ function docToApplication(doc: Record<string, unknown>): StoredApplication {
     accommodations: parseJsonArray(doc["accommodations"]),
     accommodationNote: String(doc["accommodationNote"] || doc["accommodation_note"] || ""),
     shareAccommodations: Boolean(doc["shareAccommodations"] || doc["share_accommodations"]),
+    pronouns: String(doc["pronouns"] || ""),
+    sharePronouns: Boolean(doc["sharePronouns"] || doc["share_pronouns"]),
+    legalName: String(doc["legalName"] || doc["legal_name"] || ""),
+    shareLegalName: Boolean(doc["shareLegalName"] || doc["share_legal_name"]),
     matchScore: Number(doc["matchScore"] || doc["match_score"] || 0),
     status: (doc["status"] || "Applied") as ApplicationStatus,
     interviewMeetingLink:
@@ -537,9 +569,11 @@ function sanitizeApplicationForEmployer(app: StoredApplication): StoredApplicati
     ...app,
     // Never include raw resume text to employer — just the filename
     resumeText: "",
-    // Only show accommodations if explicitly shared
+    // Only show accommodations, pronouns, and legal name if explicitly shared
     accommodations: app.shareAccommodations ? app.accommodations : [],
     accommodationNote: app.shareAccommodations ? app.accommodationNote : "",
+    pronouns: app.sharePronouns ? app.pronouns : "",
+    legalName: app.shareLegalName ? app.legalName : "",
   };
 }
 
@@ -1287,6 +1321,11 @@ export async function applyToJobHandler(
       ? parsed.preferredName.trim()
       : user.fullName;
 
+  const sharePronouns = Boolean(parsed.sharePronouns);
+  const shareLegalName = Boolean(parsed.shareLegalName);
+  const sharedPronouns = sharePronouns && parsed.pronouns?.trim() ? parsed.pronouns.trim() : "";
+  const sharedLegalName = shareLegalName && parsed.legalName?.trim() ? parsed.legalName.trim() : "";
+
   const app: StoredApplication = {
     id,
     jobId: parsed.jobId,
@@ -1299,6 +1338,10 @@ export async function applyToJobHandler(
     accommodations: parsed.accommodations,
     accommodationNote: parsed.accommodationNote,
     shareAccommodations: parsed.shareAccommodations,
+    pronouns: sharedPronouns,
+    sharePronouns,
+    legalName: sharedLegalName,
+    shareLegalName,
     matchScore: 0,
     status: "Applied",
     createdAt: now,
@@ -1367,8 +1410,8 @@ export async function applyToJobHandler(
   db.prepare(
     `INSERT INTO job_applications
      (id, job_id, candidate_id, candidate_name, candidate_email, resume_name, resume_text,
-      cover_letter, accommodations, accommodation_note, share_accommodations, match_score, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      cover_letter, accommodations, accommodation_note, share_accommodations, pronouns, share_pronouns, legal_name, share_legal_name, match_score, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     app.id,
     app.jobId,
@@ -1381,6 +1424,10 @@ export async function applyToJobHandler(
     JSON.stringify(app.accommodations),
     app.accommodationNote ?? "",
     app.shareAccommodations ? 1 : 0,
+    app.pronouns ?? "",
+    app.sharePronouns ? 1 : 0,
+    app.legalName ?? "",
+    app.shareLegalName ? 1 : 0,
     app.matchScore,
     app.status,
     app.createdAt,

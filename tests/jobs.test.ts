@@ -691,6 +691,38 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
       expect(payload.preferredName).toBe("");
       expect(payload.shareAccommodations).toBe(false);
       expect(payload.accommodationNote).toBe("Need live captions");
+      expect(payload.pronouns).toBe("");
+      expect(payload.sharePronouns).toBe(false);
+      expect(payload.legalName).toBe("");
+      expect(payload.shareLegalName).toBe(false);
+
+      const optedInPayload = buildApplicationPayload(
+        {
+          fullName: profile.name,
+          preferredName: profile.displayName,
+          email: profile.email,
+          headline: profile.headline,
+          resumeName: "carol.pdf",
+          resumeText: "React TypeScript WCAG ARIA",
+          accommodations: [],
+          accNote: "",
+          requestText: "",
+          shareRequests: false,
+          pronouns: "they/them",
+          legalName: "Carol Legal",
+          shareDisplayName: false,
+          shareLegalName: true,
+          sharePronouns: true,
+          q1: "Strong accessibility background",
+          extraNote: "",
+        },
+        profile,
+        job,
+      );
+      expect(optedInPayload.pronouns).toBe("they/them");
+      expect(optedInPayload.sharePronouns).toBe(true);
+      expect(optedInPayload.legalName).toBe("Carol Legal");
+      expect(optedInPayload.shareLegalName).toBe(true);
     });
 
     it("binds created and updated job company to the approved employer account (F4)", async () => {

@@ -118,6 +118,10 @@ export const applyToJob = createServerFn({ method: "POST" })
         shareAccommodations: z.boolean().default(false),
         preferredName: z.string().trim().max(120).optional(),
         shareDisplayName: z.boolean().optional(),
+        pronouns: z.string().trim().max(60).optional(),
+        sharePronouns: z.boolean().optional(),
+        legalName: z.string().trim().max(120).optional(),
+        shareLegalName: z.boolean().optional(),
       })
       .parse(data),
   )

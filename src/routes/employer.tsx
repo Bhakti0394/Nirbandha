@@ -823,6 +823,18 @@ function EmployerPage() {
                             Applied {new Date(a.createdAt).toLocaleDateString()} • {job?.title}
                           </p>
                           <dl className="mt-3 space-y-2 text-sm">
+                            {a.sharePronouns && a.pronouns ? (
+                              <div>
+                                <dt className="text-muted-foreground">Pronouns (shared by candidate)</dt>
+                                <dd>{a.pronouns}</dd>
+                              </div>
+                            ) : null}
+                            {a.shareLegalName && a.legalName ? (
+                              <div>
+                                <dt className="text-muted-foreground">Legal name (shared by candidate)</dt>
+                                <dd>{a.legalName}</dd>
+                              </div>
+                            ) : null}
                             {a.resumeName ? (
                               <div>
                                 <dt className="text-muted-foreground">Resume</dt>

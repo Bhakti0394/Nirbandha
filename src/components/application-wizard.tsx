@@ -115,6 +115,10 @@ export function buildApplicationPayload(
     shareAccommodations: data.shareRequests,
     preferredName: data.shareDisplayName ? data.preferredName.trim() : "",
     shareDisplayName: data.shareDisplayName,
+    pronouns: data.sharePronouns ? data.pronouns.trim() : "",
+    sharePronouns: data.sharePronouns,
+    legalName: data.shareLegalName ? data.legalName.trim() : "",
+    shareLegalName: data.shareLegalName,
     matchScore: scoreJob(profile, job).total,
   };
 }
@@ -129,6 +133,10 @@ export type ApplicationPayload = {
   shareAccommodations: boolean;
   preferredName: string;
   shareDisplayName: boolean;
+  pronouns: string;
+  sharePronouns: boolean;
+  legalName: string;
+  shareLegalName: boolean;
   matchScore: number;
 };
 
@@ -160,8 +168,15 @@ function initFromProfile(p: Profile): WizardData {
 
 function SharingPreview({ data }: { data: WizardData }) {
   const optional: string[] = [];
-  if (data.pronouns.trim()) optional.push(`Pronouns (${data.pronouns.trim()})`);
-  if (data.preferredName.trim()) optional.push(`Preferred name: ${data.preferredName.trim()}`);
+  if (data.sharePronouns && data.pronouns.trim()) {
+    optional.push(`Pronouns (${data.pronouns.trim()})`);
+  }
+  if (data.shareDisplayName && data.preferredName.trim()) {
+    optional.push(`Preferred name: ${data.preferredName.trim()}`);
+  }
+  if (data.shareLegalName && data.legalName.trim()) {
+    optional.push(`Legal name: ${data.legalName.trim()}`);
+  }
   if (data.accommodations.length)
     optional.push(
       `Accommodation request${data.shareRequests ? "" : " (kept private — sharing is off)"}`,
