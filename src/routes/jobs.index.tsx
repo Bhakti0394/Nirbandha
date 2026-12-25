@@ -19,11 +19,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { JobCard } from "@/components/job-card";
+import { JobFeaturedCard } from "@/components/job-featured-card";
 import { JobSearchBar } from "@/components/job-search-bar";
+import { ArchPanel } from "@/components/arch-panel";
 import { CoachMarks } from "@/components/coach-marks";
 import { EmptyIllustration } from "@/components/empty-illustration";
 import { NeedsEditorDialog } from "@/components/needs-picker";
-import { ACCESS_FEATURES, INCLUSION_FEATURES, type Job } from "@/lib/jobs-data";
+import { INCLUSION_FEATURES } from "@/lib/jobs-data";
 import {
   EMPTY_FILTERS,
   countOptionMatches,
@@ -33,12 +35,14 @@ import {
   type Filters,
   type SortKey,
 } from "@/lib/search";
+import { heroCountLine } from "@/lib/jobs-hero";
 import { normalisePrefs } from "@/lib/prefs";
 import { useAppState } from "@/lib/app-state";
 import { NEED_ICONS, shortNeedLabel } from "@/lib/need-icons";
 import { markProgress } from "@/lib/first-run";
 import type { QueryChip } from "@/lib/voice-query";
 import { WEB_RESULT_TAG, type WebJobResult } from "@/lib/web-search";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/jobs/")({
   validateSearch: (search: Record<string, unknown>): { q?: string | undefined } => ({
@@ -73,195 +77,10 @@ const SORT_HELP =
 const FAIRNESS_WORDING =
   "The skills match score never uses disability. Access needs are used only to show how well each job supports them, and are not shared with employers unless you consent when applying.";
 
-const MORE_GROUPS: {
-  key: "experience" | "inclusion";
-  legend: string;
-  options: { value: string; label: string }[];
-}[] = [
-  {
-    key: "experience",
-    legend: "Experience",
-    options: EXPERIENCE_BANDS.map((v) => ({ value: v, label: v })),
-  },
-  {
-    key: "inclusion",
-    legend: "Inclusive workplace information",
-    options: Object.entries(INCLUSION_FEATURES).map(([value, label]) => ({ value, label })),
-  },
-];
+const UNKNOWN_LINE = "Unknown needs never count against a job, and those jobs are never hidden.";
 
-type FilterPanelProps = {
-  values: Filters;
-  hideSamples: boolean;
-  cityOptions: { value: string; label: string }[];
-  jobs: Job[];
-  idPrefix: string;
-  onToggle: (key: "workModes" | "experience" | "inclusion", value: string) => void;
-  onCityChange: (value: string) => void;
-  onEmploymentChange: (value: string) => void;
-  onHideSamples: (hide: boolean) => void;
-};
-
-/**
- * The filter controls, used in the desktop rail and in the mobile/tablet
- * bottom sheet. It holds no state of its own, so the rail can apply at once
- * and the sheet can work on a draft until the "Show N jobs" button is pressed.
- */
-function FilterPanel({
-  values,
-  hideSamples,
-  cityOptions,
-  jobs,
-  idPrefix,
-  onToggle,
-  onCityChange,
-  onEmploymentChange,
-  onHideSamples,
-}: FilterPanelProps) {
-  return (
-    <div className="space-y-5">
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Work mode
-        </legend>
-        <div className="flex flex-wrap gap-[8px]">
-          {WORK_MODES.map((mode) => {
-            const id = `${idPrefix}-mode-${mode}`;
-            const checked = values.workModes.includes(mode);
-            return (
-              <label
-                key={mode}
-                htmlFor={id}
-                className={`nb-chip inline-flex min-h-[48px] cursor-pointer items-center gap-[8px] rounded-full border px-4 text-sm focus-within:ring-2 focus-within:ring-ring ${
-                  checked
-                    ? "border-brand bg-brand font-semibold text-brand-foreground"
-                    : "border-border bg-card text-foreground hover:bg-secondary"
-                }`}
-              >
-                <input
-                  id={id}
-                  type="checkbox"
-                  className="sr-only"
-                  checked={checked}
-                  onChange={() => onToggle("workModes", mode)}
-                />
-                {checked ? <Check aria-hidden="true" className="size-4" strokeWidth={2.2} /> : null}
-                {mode}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <div>
-        <label
-          htmlFor={`${idPrefix}-city`}
-          className="mb-2 block text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground"
-        >
-          City
-        </label>
-        <select
-          id={`${idPrefix}-city`}
-          value={values.cities[0] ?? ""}
-          onChange={(event) => onCityChange(event.target.value)}
-          className="h-[48px] w-full rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">Any city</option>
-          {cityOptions.map((city) => (
-            <option key={city.value} value={city.value}>
-              {city.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label
-          htmlFor={`${idPrefix}-type`}
-          className="mb-2 block text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground"
-        >
-          Job type
-        </label>
-        <select
-          id={`${idPrefix}-type`}
-          value={values.employment[0] ?? ""}
-          onChange={(event) => onEmploymentChange(event.target.value)}
-          className="h-[48px] w-full rounded-full border border-input bg-card px-4 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <option value="">Any job type</option>
-          {EMPLOYMENT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <details
-        data-more-filters="true"
-        className="group rounded-2xl border border-border bg-background/60 px-3"
-      >
-        <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={1.8} />
-          More filters
-          <ChevronDown
-            aria-hidden="true"
-            className="ml-auto size-4 transition-transform group-open:rotate-180"
-          />
-        </summary>
-        <div className="space-y-4 pb-3">
-          <div className="flex min-h-[48px] items-center gap-3">
-            <label className="flex min-h-[48px] min-w-[48px] items-center justify-center">
-              <Checkbox
-                id={`${idPrefix}-hide-samples`}
-                className="size-5"
-                checked={hideSamples}
-                onCheckedChange={(checked) => onHideSamples(checked === true)}
-              />
-            </label>
-            <label
-              htmlFor={`${idPrefix}-hide-samples`}
-              className="cursor-pointer text-sm text-foreground"
-            >
-              Hide sample listings
-            </label>
-          </div>
-          {MORE_GROUPS.map((group) => (
-            <fieldset key={group.key}>
-              <legend className="mb-2 text-sm font-semibold text-foreground">{group.legend}</legend>
-              <ul className="space-y-[4px]">
-                {group.options.map((opt) => {
-                  const id = `${idPrefix}-${group.key}-${opt.value}`;
-                  const checked = (values[group.key] as string[]).includes(opt.value);
-                  const count = countOptionMatches(values, jobs, group.key, opt.value);
-                  return (
-                    <li key={id} className="flex min-h-[48px] items-center gap-3">
-                      <Checkbox
-                        id={id}
-                        className="size-5"
-                        checked={checked}
-                        onCheckedChange={() => onToggle(group.key, opt.value)}
-                      />
-                      <label
-                        htmlFor={id}
-                        className="flex flex-1 cursor-pointer items-center justify-between gap-[8px] text-sm text-foreground"
-                      >
-                        <span>{opt.label}</span>
-                        <span aria-hidden="true" className="text-sm text-muted-foreground">
-                          {count}
-                        </span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            </fieldset>
-          ))}
-        </div>
-      </details>
-    </div>
-  );
-}
+const SELECT_CLASS =
+  "min-h-[56px] rounded-full border border-border bg-card px-5 text-[15px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function JobsPage() {
   const { q } = Route.useSearch();
@@ -277,8 +96,6 @@ function JobsPage() {
   } = useAppState();
 
   const [filters, setFilters] = useState<Filters>({ ...EMPTY_FILTERS, q: searchQ });
-  const [draft, setDraft] = useState<Filters>({ ...EMPTY_FILTERS, q: searchQ });
-  const [hideSamplesDraft, setHideSamplesDraft] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sort, setSort] = useState<SortKey>("best_fit");
   const [sortHelpOpen, setSortHelpOpen] = useState(false);
@@ -386,15 +203,6 @@ function JobsPage() {
       };
     });
 
-  const toggleDraft = (key: keyof Filters, value: string) =>
-    setDraft((prev) => {
-      const list = prev[key] as string[];
-      return {
-        ...prev,
-        [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value],
-      };
-    });
-
   const setQuery = (value: string) => {
     setFilters((prev) => ({ ...prev, q: value }));
     navigate({ to: "/jobs", search: { q: value }, replace: true });
@@ -442,18 +250,9 @@ function JobsPage() {
     (hideSamples ? 1 : 0);
   const anyFilterActive = activeChips.length > 0 || hideSamples;
 
-  // Count shown on the mobile sheet apply button, from the draft filters.
-  const sheetCount = useMemo(() => {
-    if (!sheetOpen) return 0;
-    const pool = hideSamplesDraft ? baseJobs.filter((job) => !job.sample) : baseJobs;
-    return filterJobs({ ...draft, q: query }, pool).length;
-  }, [sheetOpen, draft, query, baseJobs, hideSamplesDraft]);
-
   const clearAll = () => {
     setFilters({ ...EMPTY_FILTERS });
-    setDraft({ ...EMPTY_FILTERS });
     setHideSamples(false);
-    setHideSamplesDraft(false);
     navigate({ to: "/jobs", search: { q: "" }, replace: true });
     setLimit(PAGE_SIZE);
     setAnnouncement("All filters cleared.");
@@ -470,572 +269,663 @@ function JobsPage() {
     setAnnouncement(`Removed ${chip.label}.`);
   };
 
-  const openSheet = () => {
-    setDraft({ ...filters });
-    setHideSamplesDraft(hideSamples);
-    setSheetOpen(true);
-  };
-
-  const applySheet = () => {
-    setFilters((prev) => ({
-      ...prev,
-      workModes: draft.workModes,
-      cities: draft.cities,
-      employment: draft.employment,
-      experience: draft.experience,
-      inclusion: draft.inclusion,
-    }));
-    setHideSamples(hideSamplesDraft);
-    setSheetOpen(false);
-    setAnnouncement("Filters applied.");
-  };
-
-  const clearDraft = () => {
-    setDraft((prev) => ({
-      ...prev,
-      workModes: [],
-      cities: [],
-      employment: [],
-      experience: [],
-      inclusion: [],
-    }));
-    setHideSamplesDraft(false);
-  };
-
-  const jobCountLabel = needs.length
-    ? `${results.length} ${results.length === 1 ? "job fits" : "jobs fit"} your needs`
-    : "Not matched to your needs yet";
-  const plainCount = `${results.length} ${results.length === 1 ? "job" : "jobs"}`;
-  const shown = results.slice(0, limit);
+  const shown = results.slice(1, limit);
+  const featured = results[0] ?? null;
+  const countLine = heroCountLine(filters, results);
+  const heroLabel = needs.length
+    ? `${results.length} ${results.length === 1 ? "job fits" : "jobs fit"} your needs${countLine ? `. ${countLine}` : ""}`
+    : `${results.length} ${results.length === 1 ? "job" : "jobs"} found${countLine ? `. ${countLine}` : ""}`;
 
   return (
-    <div className="nb-page-bg min-h-screen">
-      {/* Hero band: full width dark brand colour, decorative rings behind content. */}
-      <section data-jobs-hero="true" className="nb-hero-band relative overflow-hidden">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className="absolute -right-28 top-1/2 size-[430px] -translate-y-1/2 rounded-full border border-band-muted/20" />
-          <span className="absolute -right-12 top-1/2 size-[310px] -translate-y-1/2 rounded-full border border-band-muted/25" />
-          <span className="absolute right-4 top-1/2 size-[200px] -translate-y-1/2 rounded-full border border-band-muted/30" />
-        </div>
-        <div className="relative mx-auto w-full max-w-[1240px] px-4 pb-3 pt-3 sm:px-6 sm:pb-8 sm:pt-9">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-band-accent">
-            Job search
-          </p>
-          <h1 className="mt-1 font-serif text-[34px] font-normal leading-[1.08] tracking-tight text-band-foreground sm:mt-2 sm:text-[52px]">
-            Find a job that <span className="italic text-band-accent">works for you.</span>
-          </h1>
-          <p className="mt-2 hidden max-w-2xl text-base text-band-muted sm:block">
-            Search jobs. See how each one supports your needs before you apply.
-          </p>
+    <div className="jobs-page-bg min-h-screen pb-16">
+      {/* Dark inset hero: the arch holds the real result count. */}
+      <section
+        data-jobs-hero="true"
+        data-jobs-dark="true"
+        aria-labelledby="jobs-hero-heading"
+        className="relative mx-3 mt-2 overflow-hidden rounded-[28px] bg-[var(--jobs-featured-bg)] px-5 pb-8 pt-7 text-[color:var(--jobs-featured-fg)] sm:mx-6 sm:rounded-[48px] sm:px-10 sm:pb-11 sm:pt-11 lg:px-[72px] lg:pb-14 lg:pt-14"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 900 900"
+          fill="none"
+          className="pointer-events-none absolute -right-[260px] -top-[300px] size-[900px] max-w-none"
+        >
+          <circle
+            cx="450"
+            cy="450"
+            r="440"
+            stroke="var(--jobs-featured-accent)"
+            strokeOpacity=".1"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx="450"
+            cy="450"
+            r="350"
+            stroke="var(--jobs-featured-accent)"
+            strokeOpacity=".14"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx="450"
+            cy="450"
+            r="260"
+            stroke="var(--jobs-featured-accent)"
+            strokeOpacity=".2"
+            strokeWidth="1.5"
+          />
+        </svg>
+        <div
+          aria-hidden="true"
+          data-jobs-gradient="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(700px 480px at 82% 30%, var(--jobs-featured-glow), transparent 70%)",
+          }}
+        />
 
-          {!online ? (
-            <p
-              role="status"
-              className="mt-3 flex items-center gap-[8px] rounded-2xl border border-warning/60 bg-band px-4 py-3 text-base text-band-foreground"
-            >
-              <WifiOff aria-hidden="true" className="size-4" strokeWidth={1.8} />
-              You are offline. The list below may be out of date.
+        <div className="relative flex flex-wrap items-center justify-between gap-8">
+          <div className="min-w-0 flex-1 basis-[560px]">
+            <p className="inline-flex items-center gap-2.5 rounded-full border border-[color:var(--jobs-featured-line)] bg-[var(--jobs-featured-soft-bg)] px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-[color:var(--jobs-featured-soft)] sm:text-[13px]">
+              <span
+                aria-hidden="true"
+                className="size-2.5 shrink-0 rounded-full bg-[var(--jobs-arch-dot)]"
+              />
+              Job search
             </p>
-          ) : null}
 
-          <div className="mt-2 max-w-3xl sm:mt-4">
-            <JobSearchBar
-              value={query}
-              onChange={setQuery}
-              compact
-              onSubmit={(value) => {
-                setQuery(value);
-                setWebQuery(value);
-                setLimit(PAGE_SIZE);
-              }}
-              onVoiceParse={(result) => setPending(result)}
-            />
-          </div>
-
-          {/* One source of truth for access needs: the saved profile needs. */}
-          <div className="mt-1.5 sm:mt-3">
-            <p
-              id="needs-line-heading"
-              className="text-sm font-semibold uppercase tracking-[0.16em] text-band-accent"
+            <h1
+              id="jobs-hero-heading"
+              className="mt-4 font-serif text-[40px] font-semibold leading-[0.98] tracking-[-0.03em] sm:mt-5 sm:text-[56px] lg:text-[80px]"
             >
-              Matching your needs
+              Find work that
+              <br />
+              <em className="font-medium text-[color:var(--jobs-featured-accent)]">
+                works for you.
+              </em>
+            </h1>
+
+            <p className="mt-3 max-w-[600px] text-[17px] leading-[1.5] text-[color:var(--jobs-featured-muted)] sm:mt-3.5 sm:text-[20px]">
+              Every job shows how well it supports your needs before you apply.
             </p>
-            {needs.length ? (
-              <ul
-                aria-labelledby="needs-line-heading"
-                className="flex flex-wrap items-center gap-[8px]"
+
+            {!online ? (
+              <p
+                role="status"
+                className="mt-4 flex items-center gap-[8px] rounded-2xl border border-[color:var(--jobs-verdict-wait-border)] px-4 py-3 text-base"
               >
-                {needs.map((key) => {
-                  const Icon = NEED_ICONS[key];
-                  return (
-                    <li
-                      key={key}
-                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-band-muted/30 bg-band-foreground/10 px-2.5 py-0.5 text-sm text-band-foreground sm:min-h-[36px] sm:px-3 sm:py-1"
+                <WifiOff aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                You are offline. The list below may be out of date.
+              </p>
+            ) : null}
+
+            <div className="mt-6 max-w-[760px] sm:mt-8">
+              <JobSearchBar
+                value={query}
+                onChange={setQuery}
+                compact
+                onSubmit={(value) => {
+                  setQuery(value);
+                  setWebQuery(value);
+                  setLimit(PAGE_SIZE);
+                }}
+                onVoiceParse={(result) => setPending(result)}
+              />
+            </div>
+
+            {/* One source of truth for access needs: the saved profile needs. */}
+            <div className="mt-5 sm:mt-7">
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[color:var(--jobs-featured-soft)] sm:text-[13px]">
+                Matching your needs
+              </p>
+              {needs.length ? (
+                <ul
+                  aria-label="Matching your needs"
+                  className="mt-2.5 flex flex-wrap items-center gap-2.5"
+                >
+                  {needs.map((key) => {
+                    const Icon = NEED_ICONS[key];
+                    return (
+                      <li
+                        key={key}
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[color:var(--jobs-featured-line)] bg-[var(--jobs-tile-icon-bg)] px-4 py-1.5 text-sm font-semibold"
+                      >
+                        <Icon
+                          aria-hidden="true"
+                          className="size-[18px] text-[color:var(--jobs-featured-accent)]"
+                          strokeWidth={1.8}
+                        />
+                        {shortNeedLabel(key)}
+                      </li>
+                    );
+                  })}
+                  <li>
+                    <button
+                      type="button"
+                      data-needs-edit="true"
+                      onClick={() => setNeedsOpen(true)}
+                      className="inline-flex min-h-[48px] items-center rounded-full px-3 text-sm font-bold text-[color:var(--jobs-featured-accent)] underline underline-offset-4 focus-visible:outline-none"
                     >
-                      <Icon
-                        aria-hidden="true"
-                        className="size-4 text-band-accent"
-                        strokeWidth={1.8}
-                      />
-                      {shortNeedLabel(key)}
-                    </li>
-                  );
-                })}
-                <li>
+                      Edit
+                    </button>
+                  </li>
+                </ul>
+              ) : (
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
                   <button
                     type="button"
                     data-needs-edit="true"
                     onClick={() => setNeedsOpen(true)}
-                    className="inline-flex min-h-[48px] items-center rounded-full px-3 text-sm font-semibold text-band-accent no-underline hover:text-band-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[color:var(--jobs-featured-accent)] px-4 text-base font-semibold focus-visible:outline-none"
                   >
-                    Edit
+                    <Accessibility aria-hidden="true" className="size-4" strokeWidth={1.8} />
+                    Set your access needs
                   </button>
-                </li>
-              </ul>
-            ) : (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <button
-                  type="button"
-                  data-needs-edit="true"
-                  onClick={() => setNeedsOpen(true)}
-                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-band-accent bg-band-foreground/10 px-4 text-base font-semibold text-band-foreground hover:bg-band-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-band-foreground"
-                >
-                  <Accessibility aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                  Set your access needs
-                </button>
-                <p className="text-sm text-band-muted">Tell us what helps you work, 30 seconds.</p>
-              </div>
-            )}
+                  <p className="text-sm text-[color:var(--jobs-featured-muted)]">
+                    Tell us what helps you work, 30 seconds.
+                  </p>
+                </div>
+              )}
+            </div>
+            <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
           </div>
-          {/* The one needs editor for this page. */}
-          <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
+
+          <ArchPanel
+            label={heroLabel}
+            className="mx-auto h-[270px] w-[190px] sm:h-[330px] sm:w-[224px] lg:h-[396px] lg:w-[248px]"
+          >
+            <span
+              data-hero-count="true"
+              className="font-serif text-[76px] font-semibold leading-[0.9] tracking-[-0.04em] sm:text-[92px] lg:text-[112px]"
+            >
+              {results.length}
+            </span>
+            <span className="mt-2 text-[16px] font-bold sm:text-[19px]">
+              {needs.length ? "jobs fit your needs" : "jobs found"}
+            </span>
+            {countLine ? (
+              <span
+                data-hero-subline="true"
+                className="mt-1.5 text-[13px] font-semibold text-[color:var(--jobs-arch-muted)] sm:text-[15px]"
+              >
+                {countLine}
+              </span>
+            ) : null}
+          </ArchPanel>
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1240px] px-4 pb-8 pt-3 sm:px-6">
-        <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8">
-          {/* Desktop filter rail. Below 1024px the same controls open in a bottom sheet. */}
-          <aside
-            aria-label="Filters"
-            data-filter-rail="true"
-            className="nb-card hidden rounded-[24px] p-5 lg:sticky lg:top-24 lg:block"
-          >
-            <h2 className="font-serif text-2xl font-normal text-foreground">Filters</h2>
-            <div className="mt-4">
-              <FilterPanel
-                values={filters}
-                hideSamples={hideSamples}
-                cityOptions={cityOptions}
-                jobs={visibleJobs}
-                idPrefix="rail"
-                onToggle={(key, value) => toggle(key, value)}
-                onCityChange={(value) => {
-                  setFilters((prev) => ({ ...prev, cities: value ? [value] : [] }));
-                  setAnnouncement(value ? `Showing jobs in ${value}.` : "Showing all cities.");
+      <div className="mx-auto w-full max-w-[1344px] px-4 pt-6 sm:px-8 sm:pt-8 lg:px-12">
+        <p aria-live="polite" role="status" className="sr-only">
+          {announcement}
+        </p>
+
+        {/* Filter bar: the one place to filter, on every width. */}
+        <section aria-label="Filters" data-filter-bar="true">
+          <div className="flex flex-wrap items-center gap-3 rounded-[28px] border border-border bg-[var(--jobs-filter-bg)] p-3 sm:rounded-full sm:p-3.5">
+            <div
+              role="group"
+              aria-label="Work mode"
+              className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-card p-1"
+            >
+              {WORK_MODES.map((mode) => {
+                const checked = filters.workModes.includes(mode);
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    data-filter-mode={mode}
+                    aria-pressed={checked}
+                    onClick={() => toggle("workModes", mode)}
+                    className={cn(
+                      "inline-flex min-h-[56px] items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 sm:px-5",
+                      checked
+                        ? "bg-brand text-brand-foreground"
+                        : "text-foreground hover:bg-secondary",
+                    )}
+                  >
+                    {checked ? (
+                      <Check aria-hidden="true" className="size-[18px]" strokeWidth={2.6} />
+                    ) : null}
+                    {mode}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label htmlFor="jobs-city" className="sr-only">
+              City
+            </label>
+            <select
+              id="jobs-city"
+              value={filters.cities[0] ?? ""}
+              onChange={(event) => {
+                const value = event.target.value;
+                setFilters((prev) => ({ ...prev, cities: value ? [value] : [] }));
+                setAnnouncement(value ? `Showing jobs in ${value}.` : "Showing all cities.");
+              }}
+              className={cn(SELECT_CLASS, "min-w-[140px]")}
+            >
+              <option value="">Any city</option>
+              {cityOptions.map((city) => (
+                <option key={city.value} value={city.value}>
+                  {city.label}
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="jobs-type" className="sr-only">
+              Job type
+            </label>
+            <select
+              id="jobs-type"
+              value={filters.employment[0] ?? ""}
+              onChange={(event) => {
+                const value = event.target.value;
+                setFilters((prev) => ({ ...prev, employment: value ? [value] : [] }));
+                setAnnouncement(value ? `Showing ${value} jobs.` : "Showing all job types.");
+              }}
+              className={cn(SELECT_CLASS, "min-w-[140px]")}
+            >
+              <option value="">Any job type</option>
+              {EMPLOYMENT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              data-more-filters="true"
+              onClick={() => setSheetOpen(true)}
+              className="inline-flex min-h-[56px] items-center gap-2 rounded-full border border-foreground bg-card px-5 text-[15px] font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2"
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={2} />
+              More filters
+              {activeFilterCount > 0 ? (
+                <span className="sr-only"> ({activeFilterCount} active)</span>
+              ) : null}
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2.5 sm:ml-auto">
+              <label htmlFor="jobs-sort" className="text-[15px] font-semibold text-foreground">
+                Sort
+              </label>
+              <select
+                id="jobs-sort"
+                aria-label="Sort jobs"
+                title={SORT_HELP}
+                value={sort}
+                onChange={(event) => {
+                  const next = event.target.value as SortKey;
+                  setSort(next);
+                  setAnnouncement(
+                    next === "best_fit"
+                      ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
+                      : "Sorted by newest.",
+                  );
                 }}
-                onEmploymentChange={(value) => {
-                  setFilters((prev) => ({ ...prev, employment: value ? [value] : [] }));
-                  setAnnouncement(value ? `Showing ${value} jobs.` : "Showing all job types.");
-                }}
-                onHideSamples={(hide) => {
-                  setHideSamples(hide);
-                  setAnnouncement(hide ? "Sample listings hidden." : "Sample listings shown.");
+                className={cn(SELECT_CLASS, "min-w-[132px]")}
+              >
+                <option value="best_fit">Best fit</option>
+                <option value="newest">Newest</option>
+              </select>
+              <button
+                type="button"
+                data-sort-info="true"
+                aria-label="How Best fit sorts jobs"
+                aria-expanded={sortHelpOpen}
+                aria-controls="jobs-sort-help"
+                onClick={() => setSortHelpOpen((open) => !open)}
+                className="inline-flex size-14 shrink-0 items-center justify-center rounded-full border border-border bg-card font-serif text-[22px] font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2"
+              >
+                <Info aria-hidden="true" className="size-5" strokeWidth={1.8} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            {activeChips.map((chip) => (
+              <button
+                key={`${chip.group}-${chip.value}`}
+                type="button"
+                onClick={() => removeChip(chip)}
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full bg-brand-soft px-4 py-1.5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand/20 focus-visible:outline-none focus-visible:ring-2"
+                aria-label={`Remove filter ${chip.label}`}
+              >
+                {chip.label}
+                <X aria-hidden="true" className="size-[18px]" strokeWidth={2} />
+              </button>
+            ))}
+            {hideSamples ? (
+              <button
+                type="button"
+                onClick={() => setHideSamples(false)}
+                className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full bg-brand-soft px-4 py-1.5 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand/20 focus-visible:outline-none focus-visible:ring-2"
+                aria-label="Show sample listings"
+              >
+                Sample listings hidden
+                <X aria-hidden="true" className="size-[18px]" strokeWidth={2} />
+              </button>
+            ) : null}
+            {anyFilterActive ? (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="inline-flex min-h-[48px] items-center rounded-full px-3 text-sm font-bold text-brand-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2"
+              >
+                Clear all
+              </button>
+            ) : null}
+            <p className="text-sm text-muted-foreground sm:ml-auto">{UNKNOWN_LINE}</p>
+          </div>
+
+          <p id="jobs-sort-rule" className="sr-only">
+            {SORT_HELP}
+          </p>
+          {sortHelpOpen ? (
+            <p
+              id="jobs-sort-help"
+              role="note"
+              className="mt-3 rounded-2xl border border-border bg-card px-4 py-3 text-base text-foreground"
+            >
+              {SORT_HELP}
+            </p>
+          ) : null}
+        </section>
+
+        <section aria-labelledby="results-heading" className="mt-7">
+          <h2 id="results-heading" className="sr-only" role="status" aria-live="polite">
+            {needs.length
+              ? `${results.length} ${results.length === 1 ? "job fits" : "jobs fit"} your needs`
+              : `${results.length} ${results.length === 1 ? "job" : "jobs"}`}
+          </h2>
+
+          {query.trim() || webOptIn ? (
+            <label
+              htmlFor="web-search-opt-in"
+              className="flex min-h-[48px] cursor-pointer items-center gap-[8px] text-sm text-foreground"
+            >
+              <input
+                id="web-search-opt-in"
+                type="checkbox"
+                className="size-5 accent-current"
+                checked={webOptIn}
+                onChange={(event) => {
+                  setWebOptIn(event.target.checked);
+                  if (event.target.checked) setWebQuery(query);
                 }}
               />
-            </div>
-            <p className="mt-4 border-t border-border pt-3 text-sm text-muted-foreground">
-              Needs we don't know about yet never count against a job.
-            </p>
-          </aside>
+              Also search the web: sends your search words only
+            </label>
+          ) : null}
 
-          <div className="min-w-0">
-            <p aria-live="polite" role="status" className="sr-only">
-              {announcement}
-            </p>
-
-            <section aria-labelledby="results-heading">
-              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-2 sm:gap-x-4 sm:gap-y-3">
-                <div className="order-2 w-full min-w-0 sm:order-1 sm:w-auto sm:flex-1">
-                  <div role="status" aria-live="polite">
-                    <h2
-                      id="results-heading"
-                      className="font-serif text-xl font-normal leading-tight text-foreground sm:text-[28px]"
-                    >
-                      {jobCountLabel}
-                    </h2>
-                  </div>
-                  {!needs.length ? (
-                    <p className="mt-1 text-base text-muted-foreground">
-                      Showing {plainCount}. Add your needs to see how each job fits you.
-                    </p>
-                  ) : null}
-                </div>
-                <div className="order-1 flex w-full items-center justify-between gap-2 sm:order-2 sm:w-auto sm:justify-end sm:gap-[8px]">
+          {webOptIn && webState.status !== "idle" ? (
+            <section
+              aria-labelledby="web-results-heading"
+              className="mt-3 rounded-[24px] border border-border bg-card p-4"
+            >
+              <h3 id="web-results-heading" className="text-base font-semibold text-foreground">
+                {WEB_RESULT_TAG}
+              </h3>
+              {webState.status === "loading" ? (
+                <p role="status" className="mt-2 text-base text-muted-foreground">
+                  Searching the web…
+                </p>
+              ) : webState.status === "error" ? (
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <p role="alert" className="text-base text-foreground">
+                    {webState.error}
+                  </p>
                   <Button
                     type="button"
                     variant="outline"
-                    aria-haspopup="dialog"
-                    onClick={openSheet}
-                    className="h-[48px] gap-[8px] rounded-full border-border bg-card px-4 text-base lg:hidden"
+                    className="min-h-[48px]"
+                    onClick={() => setWebNonce((n) => n + 1)}
                   >
-                    <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                    Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+                    Retry web search
                   </Button>
-                  <div className="flex shrink-0 items-center gap-[8px]">
-                    <label
-                      htmlFor="jobs-sort"
-                      className="sr-only text-sm font-medium text-muted-foreground sm:not-sr-only"
-                    >
-                      Sort:
-                    </label>
-                    <select
-                      id="jobs-sort"
-                      aria-label="Sort jobs"
-                      title={SORT_HELP}
-                      className="h-[48px] rounded-full border border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
-                      value={sort}
-                      onChange={(event) => {
-                        const next = event.target.value as SortKey;
-                        setSort(next);
-                        setAnnouncement(
-                          next === "best_fit"
-                            ? "Sorted by best fit: fewest needs not met first, then most needs confirmed, then newest."
-                            : "Sorted by newest.",
-                        );
-                      }}
-                    >
-                      <option value="best_fit">Best fit</option>
-                      <option value="newest">Newest</option>
-                    </select>
-                    <button
-                      type="button"
-                      data-sort-info="true"
-                      aria-label="How Best fit sorts jobs"
-                      aria-expanded={sortHelpOpen}
-                      aria-controls="jobs-sort-help"
-                      onClick={() => setSortHelpOpen((open) => !open)}
-                      className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <Info aria-hidden="true" className="size-5" strokeWidth={1.8} />
-                    </button>
-                  </div>
                 </div>
-              </div>
-              <p id="jobs-sort-rule" className="sr-only">
-                {SORT_HELP}
-              </p>
-              {sortHelpOpen ? (
-                <p
-                  id="jobs-sort-help"
-                  role="note"
-                  className="mt-3 rounded-2xl border border-border bg-card px-4 py-3 text-base text-foreground"
-                >
-                  {SORT_HELP}
-                </p>
-              ) : null}
-
-              {activeChips.length || hideSamples ? (
-                <ul
-                  className="mt-3 flex flex-wrap items-center gap-[8px]"
-                  aria-label="Active filters"
-                >
-                  {activeChips.map((chip) => (
-                    <li key={`${chip.group}-${chip.value}`}>
-                      <button
-                        type="button"
-                        onClick={() => removeChip(chip)}
-                        className="inline-flex min-h-[48px] items-center gap-[8px] rounded-full border border-brand/30 bg-brand-soft px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-label={`Remove filter ${chip.label}`}
-                      >
-                        {chip.label}
-                        <X aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                      </button>
+              ) : webState.jobs.length ? (
+                <ul className="mt-2 space-y-[8px]">
+                  {webState.jobs.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-[8px]"
+                    >
+                      <span className="text-base text-foreground">
+                        {item.title} — {item.company}, {item.city}
+                      </span>
+                      {item.url ? (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-[48px] items-center text-base font-medium text-brand underline"
+                        >
+                          Open web listing
+                        </a>
+                      ) : null}
                     </li>
                   ))}
-                  {hideSamples ? (
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setHideSamples(false)}
-                        className="inline-flex min-h-[48px] items-center gap-[8px] rounded-full border border-brand/30 bg-brand-soft px-4 text-sm font-medium text-brand-ink transition-colors hover:bg-brand/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        aria-label="Show sample listings"
-                      >
-                        Sample listings hidden
-                        <X aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                      </button>
-                    </li>
-                  ) : null}
-                  <li>
-                    <button
-                      type="button"
-                      onClick={clearAll}
-                      className="inline-flex min-h-[48px] items-center rounded-full px-3 text-sm font-semibold text-brand-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                </ul>
+              ) : (
+                <p className="mt-2 text-base text-muted-foreground">No web listings found.</p>
+              )}
+            </section>
+          ) : null}
+
+          {pending ? (
+            <section
+              aria-labelledby="voice-understood"
+              className="mt-3 rounded-[24px] border border-border bg-card p-4"
+            >
+              <h2 id="voice-understood" className="font-semibold">
+                I understood:
+              </h2>
+              <p className="mt-1 text-base text-muted-foreground">You said: “{pending.heard}”</p>
+              <ul className="mt-3 flex flex-wrap gap-[8px]">
+                {pending.chips.length ? (
+                  pending.chips.map((c) => (
+                    <li
+                      key={`${c.group}-${c.value}`}
+                      className="rounded-full border border-border bg-secondary px-3 py-1 text-base"
                     >
-                      Clear all
-                    </button>
-                  </li>
+                      {c.label}
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-base text-muted-foreground">No filters — all jobs.</li>
+                )}
+              </ul>
+              <div className="mt-4 flex flex-wrap gap-[8px]">
+                <Button
+                  className="min-h-[48px]"
+                  onClick={() => {
+                    applyParsed(pending.filters);
+                    setWebQuery(pending.filters.q);
+                    setAnnouncement("Filters applied from your voice search.");
+                    setPending(null);
+                  }}
+                >
+                  Apply filters
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-h-[48px]"
+                  onClick={() => {
+                    applyParsed(pending.filters);
+                    setPending(null);
+                    setAnnouncement("Filters applied. You can adjust them above.");
+                  }}
+                >
+                  Edit filters
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="min-h-[48px]"
+                  onClick={() => {
+                    setPending(null);
+                    setAnnouncement("Voice search cancelled. Your filters are unchanged.");
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </section>
+          ) : null}
+
+          {eyeTrackingConfig.enabled ? (
+            <p
+              data-gaze-job-results="true"
+              className="mt-3 rounded-2xl border border-brand/30 bg-brand-soft px-4 py-3 text-base text-foreground"
+            >
+              <strong>Gaze selection is ready.</strong> Look steadily at a job card or a button and
+              keep your gaze still for a moment, then blink once to open it. Looking at empty space
+              selects nothing.
+            </p>
+          ) : null}
+
+          {publicJobsError ? (
+            <div
+              role="alert"
+              className="mt-4 flex flex-col items-center rounded-[32px] border border-border bg-card p-6 text-center"
+            >
+              <EmptyIllustration />
+              <p className="mt-2 font-serif text-xl text-foreground">We could not load jobs.</p>
+              <p className="mt-1 text-base text-muted-foreground">
+                Check your connection, then try again.
+              </p>
+              <Button
+                type="button"
+                className="mt-3 min-h-[48px] rounded-full"
+                onClick={reloadPublicJobs}
+              >
+                Retry
+              </Button>
+            </div>
+          ) : !publicJobsLoaded ? (
+            <div aria-busy="true" aria-live="polite" className="mt-4">
+              <p className="sr-only">Loading jobs…</p>
+              <div
+                className="h-[280px] rounded-[32px] border border-border bg-card p-6 sm:h-[320px]"
+                aria-hidden="true"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="skeleton-block size-16 shrink-0 rounded-2xl" />
+                  <div className="min-w-0 flex-1">
+                    <div className="skeleton-block h-7 w-2/3" />
+                    <div className="skeleton-block mt-3 h-4 w-1/2" />
+                  </div>
+                  <div className="skeleton-block size-[80px] shrink-0 rounded-full" />
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  {[0, 1, 2, 3, 4].map((n) => (
+                    <div key={n} className="skeleton-block h-[104px] rounded-[22px]" />
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 grid gap-4 min-[900px]:grid-cols-2">
+                {[0, 1].map((n) => (
+                  <div
+                    key={n}
+                    className="h-[260px] rounded-[32px] border border-border bg-card p-6"
+                    aria-hidden="true"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="skeleton-block size-[60px] shrink-0 rounded-[18px]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="skeleton-block h-6 w-3/4" />
+                        <div className="skeleton-block mt-3 h-4 w-1/2" />
+                      </div>
+                      <div className="skeleton-block size-[80px] shrink-0 rounded-full" />
+                    </div>
+                    <div className="skeleton-block mt-5 h-8 w-full rounded-full" />
+                    <div className="skeleton-block mt-4 h-4 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : results.length === 0 ? (
+            <div className="mt-4 flex flex-col items-center rounded-[32px] border border-border bg-card px-6 py-10 text-center">
+              <EmptyIllustration />
+              <p className="mt-3 font-serif text-2xl text-foreground">
+                No jobs match these filters
+              </p>
+              <p className="mt-1.5 max-w-[520px] text-base text-muted-foreground">
+                Try removing one filter at a time. Unknown needs never hide a job, so this is the
+                full list for these choices.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                {activeChips.slice(0, 2).map((chip) => (
+                  <Button
+                    key={`empty-${chip.group}-${chip.value}`}
+                    type="button"
+                    variant="outline"
+                    className="min-h-[48px] rounded-full border-foreground"
+                    onClick={() => removeChip(chip)}
+                  >
+                    Remove {chip.label}
+                  </Button>
+                ))}
+                <Button
+                  type="button"
+                  className="min-h-[48px] rounded-full"
+                  onClick={clearAll}
+                  disabled={!anyFilterActive}
+                >
+                  Clear all
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {featured ? (
+                <JobFeaturedCard
+                  job={featured}
+                  bestMatch={sort === "best_fit" && needs.length > 0}
+                />
+              ) : null}
+
+              {shown.length ? (
+                <ul
+                  className="mt-4 grid gap-4 min-[900px]:grid-cols-2"
+                  aria-describedby="jobs-sort-rule"
+                  data-results-list="true"
+                >
+                  {shown.map((job, index) => (
+                    <li key={job.id} className="min-w-0">
+                      <JobCard
+                        job={job}
+                        style={{ animationDelay: `${Math.min(index, 6) * 25}ms` }}
+                      />
+                    </li>
+                  ))}
                 </ul>
               ) : null}
 
-              {query.trim() || webOptIn ? (
-                <label
-                  htmlFor="web-search-opt-in"
-                  className="mt-2 flex min-h-[48px] cursor-pointer items-center gap-[8px] text-sm text-foreground"
-                >
-                  <input
-                    id="web-search-opt-in"
-                    type="checkbox"
-                    className="size-5 accent-current"
-                    checked={webOptIn}
-                    onChange={(event) => {
-                      setWebOptIn(event.target.checked);
-                      if (event.target.checked) setWebQuery(query);
-                    }}
-                  />
-                  Also search the web: sends your search words only
-                </label>
-              ) : null}
-
-              {webOptIn && webState.status !== "idle" ? (
-                <section aria-labelledby="web-results-heading" className="nb-card mt-3 p-4">
-                  <h3 id="web-results-heading" className="text-base font-semibold text-foreground">
-                    {WEB_RESULT_TAG}
-                  </h3>
-                  {webState.status === "loading" ? (
-                    <p role="status" className="mt-2 text-base text-muted-foreground">
-                      Searching the web…
-                    </p>
-                  ) : webState.status === "error" ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <p role="alert" className="text-base text-foreground">
-                        {webState.error}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-[48px]"
-                        onClick={() => setWebNonce((n) => n + 1)}
-                      >
-                        Retry web search
-                      </Button>
-                    </div>
-                  ) : webState.jobs.length ? (
-                    <ul className="mt-2 space-y-[8px]">
-                      {webState.jobs.map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex flex-wrap items-center justify-between gap-[8px]"
-                        >
-                          <span className="text-base text-foreground">
-                            {item.title} — {item.company}, {item.city}
-                          </span>
-                          {item.url ? (
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex min-h-[48px] items-center text-base font-medium text-brand underline"
-                            >
-                              Open web listing
-                            </a>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-2 text-base text-muted-foreground">No web listings found.</p>
-                  )}
-                </section>
-              ) : null}
-
-              {pending ? (
-                <section aria-labelledby="voice-understood" className="nb-card mt-3 p-4">
-                  <h2 id="voice-understood" className="font-semibold">
-                    I understood:
-                  </h2>
-                  <p className="mt-1 text-base text-muted-foreground">
-                    You said: “{pending.heard}”
-                  </p>
-                  <ul className="mt-3 flex flex-wrap gap-[8px]">
-                    {pending.chips.length ? (
-                      pending.chips.map((c) => (
-                        <li
-                          key={`${c.group}-${c.value}`}
-                          className="rounded-full border border-border bg-secondary px-3 py-1 text-base"
-                        >
-                          {c.label}
-                        </li>
-                      ))
-                    ) : (
-                      <li className="text-base text-muted-foreground">No filters — all jobs.</li>
-                    )}
-                  </ul>
-                  <div className="mt-4 flex flex-wrap gap-[8px]">
-                    <Button
-                      className="min-h-[48px]"
-                      onClick={() => {
-                        applyParsed(pending.filters);
-                        setWebQuery(pending.filters.q);
-                        setAnnouncement("Filters applied from your voice search.");
-                        setPending(null);
-                      }}
-                    >
-                      Apply filters
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="min-h-[48px]"
-                      onClick={() => {
-                        applyParsed(pending.filters);
-                        setPending(null);
-                        setAnnouncement("Filters applied. You can adjust them below.");
-                      }}
-                    >
-                      Edit filters
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="min-h-[48px]"
-                      onClick={() => {
-                        setPending(null);
-                        setAnnouncement("Voice search cancelled. Your filters are unchanged.");
-                      }}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </section>
-              ) : null}
-
-              {eyeTrackingConfig.enabled ? (
-                <p
-                  data-gaze-job-results="true"
-                  className="mt-3 rounded-2xl border border-brand/30 bg-brand-soft px-3 py-2 text-base text-foreground"
-                >
-                  <strong>Gaze selection is ready.</strong> Look steadily at a job card or a button
-                  and keep your gaze still for a moment, then blink once to open it. Looking at
-                  empty space selects nothing.
-                </p>
-              ) : null}
-
-              {publicJobsError ? (
-                <div
-                  role="alert"
-                  className="nb-card mt-3 flex flex-col items-center p-6 text-center"
-                >
-                  <EmptyIllustration />
-                  <p className="mt-2 font-serif text-xl text-foreground">We could not load jobs.</p>
-                  <p className="mt-1 text-base text-muted-foreground">
-                    Check your connection, then try again.
-                  </p>
+              {shown.length + 1 < results.length ? (
+                <div className="mt-8 flex justify-center">
                   <Button
                     type="button"
-                    className="mt-3 min-h-[48px] rounded-full"
-                    onClick={reloadPublicJobs}
+                    variant="outline"
+                    className="min-h-[56px] rounded-full border border-foreground bg-card px-10 text-[15px] font-semibold"
+                    onClick={() => setLimit((n) => n + PAGE_SIZE)}
                   >
-                    Retry
+                    Load more jobs
+                    <span className="sr-only"> ({results.length - shown.length - 1} left)</span>
                   </Button>
                 </div>
-              ) : !publicJobsLoaded ? (
-                <div aria-busy="true" aria-live="polite" className="mt-4 space-y-4">
-                  <p className="sr-only">Loading jobs…</p>
-                  {[0, 1, 2].map((item) => (
-                    <div key={item} className="nb-card min-h-[280px] p-6" aria-hidden="true">
-                      <div className="flex items-start gap-4">
-                        <div className="skeleton-block size-14 shrink-0 rounded-2xl" />
-                        <div className="min-w-0 flex-1">
-                          <div className="skeleton-block h-6 w-2/3" />
-                          <div className="skeleton-block mt-3 h-4 w-1/2" />
-                        </div>
-                        <div className="skeleton-block size-[64px] shrink-0 rounded-full" />
-                      </div>
-                      <div className="skeleton-block mt-5 h-8 w-full rounded-full" />
-                      <div className="skeleton-block mt-3 h-4 w-1/2" />
-                      <div className="mt-5 flex gap-[8px]">
-                        <div className="skeleton-block h-12 w-36 rounded-full" />
-                        <div className="skeleton-block h-12 w-28 rounded-full" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : results.length === 0 ? (
-                <div className="nb-card mt-4 flex flex-col items-center p-6 text-center">
-                  <EmptyIllustration />
-                  <p className="mt-2 font-serif text-xl text-foreground">
-                    No jobs match these filters yet.
-                  </p>
-                  <p className="mt-1 text-base text-muted-foreground">
-                    Try one of these next steps:
-                  </p>
-                  <div className="mt-3 flex flex-wrap justify-center gap-[8px]">
-                    {activeChips.slice(0, 2).map((chip) => (
-                      <Button
-                        key={`empty-${chip.group}-${chip.value}`}
-                        type="button"
-                        variant="outline"
-                        className="min-h-[48px] rounded-full"
-                        onClick={() => removeChip(chip)}
-                      >
-                        Remove {chip.label}
-                      </Button>
-                    ))}
-                    {hideSamples ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-[48px] rounded-full"
-                        onClick={() => setHideSamples(false)}
-                      >
-                        Show sample listings
-                      </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      className="min-h-[48px] rounded-full"
-                      onClick={clearAll}
-                      disabled={!anyFilterActive}
-                    >
-                      Show all jobs
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <ul
-                    className="mt-1 grid gap-4 sm:mt-4 max-sm:gap-6"
-                    aria-describedby="jobs-sort-rule"
-                    data-results-list="true"
-                  >
-                    {shown.map((job, index) => (
-                      <li key={job.id}>
-                        <JobCard
-                          job={job}
-                          bestMatch={sort === "best_fit" && needs.length > 0 && index === 0}
-                          style={{ animationDelay: `${Math.min(index, 6) * 25}ms` }}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                  {shown.length < results.length ? (
-                    <div className="mt-6 flex justify-center">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-[48px] rounded-full border-border bg-card px-6 text-base"
-                        onClick={() => setLimit((n) => n + PAGE_SIZE)}
-                      >
-                        Load more jobs
-                        <span className="sr-only"> ({results.length - shown.length} left)</span>
-                      </Button>
-                    </div>
-                  ) : null}
-                </>
-              )}
+              ) : null}
+            </>
+          )}
 
-              <p className="mt-6 text-sm text-muted-foreground">{FAIRNESS_WORDING}</p>
-            </section>
-          </div>
-        </div>
+          <p className="mt-8 text-sm text-muted-foreground">{FAIRNESS_WORDING}</p>
+        </section>
       </div>
 
       <CoachMarks />
@@ -1046,44 +936,109 @@ function JobsPage() {
           className="flex max-h-[88vh] w-full flex-col overflow-y-auto rounded-t-[26px] border-border bg-background sm:max-w-full"
         >
           <SheetHeader className="text-left">
-            <SheetTitle className="font-serif text-2xl font-normal">Filters</SheetTitle>
+            <SheetTitle className="font-serif text-2xl font-normal">More filters</SheetTitle>
             <SheetDescription className="text-base text-muted-foreground">
-              Choose filters, then press the button to show the jobs.
+              Each choice applies at once. Close this panel to see the results.
             </SheetDescription>
           </SheetHeader>
 
-          <div className="mt-2">
-            <FilterPanel
-              values={draft}
-              hideSamples={hideSamplesDraft}
-              cityOptions={cityOptions}
-              jobs={visibleJobs}
-              idPrefix="sheet"
-              onToggle={(key, value) => toggleDraft(key, value)}
-              onCityChange={(value) =>
-                setDraft((prev) => ({ ...prev, cities: value ? [value] : [] }))
-              }
-              onEmploymentChange={(value) =>
-                setDraft((prev) => ({ ...prev, employment: value ? [value] : [] }))
-              }
-              onHideSamples={(hide) => setHideSamplesDraft(hide)}
-            />
-            <p className="mt-4 text-sm text-muted-foreground">
-              Needs we don't know about yet never count against a job.
-            </p>
+          <div className="mt-2 space-y-5">
+            <div className="flex min-h-[48px] items-center gap-3">
+              <Checkbox
+                id="more-hide-samples"
+                className="size-5"
+                checked={hideSamples}
+                onCheckedChange={(checked) => {
+                  setHideSamples(checked === true);
+                  setAnnouncement(
+                    checked === true ? "Sample listings hidden." : "Sample listings shown.",
+                  );
+                }}
+              />
+              <label
+                htmlFor="more-hide-samples"
+                className="cursor-pointer text-base text-foreground"
+              >
+                Hide sample listings
+              </label>
+            </div>
+
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-foreground">Experience</legend>
+              <ul className="space-y-[4px]">
+                {EXPERIENCE_BANDS.map((band) => {
+                  const id = `more-experience-${band}`;
+                  const checked = filters.experience.includes(band);
+                  return (
+                    <li key={band} className="flex min-h-[48px] items-center gap-3">
+                      <Checkbox
+                        id={id}
+                        className="size-5"
+                        checked={checked}
+                        onCheckedChange={() => toggle("experience", band)}
+                      />
+                      <label
+                        htmlFor={id}
+                        className="flex flex-1 cursor-pointer text-base text-foreground"
+                      >
+                        {band}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </fieldset>
+
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold text-foreground">
+                Inclusive workplace information
+              </legend>
+              <ul className="space-y-[4px]">
+                {Object.entries(INCLUSION_FEATURES).map(([value, label]) => {
+                  const id = `more-inclusion-${value}`;
+                  const checked = filters.inclusion.includes(value);
+                  const count = countOptionMatches(filters, visibleJobs, "inclusion", value);
+                  return (
+                    <li key={value} className="flex min-h-[48px] items-center gap-3">
+                      <Checkbox
+                        id={id}
+                        className="size-5"
+                        checked={checked}
+                        onCheckedChange={() => toggle("inclusion", value)}
+                      />
+                      <label
+                        htmlFor={id}
+                        className="flex flex-1 cursor-pointer items-center justify-between gap-2 text-base text-foreground"
+                      >
+                        <span>{label}</span>
+                        <span aria-hidden="true" className="text-sm text-muted-foreground">
+                          {count}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </fieldset>
+
+            <p className="text-sm text-muted-foreground">{UNKNOWN_LINE}</p>
           </div>
 
           <div className="mt-5 flex flex-wrap gap-[8px] border-t border-border pt-4">
-            <Button type="button" className="min-h-[48px] flex-1 rounded-full" onClick={applySheet}>
-              Show {sheetCount} {sheetCount === 1 ? "job" : "jobs"}
+            <Button
+              type="button"
+              className="min-h-[48px] flex-1 rounded-full"
+              onClick={() => setSheetOpen(false)}
+            >
+              Show {results.length} {results.length === 1 ? "job" : "jobs"}
             </Button>
             <Button
               type="button"
               variant="outline"
               className="min-h-[48px] flex-1 rounded-full"
-              onClick={clearDraft}
+              onClick={clearAll}
             >
-              Clear
+              Clear all
             </Button>
           </div>
         </SheetContent>

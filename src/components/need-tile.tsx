@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleHelp, XCircle } from "lucide-react";
 import { NEED_ICONS, shortNeedLabel } from "@/lib/need-icons";
 import { STATUS_LABELS, type NeedOutcome } from "@/lib/passport";
+import { NEED_TONE } from "@/lib/need-tone";
 import type { AccessFeature } from "@/lib/jobs-data";
 import { cn } from "@/lib/utils";
 
@@ -9,25 +10,6 @@ const STATUS_ICON = {
   unknown: CircleHelp,
   not_met: XCircle,
 } as const;
-
-/** Dark-surface tone for one Passport outcome. Colours are theme tokens. */
-export const NEED_TONE: Record<NeedOutcome, { bg: string; border: string; fg: string }> = {
-  met: {
-    bg: "bg-[var(--jobs-tile-met-bg)]",
-    border: "border-[color:var(--jobs-tile-met-border)]",
-    fg: "text-[color:var(--jobs-tile-met-fg)]",
-  },
-  unknown: {
-    bg: "bg-[var(--jobs-tile-wait-bg)]",
-    border: "border-[color:var(--jobs-tile-wait-border)]",
-    fg: "text-[color:var(--jobs-tile-wait-fg)]",
-  },
-  not_met: {
-    bg: "bg-[var(--jobs-tile-miss-bg)]",
-    border: "border-[color:var(--jobs-tile-miss-border)]",
-    fg: "text-[color:var(--jobs-tile-miss-fg)]",
-  },
-};
 
 /**
  * One need on the dark featured card: icon, need name and the Passport status
@@ -51,7 +33,12 @@ export function NeedTile({
       data-need-tile="true"
       data-need={need}
       data-status={outcome}
-      className={cn("rounded-[22px] border p-4 text-[color:var(--jobs-featured-fg)]", tone.bg, tone.border, className)}
+      className={cn(
+        "rounded-[22px] border p-4 text-[color:var(--jobs-featured-fg)]",
+        tone.bg,
+        tone.border,
+        className,
+      )}
     >
       <span
         aria-hidden="true"
@@ -62,7 +49,9 @@ export function NeedTile({
       <span className="mt-3 block text-[15px] font-semibold leading-[1.25]">
         {shortNeedLabel(need)}
       </span>
-      <span className={cn("mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-bold", tone.fg)}>
+      <span
+        className={cn("mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-bold", tone.fg)}
+      >
         <StatusIcon aria-hidden="true" className="size-4" strokeWidth={2.2} />
         {STATUS_LABELS[outcome]}
       </span>

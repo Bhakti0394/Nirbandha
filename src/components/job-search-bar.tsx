@@ -93,7 +93,7 @@ export function JobSearchBar({
             if (listening) stop();
             else start();
           }}
-          className={`inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`inline-flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             listening
               ? "border-band bg-band text-band-foreground"
               : "border-border bg-pill text-pill-foreground hover:bg-secondary"
@@ -107,7 +107,7 @@ export function JobSearchBar({
         </button>
         <button
           type="submit"
-          className="inline-flex h-[48px] shrink-0 items-center gap-[8px] rounded-full bg-band-accent px-4 text-base font-semibold text-band transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-5"
+          className="inline-flex h-[56px] shrink-0 items-center gap-[8px] rounded-full bg-brand px-5 text-base font-bold text-brand-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7"
         >
           Find jobs
         </button>
@@ -115,7 +115,7 @@ export function JobSearchBar({
       <p
         aria-live="polite"
         role="status"
-        className={`mt-2 text-sm text-band-muted ${showHelper ? "" : "sr-only"}`}
+        className={`mt-2 text-sm ${showHelper ? "text-muted-foreground" : "sr-only"}`}
       >
         {helper}
       </p>

@@ -5,20 +5,19 @@ import { jobSourceTag, type Job } from "@/lib/jobs-data";
 import { useAppState } from "@/lib/app-state";
 import { JobTrustBadge } from "@/components/job-trust";
 import { AccessStrip } from "@/components/access-strip";
+import { FitRing } from "@/components/fit-ring";
 import { StatusChip } from "@/components/passport-status";
-import { buildPassport, fitReasonLine, formatPassportDate } from "@/lib/passport";
+import { buildPassport, formatPassportDate } from "@/lib/passport";
 import { normalisePrefs } from "@/lib/prefs";
 import { shortNeedLabel } from "@/lib/need-icons";
-import { companyInitials, fitRingValue, monogramTint } from "@/lib/job-card-view";
+import { companyInitials, monogramTint } from "@/lib/job-card-view";
 
 /**
- * One job card.
+ * One job in the results grid (every job after the featured one).
  *
- * Top row: monogram tile, serif title with a quiet meta line, the 76px fit
- * ring and the round save button. Then one need pill per saved need (icon and
- * text, never colour alone), the shared Passport summary line, one "why" line,
- * the trust pill and the two actions. Extra tags are capped so the card never
- * repeats the same fact twice.
+ * Monogram, serif title, meta line, the fit ring and the save button; then one
+ * compact pill per saved need with its status icon, the shared Passport
+ * summary line, the sample tag and trust label, and the two actions.
  */
 export function JobCard({
   job,
@@ -33,11 +32,10 @@ export function JobCard({
   const needs = normalisePrefs(profile.accessibilityPreferences);
   const saved = isSaved(job.id);
   const passport = buildPassport(needs, job);
-  const ring = fitRingValue(needs, job);
-  const reason = fitReasonLine(needs, job);
   const postedLabel = job.postedAt ? `Posted ${formatPassportDate(job.postedAt)}` : job.posted;
   const tint = monogramTint(job.company);
   const initials = companyInitials(job.company);
+  const isSample = job.sample === true || job.source === "static";
 
   return (
     <article
@@ -46,106 +44,40 @@ export function JobCard({
       data-best-match={bestMatch ? "true" : undefined}
       data-gaze-target="job-card"
       style={style}
-      className={`job-card nb-card nb-fade-up relative rounded-[28px] p-3 data-[active-card=true]:ring-2 data-[active-card=true]:ring-brand sm:p-6`}
+      className="job-card nb-fade-up flex h-full flex-col gap-4 rounded-[32px] border border-border bg-card p-5 shadow-[0_14px_32px_rgb(20_35_31/7%)] sm:p-7"
       aria-labelledby={`job-${job.id}-title`}
     >
-      {bestMatch ? (
+      <div className="flex items-center gap-3 sm:gap-4">
         <span
-          data-card-chip="best-match"
-          className="absolute -top-3 left-5 inline-flex items-center rounded-full bg-brand px-3 py-0.5 text-sm font-bold uppercase tracking-[0.08em] text-brand-foreground"
-        >
-          Best match
-        </span>
-      ) : null}
-
-      <div className="flex items-start gap-2 sm:gap-4">
-        <div
           aria-hidden="true"
-          className={`flex size-12 shrink-0 items-center justify-center rounded-2xl font-serif text-lg font-semibold sm:size-14 sm:text-xl ${tint}`}
+          className={`flex size-[52px] shrink-0 items-center justify-center rounded-[16px] font-serif text-xl font-semibold sm:size-[60px] sm:rounded-[18px] sm:text-2xl ${tint}`}
         >
           {initials}
-        </div>
-
+        </span>
         <div className="min-w-0 flex-1">
           <h3
             id={`job-${job.id}-title`}
-            className="font-serif text-lg font-normal leading-tight text-foreground sm:text-2xl"
+            className="font-serif text-[22px] font-semibold leading-[1.1] text-foreground sm:text-[28px]"
           >
             <Link
               to="/jobs/$jobId"
               params={{ jobId: job.id }}
-              className="inline-flex min-h-[48px] items-center rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-[48px] items-center rounded hover:underline focus-visible:outline-none"
             >
               {job.title}
             </Link>
           </h3>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
-            <span>{job.company}</span>
-            <span aria-hidden="true">·</span>
-            <span>{job.city}</span>
-            <span aria-hidden="true">·</span>
-            <span>{job.workMode}</span>
-            <span aria-hidden="true">·</span>
-            <span>{postedLabel}</span>
-            {jobSourceTag(job) ? (
-              <span
-                data-card-chip={job.sample || job.source === "static" ? "sample" : "employer"}
-                className={
-                  job.sample || job.source === "static"
-                    ? "ml-1 inline-flex items-center rounded-full border border-dashed border-border px-2 py-0.5 text-sm text-muted-foreground"
-                    : "ml-1 inline-flex items-center rounded-full border border-brand/40 bg-brand-soft px-2 py-0.5 text-sm font-medium text-brand-ink"
-                }
-              >
-                {jobSourceTag(job)}
-              </span>
-            ) : null}
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            {job.company} · {job.city} · {postedLabel}
           </p>
         </div>
-
-        <div className="flex shrink-0 flex-col items-center gap-1 sm:flex-row sm:items-center sm:gap-2">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {passport.hasNeeds ? (
-            <div
-              className="flex flex-col items-center"
-              data-fit-ring="true"
-              data-fit-value={ring.short}
-            >
-              <div
-                role="img"
-                aria-label={ring.label}
-                className="relative inline-flex size-14 items-center justify-center sm:size-[76px]"
-              >
-                <svg viewBox="0 0 76 76" aria-hidden="true" className="size-full -rotate-90">
-                  <circle
-                    cx="38"
-                    cy="38"
-                    r="31"
-                    fill="none"
-                    strokeWidth="6"
-                    className="stroke-ring-track"
-                  />
-                  <circle
-                    cx="38"
-                    cy="38"
-                    r="31"
-                    fill="none"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    className="stroke-brand"
-                    strokeDasharray={2 * Math.PI * 31}
-                    strokeDashoffset={2 * Math.PI * 31 * (1 - ring.fraction)}
-                  />
-                </svg>
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 flex items-center justify-center text-base font-semibold text-foreground"
-                >
-                  {ring.short}
-                </span>
-              </div>
-              <span className="text-sm leading-none text-muted-foreground">confirmed</span>
-            </div>
+            <FitRing job={job} needs={needs} size={64} className="sm:hidden" />
           ) : null}
-
+          {passport.hasNeeds ? (
+            <FitRing job={job} needs={needs} size={80} className="hidden sm:block" />
+          ) : null}
           <button
             type="button"
             onClick={() => toggleSaved(job.id)}
@@ -155,7 +87,7 @@ export function JobCard({
                 ? `Remove ${job.title} at ${job.company} from saved jobs`
                 : `Save ${job.title} at ${job.company}`
             }
-            className="inline-flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-secondary focus-visible:outline-none"
           >
             {saved ? (
               <BookmarkCheck aria-hidden="true" className="size-5 text-brand" strokeWidth={1.8} />
@@ -166,46 +98,50 @@ export function JobCard({
         </div>
       </div>
 
-      <div className="mt-2 sm:mt-4" data-passport-strip="true" data-need-pills="true">
-        {passport.hasNeeds ? (
-          <>
-            <ul
-              aria-label="Your needs for this job"
-              className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-2"
-            >
-              {passport.entries.map((entry) => (
-                <li key={entry.key} className="min-w-0">
-                  <StatusChip
-                    outcome={entry.outcome}
-                    label={shortNeedLabel(entry.key)}
-                    dataCardChip
-                    className="w-full justify-start gap-1 px-2 py-0.5 text-sm sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
-                  />
-                </li>
-              ))}
-            </ul>
-            <div className="mt-1 sm:mt-3">
-              <AccessStrip job={job} needs={needs} showBar={false} />
-            </div>
-          </>
-        ) : (
-          <p className="text-base text-muted-foreground">
-            Set your access needs to see what this role meets.
-          </p>
-        )}
+      {passport.hasNeeds ? (
+        <ul
+          aria-label="Your needs for this job"
+          className="flex flex-wrap gap-2"
+          data-need-pills="true"
+        >
+          {passport.entries.map((entry) => (
+            <li key={entry.key} className="min-w-0">
+              <StatusChip
+                outcome={entry.outcome}
+                label={shortNeedLabel(entry.key)}
+                dataCardChip
+                className="gap-1.5 px-3 py-1 text-[13px]"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[15px] text-muted-foreground">
+          Set your access needs to see what this role meets.
+        </p>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <AccessStrip job={job} needs={needs} showBar={false} />
       </div>
 
-      {reason ? (
-        <p className="mt-1 text-sm text-foreground sm:text-base" data-fit-reason="true">
-          {reason}
-        </p>
-      ) : null}
-
-      <div className="mt-2 flex flex-col gap-2 border-t border-border/70 pt-2 sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-4">
-        <div data-card-chip="trust" className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-border pt-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5" data-card-chip="trust">
+          {jobSourceTag(job) ? (
+            <span
+              data-card-chip={isSample ? "sample" : "employer"}
+              className={
+                isSample
+                  ? "inline-flex items-center rounded-full border border-dashed border-border px-2.5 py-1 text-[12px] text-muted-foreground"
+                  : "inline-flex items-center rounded-full border border-brand/40 bg-brand-soft px-2.5 py-1 text-[12px] font-medium text-brand-ink"
+              }
+            >
+              {jobSourceTag(job)}
+            </span>
+          ) : null}
           <JobTrustBadge job={job} />
         </div>
-        <div className="flex w-full flex-row items-center gap-[8px] sm:w-auto">
+        <div className="flex w-full flex-row items-center gap-2 sm:w-auto">
           {passport.unknown > 0 ? (
             <Link
               to="/jobs/$jobId"
@@ -213,7 +149,7 @@ export function JobCard({
               hash="ask-employer"
               data-ask-employer="true"
               aria-label={`Ask employer: ${job.title} at ${job.company}`}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-border bg-card px-3 text-base font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none sm:px-5"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-foreground bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-none sm:flex-none"
             >
               Ask employer
             </Link>
@@ -222,7 +158,7 @@ export function JobCard({
             to="/jobs/$jobId"
             params={{ jobId: job.id }}
             aria-label={`View job: ${job.title} at ${job.company}`}
-            className="nb-btn-primary inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full px-3 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none sm:px-5"
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-foreground bg-foreground px-4 text-[15px] font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none sm:flex-none"
           >
             View job
           </Link>
