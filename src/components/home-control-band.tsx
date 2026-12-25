@@ -91,7 +91,7 @@ export function HomeControlBand() {
         </p>
       </div>
 
-      <div className="relative mt-9 grid gap-6 md:grid-cols-3 lg:mt-12">
+      <div className="relative mt-9 grid gap-6 md:grid-cols-2 lg:mt-12 lg:grid-cols-3">
         {MODES.map(({ key, name, cta, description, note, Icon }) => {
           const on = handsFreeEnabled && handsFreeInputs[key];
           return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Bell, CheckCircle2, ChevronRight, Mic } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
@@ -63,10 +63,16 @@ function SignedInStrip({ onSetNeeds }: { onSetNeeds: () => void }) {
   const [answerLoaded, setAnswerLoaded] = useState(false);
   const [since, setSince] = useState<string | null>(null);
   const [visitLoaded, setVisitLoaded] = useState(false);
+  // Read the previous visit once per account: a repeated effect run (StrictMode
+  // or Fast Refresh) must not read back the timestamp written moments earlier.
+  const visitAccount = useRef<string | null>(null);
 
   // Previous visit time, then store this visit for next time.
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const account = String(user?.id ?? "guest");
+    if (visitAccount.current === account) return;
+    visitAccount.current = account;
     const storage = window.localStorage;
     const previous = readLastVisit(storage, user?.id);
     writeLastVisit(storage, user?.id, new Date().toISOString());

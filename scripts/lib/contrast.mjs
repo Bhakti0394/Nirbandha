@@ -1,6 +1,7 @@
 // Shared colour-contrast checker for the visual audits.
-export async function contrastCheck(page) {
-  return page.evaluate(() => {
+// Pass { min: 7 } to require 7:1 for every text pair (Contrast theme).
+export async function contrastCheck(page, options = {}) {
+  return page.evaluate((options) => {
     const vis = (el) => {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
@@ -237,7 +238,7 @@ export async function contrastCheck(page) {
       const px = parseFloat(cs.fontSize);
       const weight = parseInt(cs.fontWeight, 10) || 400;
       const large = px >= 24 || (px >= 18.66 && weight >= 700);
-      const min = large ? 3 : 4.5;
+      const min = typeof options.min === "number" ? options.min : large ? 3 : 4.5;
       checked += 1;
       if (ratio < min) {
         failures.push({
@@ -253,5 +254,5 @@ export async function contrastCheck(page) {
       }
     }
     return { checked, failures: failures.slice(0, 25), failureCount: failures.length };
-  });
+  }, options);
 }

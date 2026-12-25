@@ -5,6 +5,7 @@ import { HomeHero } from "@/components/home-hero";
 import { HomeLiveStrip } from "@/components/home-live-strip";
 import { HomeRoles } from "@/components/home-roles";
 import { HomeControlBand } from "@/components/home-control-band";
+import { HomeTrust } from "@/components/home-trust";
 import { greetingName } from "@/lib/home-dashboard";
 
 /**
@@ -24,6 +25,7 @@ export function HomeDashboard() {
       <HomeLiveStrip onSetNeeds={() => setNeedsOpen(true)} />
       <HomeRoles onSetNeeds={() => setNeedsOpen(true)} />
       <HomeControlBand />
+      <HomeTrust />
       <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
     </div>
   );
