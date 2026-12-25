@@ -52,6 +52,15 @@ export async function sendEmail({
     }
   }
 
+  if (process.env["NODE_ENV"] === "production") {
+    console.error("[Mailer] RESEND_API_KEY is not configured in production; email was not sent.");
+    return {
+      sent: false,
+      provider: "none",
+      error: "Email provider is not configured in production.",
+    };
+  }
+
   // Safe development / fallback logging (visible ONLY on server terminal, NEVER returned to client)
   console.info("\n" + "=".repeat(64));
   console.info(`📬 [NIRBANDHA MAILER - SECURE SERVER LOG]`);
