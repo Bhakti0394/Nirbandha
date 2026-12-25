@@ -78,7 +78,22 @@ describe("Accessibility Passport logic", () => {
         critical: 0,
       },
     });
-    expect(audited.level).toBe(4);
+    expect(audited.level).toBe(0);
+    expect(audited.audit?.critical).toBe(0);
+
+    const confirmedAndAudited = jobTrust({
+      ...JOBS[0]!,
+      access: ["screen_reader"],
+      candidateConfirmations: 2,
+      audit: {
+        checkedAt: "2026-12-01T00:00:00.000Z",
+        url: "https://x.test",
+        failures: 0,
+        critical: 0,
+      },
+    });
+    expect(confirmedAndAudited.level).toBe(3);
+    expect(confirmedAndAudited.label).toBe(TRUST_LEVELS[3].label);
   });
 
   it("scores employer coverage and points at the missing needs", () => {

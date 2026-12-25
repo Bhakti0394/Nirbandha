@@ -38,6 +38,7 @@ export function AccessCommitmentsBadge({ job }: { job: Job }) {
 
 export function JobTrustBadge({ job, showEvidence = false }: { job: Job; showEvidence?: boolean }) {
   const trust = jobTrust(job);
+  const auditClean = trust.audit && trust.audit.critical === 0 && !trust.audit.incomplete;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span
@@ -47,6 +48,23 @@ export function JobTrustBadge({ job, showEvidence = false }: { job: Job; showEvi
         <TrustIcon level={trust.level} />
         {trust.label}
       </span>
+      {trust.audit ? (
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+            auditClean
+              ? "bg-brand/15 text-brand border-brand/30"
+              : "bg-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/30"
+          }`}
+          title={
+            auditClean
+              ? "Basic automated checks of the application page found no critical HTML failures. This is not a full accessibility audit and does not replace candidate confirmations."
+              : "Basic automated checks of the application page were incomplete or found HTML issues."
+          }
+        >
+          <ShieldCheck aria-hidden="true" className="size-3.5" />
+          {auditClean ? "Page check: basic HTML passed" : "Page check: review needed"}
+        </span>
+      ) : null}
       <AccessCommitmentsBadge job={job} />
       {showEvidence ? (
         <span className="text-xs text-muted-foreground">{trustEvidenceLine(trust)}</span>

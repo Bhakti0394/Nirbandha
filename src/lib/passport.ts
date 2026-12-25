@@ -162,11 +162,10 @@ export function jobTrust(job: Job): TrustSummary {
 
   let level: TrustLevel = 0;
   if (job.access.length > 0) level = 1;
-  if (answers > 0 || audit) level = 2;
+  if (answers > 0) level = 2;
   if (confirmations > 0) level = 3;
-  if (audit && audit.critical === 0 && !audit.incomplete) level = 4;
   // A disputed answer cannot outrank the employer's own statement.
-  if (disputed && level > 2 && !(audit && audit.critical === 0 && !audit.incomplete)) level = 2;
+  if (disputed && level > 2) level = 2;
 
   return {
     level,
