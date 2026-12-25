@@ -13,7 +13,7 @@ import {
   ChevronDown,
   HelpCircle,
 } from "lucide-react";
-import { AccessibilitySheetTrigger } from "./accessibility-toolbar";
+import { AccessibilitySheetTrigger } from "./work-for-me-panel";
 import { HowItWorksButton } from "./how-it-works";
 import { GUIDE_OPEN_EVENT } from "./onboarding-guide";
 import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
