@@ -240,6 +240,47 @@
   --home-logo-from: #14b8a6;
   --home-logo-to: #0b5f58;
   --home-logo-mark: #ffffff;
+
+  /* Jobs v2 and Job detail v2. The hero, featured card and verdict bar stay dark in every theme. */
+  --jobs-page-glow: #cdeee3;
+  --jobs-page-dot: #e9dfcb;
+  --jobs-filter-bg: #f3ecdd;
+  --jobs-featured-bg: #0e2f2b;
+  --jobs-featured-fg: #ffffff;
+  --jobs-featured-muted: #cfe4de;
+  --jobs-featured-soft: #bfe3db;
+  --jobs-featured-accent: #7de0cf;
+  --jobs-featured-accent-fg: #0a2420;
+  --jobs-featured-line: rgb(255 255 255 / 40%);
+  --jobs-featured-outline: rgb(255 255 255 / 55%);
+  --jobs-featured-glow: rgb(20 184 166 / 45%);
+  --jobs-featured-soft-bg: rgb(125 224 207 / 16%);
+  --jobs-tile-icon-bg: rgb(255 255 255 / 8%);
+  --jobs-tile-met-bg: rgb(125 224 207 / 14%);
+  --jobs-tile-met-border: rgb(125 224 207 / 45%);
+  --jobs-tile-met-fg: #7de0cf;
+  --jobs-tile-wait-bg: rgb(251 191 36 / 12%);
+  --jobs-tile-wait-border: rgb(251 191 36 / 45%);
+  --jobs-tile-wait-fg: #fbbf24;
+  --jobs-tile-miss-bg: rgb(248 113 113 / 14%);
+  --jobs-tile-miss-border: rgb(248 113 113 / 45%);
+  --jobs-tile-miss-fg: #fda4a4;
+  --jobs-verdict-wait-bg: rgb(251 191 36 / 16%);
+  --jobs-verdict-wait-border: rgb(251 191 36 / 55%);
+  --jobs-verdict-wait-fg: #fde68a;
+  --jobs-verdict-met-bg: rgb(125 224 207 / 14%);
+  --jobs-verdict-met-border: rgb(125 224 207 / 50%);
+  --jobs-verdict-met-fg: #7de0cf;
+  --jobs-verdict-miss-bg: rgb(248 113 113 / 16%);
+  --jobs-verdict-miss-border: rgb(248 113 113 / 55%);
+  --jobs-verdict-miss-fg: #fecaca;
+  --jobs-arch-from: #cdeee3;
+  --jobs-arch-mid: #7de0cf;
+  --jobs-arch-to: #14b8a6;
+  --jobs-arch-line: rgb(10 36 32 / 28%);
+  --jobs-arch-fg: #0a2420;
+  --jobs-arch-muted: #0b5f58;
+  --jobs-arch-dot: #fbbf24;
 }
 
 .dark {
@@ -356,6 +397,15 @@
   --home-band-track: #2c4d46;
   --home-num-fill: #7de0cf;
   --home-num-stroke: #14b8a6;
+
+  /* Jobs v2 (Midnight). */
+  --jobs-page-glow: #16332d;
+  --jobs-page-dot: #24332f;
+  --jobs-filter-bg: #1b2a26;
+  --jobs-featured-bg: #0a2521;
+  --jobs-featured-line: rgb(255 255 255 / 35%);
+  --jobs-featured-outline: rgb(255 255 255 / 55%);
+  --jobs-featured-glow: rgb(20 184 166 / 35%);
 }
 
 @layer base {
@@ -487,6 +537,47 @@
   --home-logo-from: oklch(0.9 0.2 100);
   --home-logo-to: oklch(0.8 0.18 100);
   --home-logo-mark: #000000;
+
+  /* Jobs v2 (Contrast). Dark surfaces go to black with white or yellow marks. */
+  --jobs-page-glow: #1a1a1a;
+  --jobs-page-dot: #333333;
+  --jobs-filter-bg: #000000;
+  --jobs-featured-bg: #000000;
+  --jobs-featured-fg: #ffffff;
+  --jobs-featured-muted: #ffffff;
+  --jobs-featured-soft: #ffffff;
+  --jobs-featured-accent: oklch(0.9 0.2 100);
+  --jobs-featured-accent-fg: #000000;
+  --jobs-featured-line: #ffffff;
+  --jobs-featured-outline: #ffffff;
+  --jobs-featured-glow: transparent;
+  --jobs-featured-soft-bg: #000000;
+  --jobs-tile-icon-bg: #000000;
+  --jobs-tile-met-bg: #000000;
+  --jobs-tile-met-border: #ffffff;
+  --jobs-tile-met-fg: oklch(0.9 0.2 100);
+  --jobs-tile-wait-bg: #000000;
+  --jobs-tile-wait-border: #ffffff;
+  --jobs-tile-wait-fg: oklch(0.9 0.2 90);
+  --jobs-tile-miss-bg: #000000;
+  --jobs-tile-miss-border: #ffffff;
+  --jobs-tile-miss-fg: #ffffff;
+  --jobs-verdict-wait-bg: #000000;
+  --jobs-verdict-wait-border: #ffffff;
+  --jobs-verdict-wait-fg: #ffffff;
+  --jobs-verdict-met-bg: #000000;
+  --jobs-verdict-met-border: #ffffff;
+  --jobs-verdict-met-fg: #ffffff;
+  --jobs-verdict-miss-bg: #000000;
+  --jobs-verdict-miss-border: #ffffff;
+  --jobs-verdict-miss-fg: #ffffff;
+  --jobs-arch-from: #1a1a1a;
+  --jobs-arch-mid: #262626;
+  --jobs-arch-to: #333333;
+  --jobs-arch-line: #ffffff;
+  --jobs-arch-fg: #ffffff;
+  --jobs-arch-muted: #ffffff;
+  --jobs-arch-dot: oklch(0.9 0.2 90);
 
   color-scheme: dark;
 }
@@ -638,6 +729,44 @@ html[data-reduced-distraction="true"] .bg-gradient-to-tr {
 .home-num {
   color: var(--home-num-fill);
   -webkit-text-stroke: 1.5px var(--home-num-stroke);
+}
+
+/* Jobs v2 helpers: the arch panel and the page backdrop. Colours come from tokens. */
+.jobs-page-bg {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(900px 520px at 90% 0, var(--jobs-page-glow) 0, transparent 70%),
+    radial-gradient(var(--jobs-page-dot) 1.2px, transparent 1.2px);
+  background-size:
+    auto,
+    28px 28px;
+  background-repeat: no-repeat, repeat;
+}
+
+.jobs-arch {
+  border-radius: 180px 180px 36px 36px;
+}
+
+.jobs-arch-inner {
+  border-radius: 168px 168px 28px 28px;
+  border: 1.5px solid var(--jobs-arch-line);
+}
+
+[data-jobs-dark="true"] :focus-visible {
+  outline-color: var(--jobs-featured-accent) !important;
+}
+
+.hc .jobs-page-bg {
+  background-image: none;
+}
+
+.hc [data-jobs-gradient="true"] {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.hc [data-jobs-glow="true"] {
+  display: none !important;
 }
 
 /* The hero and the control band are dark, so their focus ring uses the mint accent. */
