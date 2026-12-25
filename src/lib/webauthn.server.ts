@@ -51,56 +51,52 @@ export function getRpId(customHost?: string): string {
 
 export function getExpectedOrigins(extraOrigin?: string): string[] {
   const customOrigins = process.env["WEBAUTHN_ORIGIN"]
-    ? process.env["WEBAUTHN_ORIGIN"].split(",").map((o) => o.trim())
+    ? process.env["WEBAUTHN_ORIGIN"]
+        .split(",")
+        .map((o) => o.trim())
+        .filter(Boolean)
     : [];
 
-  const defaults = [
-    "http://localhost:8080",
-    "http://localhost:8081",
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:4173",
-    "http://127.0.0.1:8080",
-    "http://127.0.0.1:8081",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:4173",
-    "https://localhost:8080",
-    "https://localhost:8081",
-    "https://localhost:3000",
-    "https://localhost:5173",
-  ];
-
-  try {
-    const reqOrigin = getRequestHeader("origin");
-    if (reqOrigin && !defaults.includes(reqOrigin)) {
-      defaults.push(reqOrigin);
+  if (process.env["APP_URL"]) {
+    try {
+      customOrigins.push(new URL(process.env["APP_URL"]).origin);
+    } catch {
+      // ignore invalid APP_URL
     }
-    const host = getRequestHeader("host");
-    if (host) {
-      defaults.push(`http://${host}`);
-      defaults.push(`https://${host}`);
-    }
-  } catch {
-    // not in request context
   }
 
-  if (extraOrigin) {
+  const isProd = process.env["NODE_ENV"] === "production";
+  const devLocalhostOrigins = isProd
+    ? []
+    : [
+        "http://localhost:8080",
+        "http://localhost:8081",
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8081",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:4173",
+        "https://localhost:8080",
+        "https://localhost:8081",
+        "https://localhost:3000",
+        "https://localhost:5173",
+      ];
+
+  if (!isProd && extraOrigin) {
     try {
       const parsed = new URL(extraOrigin);
-      if (
-        parsed.hostname === "localhost" ||
-        parsed.hostname === "127.0.0.1" ||
-        parsed.hostname === getRpId()
-      ) {
-        defaults.push(extraOrigin);
+      if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+        devLocalhostOrigins.push(parsed.origin);
       }
     } catch {
       // not a valid URL
     }
   }
 
-  return Array.from(new Set([...customOrigins, ...defaults]));
+  return Array.from(new Set([...customOrigins, ...devLocalhostOrigins]));
 }
 
 // ─── Types ───────────────────────────────────────────────────────────

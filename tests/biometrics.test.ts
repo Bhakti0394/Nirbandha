@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  getExpectedOrigins,
   hasBiometricCredentialsHandler,
   generateBiometricAuthOptionsHandler,
   generateBiometricRegistrationOptionsHandler,
@@ -32,5 +33,23 @@ describe("WebAuthn / Biometrics Authentication", () => {
     const res = await myBiometricStatusHandler();
     expect(res.ok).toBe(false);
     expect(res.error).toContain("Not signed in");
+  });
+
+  it("ignores untrusted origins and restricts localhost to non-production (F6)", () => {
+    const prevEnv = process.env["NODE_ENV"];
+    const prevOrigin = process.env["WEBAUTHN_ORIGIN"];
+    try {
+      process.env["NODE_ENV"] = "production";
+      process.env["WEBAUTHN_ORIGIN"] = "https://nirbandha.example";
+      const origins = getExpectedOrigins("https://evil.attacker");
+      expect(origins).toContain("https://nirbandha.example");
+      expect(origins).not.toContain("https://evil.attacker");
+      expect(origins).not.toContain("http://localhost:8080");
+    } finally {
+      if (prevEnv === undefined) delete process.env["NODE_ENV"];
+      else process.env["NODE_ENV"] = prevEnv;
+      if (prevOrigin === undefined) delete process.env["WEBAUTHN_ORIGIN"];
+      else process.env["WEBAUTHN_ORIGIN"] = prevOrigin;
+    }
   });
 });

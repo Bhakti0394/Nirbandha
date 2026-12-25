@@ -278,51 +278,43 @@ export function getSessionCookieToken(): string | null {
   }
 }
 
-function webAuthnOrigins(clientOrigin?: string): string[] {
+function webAuthnOrigins(_clientOrigin?: string): string[] {
   const customOrigins = process.env["WEBAUTHN_ORIGIN"]
-    ? process.env["WEBAUTHN_ORIGIN"].split(",").map((o) => o.trim())
+    ? process.env["WEBAUTHN_ORIGIN"]
+        .split(",")
+        .map((o) => o.trim())
+        .filter(Boolean)
     : [];
 
-  const defaults = [
-    "http://localhost:8080",
-    "http://localhost:8081",
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:4173",
-    "http://127.0.0.1:8080",
-    "http://127.0.0.1:8081",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:4173",
-    "https://localhost:8080",
-    "https://localhost:8081",
-    "https://localhost:3000",
-    "https://localhost:5173",
-  ];
-
   if (process.env["APP_URL"]) {
-    defaults.push(process.env["APP_URL"]);
-  }
-
-  try {
-    const reqOrigin = getRequestHeader("origin");
-    if (reqOrigin && !defaults.includes(reqOrigin)) {
-      defaults.push(reqOrigin);
+    try {
+      customOrigins.push(new URL(process.env["APP_URL"]).origin);
+    } catch {
+      // ignore invalid APP_URL
     }
-    const host = getRequestHeader("host");
-    if (host) {
-      defaults.push(`http://${host}`);
-      defaults.push(`https://${host}`);
-    }
-  } catch {
-    // not in request context
   }
 
-  if (clientOrigin && !defaults.includes(clientOrigin)) {
-    defaults.push(clientOrigin);
-  }
+  const devLocalhostOrigins =
+    process.env["NODE_ENV"] !== "production"
+      ? [
+          "http://localhost:8080",
+          "http://localhost:8081",
+          "http://localhost:3000",
+          "http://localhost:5173",
+          "http://localhost:4173",
+          "http://127.0.0.1:8080",
+          "http://127.0.0.1:8081",
+          "http://127.0.0.1:3000",
+          "http://127.0.0.1:5173",
+          "http://127.0.0.1:4173",
+          "https://localhost:8080",
+          "https://localhost:8081",
+          "https://localhost:3000",
+          "https://localhost:5173",
+        ]
+      : [];
 
-  return Array.from(new Set([...customOrigins, ...defaults]));
+  return Array.from(new Set([...customOrigins, ...devLocalhostOrigins]));
 }
 
 function webAuthnRp() {
