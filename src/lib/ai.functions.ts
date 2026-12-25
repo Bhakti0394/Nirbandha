@@ -201,6 +201,66 @@ export const generateAccommodationRequest = createServerFn({ method: "POST" })
 /*  Explainable AI — Job Match Deep Explainer                          */
 /* ------------------------------------------------------------------ */
 
+export type ExplainFallbackInput = {
+  jobTitle: string;
+  company: string;
+  matchScore: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  workPreference?: string | undefined;
+  jobWorkMode?: string | undefined;
+  accessibilityFitScore?: number | undefined;
+  userQuestion?: string | undefined;
+};
+
+/** Build a deterministic explanation using only facts present in the input. */
+export function buildFallbackMatchExplanation(data: ExplainFallbackInput) {
+  const matchedSummary = data.matchedSkills.length
+    ? `${data.matchedSkills.length} matched skill${data.matchedSkills.length === 1 ? "" : "s"} (${data.matchedSkills.join(", ")})`
+    : "no direct skill matches recorded";
+
+  const gapSummary = data.missingSkills.length
+    ? `Missing or unrecorded skills: ${data.missingSkills.join(", ")}.`
+    : "All listed required skills are present in your profile.";
+
+  let workModeNote = "";
+  if (data.workPreference && data.jobWorkMode) {
+    if (data.workPreference === "No preference" || data.workPreference === data.jobWorkMode) {
+      workModeNote = `Work mode (${data.jobWorkMode}) matches your preference.`;
+    } else {
+      workModeNote = `The job lists ${data.jobWorkMode} work mode, while your profile prefers ${data.workPreference}.`;
+    }
+  } else if (data.jobWorkMode) {
+    workModeNote = `Job work mode is ${data.jobWorkMode}.`;
+  }
+
+  const fitNote =
+    data.accessibilityFitScore !== undefined
+      ? `Accessibility fit based on listed features: ${data.accessibilityFitScore}%.`
+      : "";
+
+  const answer = data.userQuestion
+    ? `For ${data.jobTitle} at ${data.company}, your profile scored ${data.matchScore}% with ${matchedSummary}. ${gapSummary} ${workModeNote} ${fitNote}`.trim()
+    : `Your ${data.matchScore}% score for ${data.jobTitle} at ${data.company} reflects ${matchedSummary}. ${gapSummary} ${workModeNote} ${fitNote}`.trim();
+
+  const improvementTips = [
+    ...data.missingSkills
+      .slice(0, 2)
+      .map((s) => `Add a project, coursework, or experience demonstrating ${s} if you have it.`),
+    ...(data.matchedSkills.length
+      ? [`Highlight concrete outcomes using ${data.matchedSkills[0]} on your resume.`]
+      : [`Add your core skills to your profile so they can be matched against ${data.jobTitle}.`]),
+    `Review the ${data.jobTitle} description for terminology that matches your experience.`,
+  ];
+
+  const accommodationAdvice = `You can ask ${data.company} about specific accommodations on the Accessibility Passport or include optional accommodation requests when applying for ${data.jobTitle}.`;
+
+  return {
+    answer,
+    improvementTips,
+    accommodationAdvice,
+  };
+}
 const explainInput = z.object({
   jobTitle: z.string(),
   company: z.string(),
@@ -271,29 +331,9 @@ export const explainJobMatch = createServerFn({ method: "POST" })
       }
     }
 
-    // High quality deterministic fallback for authenticated users
-    const answer = data.userQuestion
-      ? `Based on your profile, you scored ${data.matchScore}% for ${data.jobTitle} at ${data.company}. Your strongest matches are in ${data.matchedSkills.slice(0, 3).join(", ") || "core domain knowledge"}. ${data.missingSkills.length ? `To maximize your score, prioritize gaining exposure to ${data.missingSkills.slice(0, 2).join(" and ")}.` : "You meet all technical skill requirements!"}`
-      : `Your ${data.matchScore}% score is driven by strong alignment with ${data.matchedSkills.length} required skills (${data.matchedSkills.join(", ")}). Work mode and experience match expectations. ${data.missingSkills.length ? `A slight gap exists in ${data.missingSkills.join(", ")}, which accounts for the remaining score.` : "You cover every required skill."}`;
-
-    const improvementTips = [
-      ...data.missingSkills
-        .slice(0, 2)
-        .map((s) => `Add a small personal project or showcase coursework utilizing ${s}.`),
-      `Highlight measurable impact for your ${data.matchedSkills[0] || "primary"} skills on your resume (e.g. reduced load times, improved accessibility).`,
-      `Mirror the exact role terminology (${data.jobTitle}) in your professional headline.`,
-    ];
-
-    const accommodationAdvice =
-      "Request accommodations early during the initial recruiter screen. Under the Rights of Persons with Disabilities Act (RPwD) 2016 in India, inclusive employers like " +
-      data.company +
-      " provide reasonable accommodations including screen-reader friendly assessments, remote interview setups, and captioning.";
-
     return {
       ok: true as const,
-      answer,
-      improvementTips,
-      accommodationAdvice,
+      ...buildFallbackMatchExplanation(data),
     };
   });
 

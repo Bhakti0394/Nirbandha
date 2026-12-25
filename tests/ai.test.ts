@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { callAI, DEFAULT_GEMINI_MODEL, getGeminiModel } from "@/lib/ai.functions";
+import {
+  buildFallbackMatchExplanation,
+  callAI,
+  DEFAULT_GEMINI_MODEL,
+  getGeminiModel,
+} from "@/lib/ai.functions";
 
 describe("AI configuration (F16)", () => {
   it("uses current default Gemini model when GEMINI_MODEL is unset", () => {
@@ -33,5 +38,25 @@ describe("AI configuration (F16)", () => {
     } finally {
       if (prev !== undefined) process.env["GEMINI_API_KEY"] = prev;
     }
+  });
+});
+
+describe("Match explanation fallback (F12)", () => {
+  it("reports only input facts and does not claim unchecked work-mode or employer accommodations", () => {
+    const out = buildFallbackMatchExplanation({
+      jobTitle: "Backend Engineer",
+      company: "Acme Corp",
+      matchScore: 42,
+      matchedSkills: ["Node.js"],
+      missingSkills: ["PostgreSQL"],
+      workPreference: "Remote",
+      jobWorkMode: "On-site",
+      accessibilityFitScore: 25,
+    });
+    expect(out.answer).toContain("42%");
+    expect(out.answer).toContain("On-site");
+    expect(out.answer).toContain("Remote");
+    expect(out.answer).not.toMatch(/match expectations/i);
+    expect(out.accommodationAdvice).not.toMatch(/inclusive employers like Acme Corp provide/i);
   });
 });
