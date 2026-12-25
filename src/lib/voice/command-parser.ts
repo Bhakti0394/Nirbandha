@@ -249,7 +249,7 @@ export function parseVoiceCommand(
   // 8. NAVIGATION
   if (
     !/passport/i.test(text) &&
-    (/\b(?:accessibility|accessibility settings|display settings|accessibility panel|accessibility options|accessibility preferences|a11y)\b/.test(
+    (/\b(?:accessibility|accessibility settings|display settings|accessibility panel|accessibility options|accessibility preferences|a11y|make it work for me|work for me)\b/.test(
       text,
     ) ||
       /\b(?:open|show|change)\s+(?:the\s+)?(?:accessibility|a11y)\b/.test(text))
