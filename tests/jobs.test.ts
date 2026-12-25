@@ -756,8 +756,10 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
 
     it("escapes HTML special characters in notification email values (F7)", async () => {
       const { escapeHtml } = await import("@/lib/jobs.server");
-      const escaped = escapeHtml('<script>alert("xss")</script> & \'test\'');
-      expect(escaped).toBe("&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;test&#39;");
+      const escaped = escapeHtml("<script>alert(\"xss\")</script> & 'test'");
+      expect(escaped).toBe(
+        "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;test&#39;",
+      );
       expect(escaped).not.toContain("<script>");
     });
   });

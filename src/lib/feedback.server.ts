@@ -129,8 +129,7 @@ async function resolveJobCompany(jobId: string): Promise<string | null> {
   await ensureSqliteTables();
   const db = await getDatabase();
   const row = db.prepare("SELECT company FROM employer_jobs WHERE id = ?").get(jobId) as
-    | { company?: string }
-    | undefined;
+    { company?: string } | undefined;
   if (row?.company?.trim()) return row.company.trim();
   const staticJob = JOBS.find((j) => j.id === jobId);
   return staticJob?.company.trim() || null;

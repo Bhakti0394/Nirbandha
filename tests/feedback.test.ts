@@ -178,7 +178,9 @@ describe("Accessibility feedback requires an application", () => {
 
     const db = await getDatabase();
     const row = db
-      .prepare("SELECT company FROM accessibility_feedback WHERE job_id = ? ORDER BY created_at DESC LIMIT 1")
+      .prepare(
+        "SELECT company FROM accessibility_feedback WHERE job_id = ? ORDER BY created_at DESC LIMIT 1",
+      )
       .get(jobId) as { company: string } | undefined;
     expect(row?.company).toBe(company);
   });

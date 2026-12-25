@@ -35,9 +35,12 @@ if (mongoUri) {
     await client.close();
   }
 } else {
-  const dbPath = process.env["ABLEO_AUTH_DB"] || path.join(process.cwd(), "data", "ableo-auth.sqlite");
+  const dbPath =
+    process.env["ABLEO_AUTH_DB"] || path.join(process.cwd(), "data", "ableo-auth.sqlite");
   const db = new Database(dbPath);
-  const res = db.prepare("UPDATE users SET email_verified = 1 WHERE lower(trim(email)) = ?").run(email);
+  const res = db
+    .prepare("UPDATE users SET email_verified = 1 WHERE lower(trim(email)) = ?")
+    .run(email);
   if (res.changes === 0) {
     console.error(`No user found in SQLite (${dbPath}) with email: ${email}`);
     process.exit(1);

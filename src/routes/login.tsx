@@ -326,7 +326,8 @@ function LoginPage() {
       setMode("login");
       setVerificationCode("");
       setSuccessMsg(
-        res.message ?? "Email successfully verified! Please sign in with your password to continue.",
+        res.message ??
+          "Email successfully verified! Please sign in with your password to continue.",
       );
     } catch {
       setError("Failed to verify email code. Please try again.");

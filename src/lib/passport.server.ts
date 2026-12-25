@@ -1013,7 +1013,12 @@ function isPrivateIpv4(host: string): boolean {
 function isPrivateIpv6(host: string): boolean {
   // Strip zone ID if present (e.g. fe80::1%eth0)
   const clean = host.split("%")[0]!.toLowerCase();
-  if (clean === "::" || clean === "::1" || clean === "0:0:0:0:0:0:0:1" || clean === "0:0:0:0:0:0:0:0") {
+  if (
+    clean === "::" ||
+    clean === "::1" ||
+    clean === "0:0:0:0:0:0:0:1" ||
+    clean === "0:0:0:0:0:0:0:0"
+  ) {
     return true;
   }
   // IPv4-mapped IPv6 dotted form: ::ffff:127.0.0.1

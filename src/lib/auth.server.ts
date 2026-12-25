@@ -1393,8 +1393,7 @@ export async function verifyEmailHandler(data: { email: string; code: string }) 
       "SELECT id, code, attempts FROM email_verifications WHERE email = ? AND expires_at > ? ORDER BY id DESC LIMIT 1",
     )
     .get(normalizedEmail, new Date().toISOString()) as
-    | { id: number; code: string; attempts?: number }
-    | undefined;
+    { id: number; code: string; attempts?: number } | undefined;
 
   if (!row) {
     return { ok: false as const, error: "Invalid or expired verification code." };
@@ -1418,7 +1417,10 @@ export async function verifyEmailHandler(data: { email: string; code: string }) 
         error: "Too many failed attempts. Please request a new verification code.",
       };
     }
-    db.prepare("UPDATE email_verifications SET attempts = ? WHERE id = ?").run(nextAttempts, row.id);
+    db.prepare("UPDATE email_verifications SET attempts = ? WHERE id = ?").run(
+      nextAttempts,
+      row.id,
+    );
     return { ok: false as const, error: "Invalid or expired verification code." };
   }
 
