@@ -127,8 +127,13 @@ function JobDetails() {
           {job.salary ? ` • ${job.salary}` : ""}
         </p>
 
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <JobTrustBadge job={job} />
+          {job.id.startsWith("demo-job-") && (
+            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+              Demo data
+            </span>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">

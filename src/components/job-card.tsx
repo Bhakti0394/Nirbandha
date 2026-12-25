@@ -52,6 +52,11 @@ export function JobCard({ job }: { job: Job }) {
         <span className="rounded-full border border-stone-300 px-2.5 py-0.5 text-xs dark:border-stone-700">
           {job.workMode}
         </span>
+        {job.id.startsWith("demo-job-") && (
+          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+            Demo data
+          </span>
+        )}
       </div>
 
       <p className="mt-3 text-sm text-foreground">{needsSummary}</p>

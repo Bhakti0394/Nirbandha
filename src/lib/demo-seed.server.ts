@@ -238,11 +238,6 @@ const DEMO_JOBS: DemoJob[] = [
   },
 ];
 
-const DEMO_CANDIDATE = {
-  name: "Demo Candidate",
-  email: "demo.candidate@nirbandha.example",
-};
-
 let seeding: Promise<void> | null = null;
 
 export function ensureDemoEmployersSeeded(): Promise<void> {
@@ -284,11 +279,6 @@ async function seedSqlite(): Promise<void> {
        company_name = excluded.company_name,
        employer_status = excluded.employer_status`,
   );
-  upsertUser.run(DEMO_CANDIDATE.name, DEMO_CANDIDATE.email, "candidate", demoHash, "", "pending");
-  const candidateRow = db
-    .prepare("SELECT id FROM users WHERE email = ?")
-    .get(DEMO_CANDIDATE.email) as { id: number };
-  const candidateId = candidateRow.id;
 
   const insertJob = db.prepare(
     `INSERT INTO employer_jobs
@@ -301,25 +291,6 @@ async function seedSqlite(): Promise<void> {
     `INSERT INTO job_access_answers (id, job_id, need, status, source, employer_id, answered_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(job_id, need) DO NOTHING`,
-  );
-  const insertApplication = db.prepare(
-    `INSERT INTO job_applications
-     (id, job_id, candidate_id, candidate_name, candidate_email, resume_name, resume_text,
-      cover_letter, accommodations, accommodation_note, share_accommodations, match_score, status,
-      created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'demo-resume.pdf', '', 'Demo application for seeded data.',
-      '["Captioned meetings"]', '', 1, 70, 'Applied', ?, ?)`,
-  );
-  const insertFeedback = db.prepare(
-    `INSERT INTO accessibility_feedback
-     (id, job_id, company, candidate_id, ratings, barriers, note, anonymous, created_at)
-     VALUES (?, ?, ?, ?, '{"application":4,"interview":5,"communication":4,"assessment":3}', '[]',
-      'Demo feedback from a seeded application.', 1, ?)`,
-  );
-  const insertVote = db.prepare(
-    `INSERT INTO job_access_answer_votes (id, job_id, need, candidate_id, vote, note, created_at)
-     VALUES (?, ?, ?, ?, ?, 'Demo confirmation.', ?)
-     ON CONFLICT(job_id, need, candidate_id) DO NOTHING`,
   );
 
   const now = Date.now();
@@ -360,38 +331,6 @@ async function seedSqlite(): Promise<void> {
       );
     });
   });
-
-  // Two applications with feedback give the demo real candidate confirmations,
-  // and one confirmation of an employer answer.
-  const first = DEMO_JOBS[0];
-  const second = DEMO_JOBS[1];
-  if (first && second) {
-    const applications: [string, string, string][] = [
-      [`demo-app-1`, `demo-job-${first.key}`, first.company],
-      [`demo-app-2`, `demo-job-${second.key}`, second.company],
-    ];
-    applications.forEach(([id, jobId, company], index) => {
-      const when = new Date(now - (index + 1) * 12 * 60 * 60 * 1000).toISOString();
-      insertApplication.run(
-        id,
-        jobId,
-        String(candidateId),
-        DEMO_CANDIDATE.name,
-        DEMO_CANDIDATE.email,
-        when,
-        when,
-      );
-      insertFeedback.run(`demo-fb-${index}`, jobId, company, String(candidateId), when);
-    });
-    insertVote.run(
-      "demo-vote-1",
-      `demo-job-${first.key}`,
-      "step_free_access",
-      String(candidateId),
-      "confirm",
-      new Date(now - 6 * 60 * 60 * 1000).toISOString(),
-    );
-  }
 }
 
 async function seedMongo(): Promise<void> {
@@ -451,64 +390,5 @@ async function seedMongo(): Promise<void> {
         answeredAt: new Date(now - DAY).toISOString(),
       });
     }
-  }
-
-  const candidate = await mongo.collection("users").insertOne({
-    fullName: DEMO_CANDIDATE.name,
-    email: DEMO_CANDIDATE.email,
-    role: "candidate",
-    passwordHash: "0".repeat(128),
-    passwordSalt: "demo",
-    emailVerified: true,
-    companyName: "",
-    employerStatus: "pending",
-    createdAt: new Date(now - 30 * DAY),
-  });
-  const first = DEMO_JOBS[0];
-  const second = DEMO_JOBS[1];
-  const pairs: [string, string][] = [];
-  if (first) pairs.push([jobIds[0]!, first.company]);
-  if (second) pairs.push([jobIds[1]!, second.company]);
-  for (const [index, [jobId, company]] of pairs.entries()) {
-    const when = new Date(now - (index + 1) * 12 * 60 * 60 * 1000).toISOString();
-    await mongo.collection("job_applications").insertOne({
-      id: `demo-app-${index + 1}`,
-      jobId,
-      candidateId: candidate.insertedId.toString(),
-      candidateName: DEMO_CANDIDATE.name,
-      candidateEmail: DEMO_CANDIDATE.email,
-      resumeName: "demo-resume.pdf",
-      resumeText: "",
-      coverLetter: "Demo application for seeded data.",
-      accommodations: ["Captioned meetings"],
-      accommodationNote: "",
-      shareAccommodations: true,
-      matchScore: 70,
-      status: "Applied",
-      createdAt: when,
-      updatedAt: when,
-    });
-    await mongo.collection("accessibility_feedback").insertOne({
-      id: `demo-fb-${index}`,
-      jobId,
-      company,
-      candidateId: candidate.insertedId.toString(),
-      ratings: { application: 4, interview: 5, communication: 4, assessment: 3 },
-      barriers: [],
-      note: "Demo feedback from a seeded application.",
-      anonymous: true,
-      createdAt: when,
-    });
-  }
-  if (first) {
-    await mongo.collection("job_access_answer_votes").insertOne({
-      id: "demo-vote-1",
-      jobId: jobIds[0]!,
-      need: "step_free_access",
-      candidateId: candidate.insertedId.toString(),
-      vote: "confirm",
-      note: "Demo confirmation.",
-      createdAt: new Date(now - 6 * 60 * 60 * 1000).toISOString(),
-    });
   }
 }
