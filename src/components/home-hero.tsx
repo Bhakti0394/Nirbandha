@@ -1,22 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Camera, Captions, Keyboard, Lock, ShieldCheck, VolumeX } from "lucide-react";
-
-/** "Good morning", "Good afternoon" or "Good evening" for the real local time. */
-export function greetingFor(date: Date): string {
-  const hour = date.getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
-
-/** The first name to show in the greeting. Empty when signed out. */
-export function greetingName(fullName: string | undefined, email: string | undefined): string {
-  const name = (fullName || "").trim().split(/\s+/)[0];
-  if (name) return name;
-  const local = (email || "").split("@")[0];
-  return local || "";
-}
+import { greetingFor } from "@/lib/home-dashboard";
 
 const TRUST_LINES = [
   { Icon: Camera, label: "Camera stays on your device" },

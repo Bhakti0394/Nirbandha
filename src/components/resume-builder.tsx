@@ -73,9 +73,13 @@ function applyParsedResume(profile: Profile, parsed: ParsedResume, fileName: str
   return { ...next, resumeText: parsed.rawText || buildResumeText(next) };
 }
 
-export function ResumeBuilder() {
+export function ResumeBuilder({
+  initialMode,
+}: {
+  initialMode?: BuilderMode | undefined;
+} = {}) {
   const { profile, saveProfile, allJobs } = useAppState();
-  const [mode, setMode] = useState<BuilderMode>("type");
+  const [mode, setMode] = useState<BuilderMode>(initialMode ?? "type");
   const [draft, setDraft] = useState<Profile>(profile);
   const [questionIndex, setQuestionIndex] = useState(() => firstUnansweredQuestion(profile));
   const [answer, setAnswer] = useState(() => {

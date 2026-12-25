@@ -1,7 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ResumeBuilder } from "@/components/resume-builder";
 
+export type ResumeBuilderSearch = {
+  start?: "speak" | "type" | "upload" | undefined;
+};
+
 export const Route = createFileRoute("/resume-builder")({
+  validateSearch: (search: Record<string, unknown>): ResumeBuilderSearch => ({
+    start:
+      search["start"] === "speak" || search["start"] === "type" || search["start"] === "upload"
+        ? search["start"]
+        : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Resume Builder — Nirbandha" },
@@ -12,5 +22,10 @@ export const Route = createFileRoute("/resume-builder")({
       },
     ],
   }),
-  component: ResumeBuilder,
+  component: ResumeBuilderRoute,
 });
+
+function ResumeBuilderRoute() {
+  const { start } = Route.useSearch();
+  return <ResumeBuilder initialMode={start} />;
+}

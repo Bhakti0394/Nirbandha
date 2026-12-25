@@ -10,6 +10,7 @@ import {
 import { canonicalNeed } from "./prefs";
 import {
   QUESTION_RATE_LIMITS,
+  outcomeLabel,
   outcomeToStatement,
   type AnswerOutcome,
   type EmployerQuestion,
@@ -1228,5 +1229,130 @@ export async function publishAnswerHandler(
   } catch (err) {
     if (err instanceof LoopError) return { ok: false, error: err.message, status: err.status };
     throw err;
+  }
+}
+
+/** The latest published employer answer to a question this candidate asked. */
+export type LatestAnswerForMe = {
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  needKey: AccessFeature | null;
+  needLabel: string | null;
+  outcome: AnswerOutcome;
+  outcomeLabel: string;
+  changedTo: "Met" | "Not met" | null;
+  answeredAt: string;
+  questionText: string;
+};
+
+type LatestAnswerRow = {
+  jobId: string;
+  needKey: string | null;
+  questionText: string;
+  outcome: AnswerOutcome;
+  answeredAt: string;
+};
+
+/**
+ * For the home dashboard: the signed-in candidate's most recent employer
+ * answer. Returns null when signed out, when they asked nothing yet, or when
+ * no answer is published.
+ */
+export async function getLatestAnswerForMeHandler(): Promise<{
+  ok: boolean;
+  latest: LatestAnswerForMe | null;
+  error?: string;
+}> {
+  try {
+    const user = await sessionUser();
+    if (!user) return { ok: true, latest: null };
+
+    let row: LatestAnswerRow | null = null;
+
+    if (isMongoConfigured()) {
+      try {
+        const mongo = await getMongoDb();
+        const questions = await mongo
+          .collection("job_questions")
+          .find({ askerId: user.id, moderation: "ok", status: "answered" })
+          .toArray();
+        if (questions.length) {
+          const qById = new Map(questions.map((q) => [String(q["id"]), q]));
+          const answers = await mongo
+            .collection("job_answers")
+            .find({
+              questionId: { $in: Array.from(qById.keys()) },
+              status: "published",
+            })
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .toArray();
+          const latest = answers[0];
+          const q = latest ? qById.get(String(latest["questionId"])) : undefined;
+          if (latest && q) {
+            row = {
+              jobId: String(latest["jobId"] ?? q["jobId"] ?? ""),
+              needKey: q["needKey"] ? String(q["needKey"]) : null,
+              questionText: String(q["text"] ?? ""),
+              outcome: String(latest["outcome"] ?? "no_change") as AnswerOutcome,
+              answeredAt: String(latest["createdAt"] ?? latest["created_at"] ?? ""),
+            };
+          }
+        }
+      } catch {
+        // fall through to SQLite
+      }
+    }
+
+    if (!row) {
+      await ensureLoopTables();
+      const db = await getDatabase();
+      const latest = db
+        .prepare(
+          `SELECT q.job_id AS jobId, q.need_key AS needKey, q.text AS questionText,
+                  a.outcome AS outcome, a.created_at AS answeredAt
+           FROM job_answers a
+           JOIN job_questions q ON q.id = a.question_id
+           WHERE a.status = 'published' AND q.asker_id = ? AND q.moderation = 'ok'
+           ORDER BY a.created_at DESC
+           LIMIT 1`,
+        )
+        .get(user.id) as LatestAnswerRow | undefined;
+      if (latest) {
+        row = {
+          jobId: String(latest.jobId),
+          needKey: latest.needKey ? String(latest.needKey) : null,
+          questionText: String(latest.questionText ?? ""),
+          outcome: String(latest.outcome ?? "no_change") as AnswerOutcome,
+          answeredAt: String(latest.answeredAt ?? ""),
+        };
+      }
+    }
+
+    if (!row) return { ok: true, latest: null };
+    const job = await loadJob(row.jobId);
+    if (!job) return { ok: true, latest: null };
+
+    const needKey =
+      row.needKey && row.needKey in ACCESS_FEATURES ? (row.needKey as AccessFeature) : null;
+    const changed = needKey ? outcomeToStatement(row.outcome) : null;
+    return {
+      ok: true,
+      latest: {
+        jobId: job.id,
+        jobTitle: job.title,
+        company: job.company,
+        needKey,
+        needLabel: needKey ? ACCESS_FEATURES[needKey] : null,
+        outcome: row.outcome,
+        outcomeLabel: outcomeLabel(row.outcome),
+        changedTo: changed ? (row.outcome === "met" ? "Met" : "Not met") : null,
+        answeredAt: row.answeredAt,
+        questionText: row.questionText,
+      },
+    };
+  } catch {
+    return { ok: true, latest: null };
   }
 }

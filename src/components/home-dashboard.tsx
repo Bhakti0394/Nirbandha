@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { NeedsEditorDialog } from "@/components/needs-picker";
-import { HomeHero, greetingName } from "@/components/home-hero";
+import { HomeHero } from "@/components/home-hero";
+import { HomeLiveStrip } from "@/components/home-live-strip";
+import { greetingName } from "@/lib/home-dashboard";
 
 /**
  * The home dashboard. Signed-out visitors see the hero and a "Create an
@@ -17,6 +19,7 @@ export function HomeDashboard() {
   return (
     <div data-home="true" className="nb-page-bg min-w-0 pb-6">
       <HomeHero name={name} onSetNeeds={() => setNeedsOpen(true)} />
+      <HomeLiveStrip onSetNeeds={() => setNeedsOpen(true)} />
       <NeedsEditorDialog open={needsOpen} onOpenChange={setNeedsOpen} />
     </div>
   );

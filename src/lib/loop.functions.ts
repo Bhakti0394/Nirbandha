@@ -43,6 +43,13 @@ export const getOpenQuestionCount = createServerFn({ method: "POST" })
     return getOpenQuestionCountHandler();
   });
 
+export const getLatestAnswerForMe = createServerFn({ method: "POST" })
+  .validator(() => ({}))
+  .handler(async () => {
+    const { getLatestAnswerForMeHandler } = await import("./loop.server");
+    return getLatestAnswerForMeHandler();
+  });
+
 export const saveAnswerDraft = createServerFn({ method: "POST" })
   .validator((data: unknown) =>
     z
