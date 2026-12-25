@@ -24,6 +24,31 @@ export type AccessAnswer = {
   disputes?: number | undefined;
 };
 
+export const DEFAULT_ANSWER_STALE_DAYS = 180;
+
+export type AnswerFreshness = {
+  ageDays: number;
+  isStale: boolean;
+  ageLabel: string;
+};
+
+/** Compute age in days and whether an employer answer exceeds the staleness limit. */
+export function getAnswerFreshness(
+  answeredAt: string,
+  now: Date = new Date(),
+  maxAgeDays: number = DEFAULT_ANSWER_STALE_DAYS,
+): AnswerFreshness | null {
+  const answeredMs = Date.parse(answeredAt);
+  if (!Number.isFinite(answeredMs)) return null;
+  const ageDays = Math.max(0, Math.floor((now.getTime() - answeredMs) / 86_400_000));
+  const ageLabel = ageDays === 0 ? "today" : ageDays === 1 ? "1 day ago" : `${ageDays} days ago`;
+  return {
+    ageDays,
+    isStale: ageDays > maxAgeDays,
+    ageLabel,
+  };
+}
+
 export type NeedOutcome = "met" | "not_met" | "unknown";
 
 export type PassportEntry = {
@@ -33,6 +58,9 @@ export type PassportEntry = {
   detail: string;
   source?: string | undefined;
   date?: string | undefined;
+  ageDays?: number | undefined;
+  ageLabel?: string | undefined;
+  needsRecheck?: boolean | undefined;
   /** Only set when the employer answered this need. */
   answer?: AccessAnswer | undefined;
 };
@@ -51,12 +79,19 @@ export function answerFor(job: Job, key: AccessFeature): AccessAnswer | null {
   return job.accessAnswers?.find((answer) => answer.key === key) ?? null;
 }
 
-export function buildPassport(needs: string[], job: Job): Passport {
+export function buildPassport(
+  needs: string[],
+  job: Job,
+  options?: { now?: Date; maxAgeDays?: number },
+): Passport {
   const keys = normalisePrefs(needs);
+  const now = options?.now ?? new Date();
+  const maxAgeDays = options?.maxAgeDays ?? DEFAULT_ANSWER_STALE_DAYS;
   const entries: PassportEntry[] = keys.map((key) => {
     const label = ACCESS_FEATURES[key];
     const answer = answerFor(job, key);
     if (answer) {
+      const freshness = getAnswerFreshness(answer.answeredAt, now, maxAgeDays);
       return {
         key,
         label,
@@ -67,6 +102,13 @@ export function buildPassport(needs: string[], job: Job): Passport {
             : "The employer states this is not available.",
         source: answer.source,
         date: answer.answeredAt,
+        ...(freshness
+          ? {
+              ageDays: freshness.ageDays,
+              ageLabel: freshness.ageLabel,
+              needsRecheck: freshness.isStale,
+            }
+          : {}),
         answer,
       };
     }

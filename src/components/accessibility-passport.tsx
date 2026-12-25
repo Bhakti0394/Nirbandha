@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircle2, CircleHelp, MessageCircleQuestion, Volume2, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleHelp,
+  Clock,
+  MessageCircleQuestion,
+  Volume2,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAppState } from "@/lib/app-state";
@@ -167,11 +174,20 @@ export function AccessibilityPassportCard({ job }: { job: Job }) {
                         <p className="mt-1 text-xs">
                           <span className="font-semibold">Source:</span> {entry.source}
                           {entry.date ? ` • ${new Date(entry.date).toLocaleDateString()}` : ""}
+                          {entry.ageLabel ? ` (${entry.ageLabel})` : ""}
                         </p>
                       ) : null}
                       {entry.answer ? (
                         <div className="mt-1 space-y-1 text-xs text-muted-foreground">
-                          <p className="font-semibold text-foreground">Employer statement</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-foreground">Employer statement</p>
+                            {entry.needsRecheck ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                                <Clock aria-hidden="true" className="size-3" />
+                                Needs recheck
+                              </span>
+                            ) : null}
+                          </div>
                           <p>
                             {entry.answer.confirms ?? 0} applied candidate
                             {(entry.answer.confirms ?? 0) === 1 ? "" : "s"} confirmed •{" "}
@@ -218,28 +234,32 @@ export function AccessibilityPassportCard({ job }: { job: Job }) {
                       Only candidates who applied to this job can confirm or dispute this answer.
                     </p>
                   ) : null}
-                  {entry.outcome === "unknown" ? (
+                  {entry.outcome === "unknown" || entry.needsRecheck ? (
                     job.source === "employer" ? (
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="mt-2 gap-1.5"
+                        className="mt-2 min-h-9 gap-1.5"
                         disabled={alreadyAsked || busy === entry.key}
                         onClick={() => ask(entry.key)}
                       >
                         <MessageCircleQuestion aria-hidden="true" className="size-3.5" />
                         {alreadyAsked
-                          ? "Question sent"
+                          ? entry.needsRecheck
+                            ? "Recheck requested"
+                            : "Question sent"
                           : busy === entry.key
                             ? "Sending…"
-                            : "Ask this employer"}
+                            : entry.needsRecheck
+                              ? "Ask to recheck"
+                              : "Ask this employer"}
                       </Button>
-                    ) : (
+                    ) : entry.outcome === "unknown" ? (
                       <p className="mt-2 text-xs text-muted-foreground">
                         This is a sample listing with no employer account to answer.
                       </p>
-                    )
+                    ) : null
                   ) : null}
                 </li>
               );

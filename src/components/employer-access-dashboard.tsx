@@ -175,7 +175,9 @@ export function EmployerAccessDashboard() {
                         {new Date(question.lastAskedAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <Badge variant="outline">Needs answer</Badge>
+                    <Badge variant="outline">
+                      {question.recheck ? "Recheck requested" : "Needs answer"}
+                    </Badge>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {(["met", "not_met"] as const).map((status) => (
@@ -234,14 +236,61 @@ export function EmployerAccessDashboard() {
       {data.answered.length ? (
         <div className="mt-6">
           <h3 className="text-sm font-semibold">Answers on record</h3>
-          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-            {data.answered.map((answer) => (
-              <li key={`${answer.jobId}:${answer.key}`}>
-                {answer.jobTitle} • {answer.key.replace(/_/g, " ")} —{" "}
-                {answer.status === "met" ? "provided" : "not provided"} •{" "}
-                {new Date(answer.answeredAt).toLocaleDateString()}
-              </li>
-            ))}
+          <ul className="mt-2 space-y-2 text-xs text-muted-foreground">
+            {data.answered.map((answer) => {
+              const key = `${answer.jobId}:${answer.key}`;
+              return (
+                <li
+                  key={key}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/70 p-2.5"
+                >
+                  <div>
+                    <span className="font-medium text-foreground">{answer.jobTitle}</span> •{" "}
+                    {answer.key.replace(/_/g, " ")} —{" "}
+                    {answer.status === "met" ? "provided" : "not provided"} •{" "}
+                    {new Date(answer.answeredAt).toLocaleDateString()}
+                    {answer.ageLabel ? ` (${answer.ageLabel})` : ""}
+                    {answer.needsRecheck ? (
+                      <span className="ml-2 inline-flex items-center rounded-full border border-warning/40 bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                        Needs recheck
+                      </span>
+                    ) : null}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="min-h-8 text-xs"
+                    disabled={busy === key}
+                    onClick={async () => {
+                      setBusy(key);
+                      try {
+                        const result = await answerAccessNeed({
+                          data: {
+                            jobId: answer.jobId,
+                            need: answer.key,
+                            status: answer.status,
+                            source: answer.source,
+                          },
+                        });
+                        if (result.ok) {
+                          toast.success("Answer reconfirmed with today's date.");
+                          await load();
+                        } else {
+                          toast.error(result.error);
+                        }
+                      } catch {
+                        toast.error("Could not reconfirm answer.");
+                      } finally {
+                        setBusy(null);
+                      }
+                    }}
+                  >
+                    {busy === key ? "Saving…" : "Reconfirm"}
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}

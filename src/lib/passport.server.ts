@@ -5,12 +5,19 @@ import { isMongoConfigured, getMongoDb } from "./mongodb.server";
 import { normalisePrefs } from "./accessibility";
 import { ACCESS_FEATURES, type AccessFeature } from "./jobs-data";
 import {
+  DEFAULT_ANSWER_STALE_DAYS,
   employerAccessScore,
+  getAnswerFreshness,
   isPositiveFeedbackRatings,
   type AccessAnswer,
   type EmployerAccessJob,
   type EmployerAccessScore,
 } from "./passport";
+
+export function getConfiguredStaleDays(): number {
+  const raw = Number(process.env["PASSPORT_ANSWER_STALE_DAYS"]);
+  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : DEFAULT_ANSWER_STALE_DAYS;
+}
 
 /**
  * Accessibility Passport storage.
@@ -30,6 +37,7 @@ export type AccessQuestion = {
   label: string;
   candidateCount: number;
   lastAskedAt: string;
+  recheck?: boolean | undefined;
 };
 
 export type JobAccessDetail = {
@@ -53,7 +61,12 @@ export type EmployerAccessInsights = {
   ok: true;
   score: EmployerAccessScore;
   questions: AccessQuestion[];
-  answered: (AccessAnswer & { jobTitle: string; jobId: string })[];
+  answered: (AccessAnswer & {
+    jobTitle: string;
+    jobId: string;
+    needsRecheck?: boolean | undefined;
+    ageLabel?: string | undefined;
+  })[];
   jobs: {
     id: string;
     title: string;
@@ -326,8 +339,16 @@ export async function requestAccessNeedHandler(
     return { ok: false, error: "This need is already listed by the employer." };
   }
   const answers = await readAnswers(job.id);
-  if (answers.some((answer) => answer.key === data.need)) {
-    return { ok: false, error: "The employer has already answered this question." };
+  const existingAnswer = answers.find((answer) => answer.key === data.need);
+  if (existingAnswer) {
+    const freshness = getAnswerFreshness(
+      existingAnswer.answeredAt,
+      new Date(),
+      getConfiguredStaleDays(),
+    );
+    if (!freshness?.isStale) {
+      return { ok: false, error: "The employer has already answered this question." };
+    }
   }
 
   const now = new Date().toISOString();
@@ -340,7 +361,7 @@ export async function requestAccessNeedHandler(
         .collection("job_access_requests")
         .updateOne(
           { jobId: job.id, need: data.need, candidateId: user.id },
-          { $setOnInsert: { id, createdAt: now } },
+          { $set: { createdAt: now }, $setOnInsert: { id } },
           { upsert: true },
         );
       return { ok: true };
@@ -354,7 +375,7 @@ export async function requestAccessNeedHandler(
   db.prepare(
     `INSERT INTO job_access_requests (id, job_id, need, candidate_id, created_at)
      VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(job_id, need, candidate_id) DO NOTHING`,
+     ON CONFLICT(job_id, need, candidate_id) DO UPDATE SET created_at = excluded.created_at`,
   ).run(id, job.id, data.need, user.id, now);
   return { ok: true };
 }
@@ -607,6 +628,14 @@ export async function getJobAccessDetailHandler(
   let askedNeeds: AccessFeature[] = [];
   let canReview = false;
   let myVotes: Record<string, "confirm" | "dispute"> = {};
+  const staleDays = getConfiguredStaleDays();
+  const answerByNeed = new Map(answers.map((a) => [a.key, a]));
+  const isActiveRequest = (need: string, createdAt: string) => {
+    const ans = answerByNeed.get(need as AccessFeature);
+    if (!ans) return true;
+    const freshness = getAnswerFreshness(ans.answeredAt, new Date(), staleDays);
+    return Boolean(freshness?.isStale && createdAt > ans.answeredAt);
+  };
   const user = explicitToken ? await getSessionUser(explicitToken) : null;
   if (user) {
     [canReview, myVotes] = await Promise.all([
@@ -620,7 +649,9 @@ export async function getJobAccessDetailHandler(
           .collection("job_access_requests")
           .find({ jobId: job.id, candidateId: user.id })
           .toArray();
-        askedNeeds = docs.map((doc) => String(doc["need"]) as AccessFeature);
+        askedNeeds = docs
+          .filter((doc) => isActiveRequest(String(doc["need"]), String(doc["createdAt"] ?? "")))
+          .map((doc) => String(doc["need"]) as AccessFeature);
       } catch {
         askedNeeds = [];
       }
@@ -629,17 +660,20 @@ export async function getJobAccessDetailHandler(
       const db = await getDatabase();
       try {
         const rows = db
-          .prepare("SELECT need FROM job_access_requests WHERE job_id = ? AND candidate_id = ?")
-          .all(job.id, user.id) as { need: string }[];
-        askedNeeds = rows.map((row) => row.need as AccessFeature);
+          .prepare(
+            "SELECT need, created_at FROM job_access_requests WHERE job_id = ? AND candidate_id = ?",
+          )
+          .all(job.id, user.id) as { need: string; created_at: string }[];
+        askedNeeds = rows
+          .filter((row) => isActiveRequest(row.need, row.created_at))
+          .map((row) => row.need as AccessFeature);
       } catch {
         askedNeeds = [];
       }
     }
   }
 
-  const answeredSet = new Set<string>(answers.map((a) => a.key));
-  const pendingQuestions = await countUnansweredNeeds(job.id, answeredSet);
+  const pendingQuestions = await countUnansweredNeeds(job.id, answerByNeed, staleDays);
 
   return {
     ok: true,
@@ -655,14 +689,31 @@ export async function getJobAccessDetailHandler(
   };
 }
 
-async function countUnansweredNeeds(jobId: string, answeredNeeds: Set<string>): Promise<number> {
+async function countUnansweredNeeds(
+  jobId: string,
+  answerByNeed: Map<AccessFeature, AccessAnswer>,
+  staleDays: number,
+): Promise<number> {
+  const isPending = (need: string, createdAt: string) => {
+    const ans = answerByNeed.get(need as AccessFeature);
+    if (!ans) return true;
+    const freshness = getAnswerFreshness(ans.answeredAt, new Date(), staleDays);
+    return Boolean(freshness?.isStale && createdAt > ans.answeredAt);
+  };
   if (isMongoConfigured()) {
     try {
       const mongo = await getMongoDb();
-      const needs = (await mongo
+      const docs = await mongo
         .collection("job_access_requests")
-        .distinct("need", { jobId })) as string[];
-      return needs.filter((need) => !answeredNeeds.has(String(need))).length;
+        .find({ jobId })
+        .project({ need: 1, createdAt: 1 })
+        .toArray();
+      const pending = new Set<string>();
+      for (const doc of docs) {
+        const need = String(doc["need"] ?? "");
+        if (need && isPending(need, String(doc["createdAt"] ?? ""))) pending.add(need);
+      }
+      return pending.size;
     } catch {
       // fall through
     }
@@ -671,9 +722,13 @@ async function countUnansweredNeeds(jobId: string, answeredNeeds: Set<string>): 
   const db = await getDatabase();
   try {
     const rows = db
-      .prepare("SELECT DISTINCT need FROM job_access_requests WHERE job_id = ?")
-      .all(jobId) as { need: string }[];
-    return rows.filter((row) => !answeredNeeds.has(row.need)).length;
+      .prepare("SELECT need, created_at FROM job_access_requests WHERE job_id = ?")
+      .all(jobId) as { need: string; created_at: string }[];
+    const pending = new Set<string>();
+    for (const row of rows) {
+      if (isPending(row.need, row.created_at)) pending.add(row.need);
+    }
+    return pending.size;
   } catch {
     return 0;
   }
@@ -717,14 +772,19 @@ export async function getEmployerAccessInsightsHandler(
     answeredNeeds: answeredByJob.get(job.id) ?? [],
   }));
 
-  const answeredNeeds = new Set(answers.map((answer) => `${answer.jobId}:${answer.key}`));
-  const unanswered = requests.filter(
-    (request) => !answeredNeeds.has(`${request.jobId}:${request.need}`),
-  );
+  const staleDays = getConfiguredStaleDays();
+  const answerByKey = new Map(answers.map((answer) => [`${answer.jobId}:${answer.key}`, answer]));
+  const unanswered = requests.filter((request) => {
+    const existing = answerByKey.get(`${request.jobId}:${request.need}`);
+    if (!existing) return true;
+    const freshness = getAnswerFreshness(existing.answeredAt, new Date(), staleDays);
+    return Boolean(freshness?.isStale && request.createdAt > existing.answeredAt);
+  });
   const grouped = new Map<string, AccessQuestion>();
   for (const request of unanswered) {
     const key = `${request.jobId}:${request.need}`;
     const job = jobById.get(request.jobId);
+    const isRecheck = answerByKey.has(key);
     const current = grouped.get(key);
     if (current) {
       current.candidateCount += 1;
@@ -738,6 +798,7 @@ export async function getEmployerAccessInsightsHandler(
         label: ACCESS_FEATURES[request.need],
         candidateCount: 1,
         lastAskedAt: request.createdAt,
+        ...(isRecheck ? { recheck: true } : {}),
       });
     }
   }
@@ -755,11 +816,15 @@ export async function getEmployerAccessInsightsHandler(
     questions: Array.from(grouped.values()).sort((a, b) =>
       b.lastAskedAt.localeCompare(a.lastAskedAt),
     ),
-    answered: answers.map((answer) => ({
-      ...answer,
-      jobId: answer.jobId,
-      jobTitle: jobById.get(answer.jobId)?.title ?? "Job",
-    })),
+    answered: answers.map((answer) => {
+      const freshness = getAnswerFreshness(answer.answeredAt, new Date(), staleDays);
+      return {
+        ...answer,
+        jobId: answer.jobId,
+        jobTitle: jobById.get(answer.jobId)?.title ?? "Job",
+        ...(freshness ? { needsRecheck: freshness.isStale, ageLabel: freshness.ageLabel } : {}),
+      };
+    }),
     jobs: records.map((job) => ({
       id: job.id,
       title: job.title,
