@@ -216,7 +216,7 @@ const DEMO_JOBS: DemoJob[] = [
     key: "vistara-talent",
     employerName: "Priyanka Das",
     email: "demo.vistara@nirbandha.example",
-    company: "Vistara Talent Partners",
+    company: "Vistarana Talent Partners",
     title: "Talent Acquisition Specialist",
     city: "Remote (India)",
     workMode: "Remote",

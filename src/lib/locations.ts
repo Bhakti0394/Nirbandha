@@ -152,7 +152,7 @@ export function getCoordinatesForJob(job: {
     if (text.includes("andheri") || text.includes("bluepeak") || text.includes("lokhandwala")) {
       return { lat: 19.136, lng: 72.8315 }; // Link Road, Andheri West
     }
-    if (text.includes("vikhroli") || text.includes("tata tele")) {
+    if (text.includes("vikhroli") || text.includes("sahyadri telecom")) {
       return { lat: 19.1065, lng: 72.9285 }; // Godrej IT Park / Vikhroli
     }
     if (

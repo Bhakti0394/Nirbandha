@@ -522,7 +522,7 @@ const rows: Tuple[] = [
   [
     "j9",
     "Talent Acquisition Specialist",
-    "Vistara Talent Partners",
+    "Vistarana Talent Partners",
     "Remote",
     "Remote",
     "Full-time",
@@ -927,7 +927,7 @@ const rows: Tuple[] = [
   [
     "j26",
     "Payroll & Compliance Associate",
-    "Vistara Talent Partners",
+    "Vistarana Talent Partners",
     "Remote",
     "Remote",
     "Full-time",
@@ -1069,7 +1069,7 @@ const rows: Tuple[] = [
   [
     "tf-mum-4",
     "Customer Support Specialist (Inclusion Program)",
-    "Tata Tele Services (Vikhroli)",
+    "Sahyadri Telecom Services (Vikhroli)",
     "Mumbai",
     "Remote",
     "Full-time",
@@ -1301,7 +1301,7 @@ const rows: Tuple[] = [
   [
     "j34",
     "Junior Financial Operations & Billing Analyst",
-    "Standard Chartered Global Business Services",
+    "Crestline Global Business Services",
     "Bengaluru",
     "On-site",
     "Full-time",
@@ -1455,7 +1455,7 @@ const rows: Tuple[] = [
   [
     "j38",
     "Senior Accessibility Governance & RPwD Compliance Manager",
-    "Wipro Digital Inclusion Office",
+    "Aranya Digital Inclusion Office",
     "Bengaluru",
     "Hybrid",
     "Full-time",
@@ -1498,7 +1498,7 @@ const rows: Tuple[] = [
   [
     "j39",
     "Customer Care Associate (100% Chat & Asynchronous Support)",
-    "FreshWorks Partner Network",
+    "BanyanCloud Partner Network",
     "Chennai",
     "Remote",
     "Full-time",
@@ -1535,7 +1535,7 @@ const rows: Tuple[] = [
   [
     "j40",
     "Assistive Computer Vision & AI Research Intern",
-    "AI4Bharat Research Lab",
+    "NavaBhasha AI Research Lab",
     "Chennai",
     "Hybrid",
     "Internship",
@@ -1567,7 +1567,7 @@ const rows: Tuple[] = [
   [
     "j41",
     "Junior Python & Automation Developer (Neuroinclusive Track)",
-    "ThoughtWorks Inclusive Labs",
+    "PrismCraft Inclusive Labs",
     "Pune",
     "Remote",
     "Full-time",
@@ -1599,7 +1599,7 @@ const rows: Tuple[] = [
   [
     "j42",
     "Data Quality & Integrity Specialist (Quiet Focus Pods)",
-    "Oracle India Innovation Hub",
+    "VedaCore India Innovation Hub",
     "Hyderabad",
     "Hybrid",
     "Full-time",
@@ -1631,7 +1631,7 @@ const rows: Tuple[] = [
   [
     "j43",
     "Digital Accessibility Auditing Associate (WCAG & Assistive Tech)",
-    "BarrierBreak Digital",
+    "SetuAccess Digital",
     "Mumbai",
     "Remote",
     "Full-time",
@@ -1669,7 +1669,7 @@ const rows: Tuple[] = [
   [
     "j44",
     "Associate People Operations Coordinator (Inclusive Accommodations)",
-    "Accenture Inclusion & Diversity Unit",
+    "Aurelia Inclusion & Diversity Unit",
     "Bengaluru",
     "Hybrid",
     "Full-time",
@@ -1707,7 +1707,7 @@ const rows: Tuple[] = [
   [
     "j45",
     "Front-End Accessibility Engineer (Design Systems)",
-    "Swiggy Engineering",
+    "ZestRoute Engineering",
     "Bengaluru",
     "Remote",
     "Full-time",
