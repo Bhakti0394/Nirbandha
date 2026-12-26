@@ -194,7 +194,7 @@ function LoginPage() {
   }, [searchEmail]);
 
   // Biometric sign-in is opt-in: never interrupt a new account with a device prompt.
-  const [biometricChoice, setBiometricChoice] = useState<BiometricChoice>("skip");
+  const [biometricChoice] = useState<BiometricChoice>("skip");
   const [setUpBiometricAfterPassword, setSetUpBiometricAfterPassword] = useState(false);
   const [pendingBiometricSetup, setPendingBiometricSetup] = useState(false);
   const [pendingRole, setPendingRole] = useState<AccountRole>(initialRole);
@@ -691,60 +691,6 @@ function LoginPage() {
               </p>
             )}
 
-            {mode === "login" && !setUpBiometricAfterPassword && (
-              <button
-                type="button"
-                onClick={() => setSetUpBiometricAfterPassword(true)}
-                className="auth-link auth-link--small auth-bio-link"
-              >
-                Set up fingerprint sign-in after password sign-in
-              </button>
-            )}
-
-            {(mode === "register" || setUpBiometricAfterPassword) && (
-              <fieldset className="auth-bio-fieldset">
-                <legend>Set up biometric sign-in</legend>
-                <p className="auth-helper">
-                  Enable fingerprint or device biometric to unlock this account quickly. You can
-                  skip this and add it later.
-                </p>
-                <div className="auth-bio-option">
-                  <FingerprintMark size={20} />
-                  <div>
-                    <span className="auth-bio-option-title">Fingerprint / device biometric</span>
-                    <span className="auth-helper">
-                      Use Touch ID, Face ID, Windows Hello, or your device&apos;s fingerprint
-                      reader.
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBiometricChoice(biometricChoice === "skip" ? "fingerprint" : "skip")
-                  }
-                  className="auth-link auth-link--small"
-                >
-                  {biometricChoice === "skip"
-                    ? "Enable biometric sign-in"
-                    : "Skip biometric sign-in for now"}
-                </button>
-                {mode === "login" && (
-                  <button
-                    type="button"
-                    onClick={() => setSetUpBiometricAfterPassword(false)}
-                    className="auth-link auth-link--small"
-                  >
-                    Cancel setup
-                  </button>
-                )}
-                <p className="auth-helper">
-                  Your device verifies your identity locally; Nirbandha never receives the biometric
-                  data.
-                </p>
-              </fieldset>
-            )}
-
             <button type="submit" className="auth-submit auth-primary-btn" disabled={isSubmitting}>
               {isSubmitting
                 ? "Please wait…"
@@ -778,12 +724,6 @@ function LoginPage() {
               <p className="auth-helper auth-center auth-fingerprint-help">
                 <FeatureIcon id="lock" size={20} />
                 You can add fingerprint sign-in after this.
-              </p>
-            )}
-            {mode === "register" && biometricChoice !== "skip" && (
-              <p className="auth-helper auth-center">
-                After account creation, your device will show its secure biometric prompt for
-                fingerprint or screen-lock.
               </p>
             )}
           </form>

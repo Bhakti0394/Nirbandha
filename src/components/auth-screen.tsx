@@ -220,6 +220,7 @@ export function AuthIllustration({ gate = false }: { gate?: boolean }) {
       width={gate ? 640 : 580}
       height={gate ? 548 : 497}
       viewBox="0 0 560 480"
+      preserveAspectRatio="xMidYMid meet"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
@@ -511,8 +512,8 @@ export function AuthHero() {
       </p>
       <div className="auth-scene auth-m-scene">
         <AuthIllustration />
+        <AuthChips />
       </div>
-      <AuthChips />
       <ul className="auth-tiles" aria-label="Features">
         {AUTH_FEATURES.map((feature, index) => (
           <li
