@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/lib/auth-context";
 import { AuthFeatureGrid, AuthHero, AuthMobileHeader, FeatureIcon } from "@/components/auth-screen";
+import { FaceAuthCard } from "@/components/face-auth-card";
 
 import {
   requestPasswordReset,
@@ -501,10 +502,20 @@ function LoginPage() {
 
   const card = (
     <section className="auth-card" aria-labelledby="auth-heading">
+      {(mode === "login" || mode === "register") && (
+        <FaceAuthCard mode={mode === "register" ? "register" : "login"} redirect={redirect} />
+      )}
       <div className="auth-form auth-m-form auth-stagger">
         <h1 id="auth-heading" className="auth-title">
           {heading}
         </h1>
+        {(mode === "login" || mode === "register") && (
+          <h2 className="face-alt-heading">
+            {mode === "register"
+              ? "Or sign up with email and password"
+              : "Or use email and password"}
+          </h2>
+        )}
         <p className="auth-sub">{subcopy}</p>
 
         {mode !== "forgot_password" && mode !== "verify_email" && (

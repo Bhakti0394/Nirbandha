@@ -13,6 +13,8 @@ export type AuthUser = {
   isAdmin?: boolean;
   companyName?: string;
   employerStatus?: EmployerStatus;
+  /** Face-only account: no real email or password yet. */
+  faceAccount?: boolean;
 };
 
 const credentials = z.object({

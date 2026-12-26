@@ -3003,3 +3003,263 @@ html[data-motion="reduced"] .auth-primary-btn:focus-visible {
     transform: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Face-first auth: face sign-in card, settings and face-only email.   */
+/* Colours are theme tokens (Sand, Midnight, Contrast).               */
+/* ------------------------------------------------------------------ */
+.face-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 22px;
+  border-radius: 26px;
+  border: 1.5px solid var(--brand);
+  background: var(--brand-soft);
+  color: var(--color-foreground);
+}
+
+.face-eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--brand-ink);
+}
+
+.face-card .face-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 4.6vw, 2.35rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--color-foreground);
+}
+
+.face-alt-heading {
+  margin: 14px 0 0;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-ink);
+}
+
+.face-stage {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.face-scan-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: 22px;
+  border: 1.5px solid var(--color-foreground);
+  background: var(--card);
+  color: var(--color-foreground);
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.face-scan-btn:disabled {
+  cursor: progress;
+}
+
+.face-ring {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand) var(--face-dwell, 0%), var(--color-border) 0);
+}
+
+.face-ring::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+}
+
+.face-ring svg {
+  position: relative;
+  z-index: 1;
+  color: var(--brand-ink);
+}
+
+.face-video {
+  flex: none;
+  width: 96px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #000000;
+}
+
+.face-video[data-face-active="false"] {
+  display: none;
+}
+
+.face-status {
+  margin: 0;
+  min-height: 1.45em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-foreground);
+}
+
+.face-privacy-line {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--color-foreground);
+}
+
+.face-small {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.face-card .face-small,
+.face-card .face-status,
+.face-card .face-privacy-line {
+  color: var(--color-foreground);
+}
+
+.face-card .face-small {
+  color: var(--auth-muted);
+}
+
+.face-retry-btn,
+.face-voice-btn,
+.face-settings-btn {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-foreground);
+  background: var(--card);
+  color: var(--color-foreground);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.face-retry-btn {
+  align-self: flex-start;
+}
+
+.face-settings-btn--primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--brand-foreground);
+}
+
+.face-settings-btn--danger {
+  border-color: var(--destructive);
+  color: var(--destructive);
+}
+
+.face-settings-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.face-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.face-name-field label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.face-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.face-name-input {
+  flex: 1 1 190px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--auth-field-border, var(--border));
+  background: var(--card);
+  color: var(--color-foreground);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.face-name-input::placeholder {
+  color: var(--auth-helper, var(--muted-foreground));
+}
+
+.face-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--color-foreground);
+}
+
+.face-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.face-settings-title {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.face-settings-state {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.face-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
