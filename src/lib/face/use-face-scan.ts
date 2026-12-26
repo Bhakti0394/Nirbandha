@@ -1,7 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { closeCamera, loadFaceEngine, openCamera } from "./face-engine";
-import { isFaceMatch } from "./face-match";
+import { cosineSimilarity, isFaceMatch } from "./face-match";
 import { getFaceStore } from "./face-store";
 import { faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
 import type { AuthUser } from "@/lib/auth.functions";
@@ -74,6 +74,12 @@ export function useFaceScan({
   const [message, setMessage] = useState("");
   const [failures, setFailures] = useState(0);
   const [active, setActive] = useState(false);
+  const [debug, setDebug] = useState<{
+    similarity: number | null;
+    blink: boolean;
+    face: boolean;
+    real: number | null;
+  }>({ similarity: null, blink: false, face: false, real: null });
 
   const stop = useCallback(() => {
     runningRef.current = false;
@@ -145,6 +151,17 @@ export function useFaceScan({
         }
         if (!runningRef.current || cancelledRef.current) break;
         const now = Date.now();
+        const similarity =
+          mode === "sign-in" && template && frame.embedding?.length
+            ? cosineSimilarity(frame.embedding, template.embedding)
+            : null;
+
+        setDebug({
+          similarity,
+          blink: Boolean(frame.blinking),
+          face: Boolean(frame.face),
+          real: typeof frame.real === "number" ? frame.real : null,
+        });
 
         if (stage === "scanning") {
           if (!frame.face || !frame.embedding?.length) {
@@ -184,9 +201,13 @@ export function useFaceScan({
           }
         } else if (stage === "blink") {
           if (frame.face && frame.blinking) {
-            setPhase("saving");
-            setMessage(messageFor("saving", mode));
-            break;
+            if (typeof frame.real === "number" && frame.real < 0.5) {
+              setMessage("A photo or screen may be in front of the camera. Use the real camera.");
+            } else {
+              setPhase("saving");
+              setMessage(messageFor("saving", mode));
+              break;
+            }
           }
           if (now - stageSince > BLINK_TIMEOUT_MS) {
             stage = "scanning";
@@ -278,6 +299,7 @@ export function useFaceScan({
     message,
     failures,
     active,
+    debug,
     busy: phase === "starting" || phase === "scanning" || phase === "blink" || phase === "saving",
     start,
     stop,

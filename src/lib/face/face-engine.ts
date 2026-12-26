@@ -16,6 +16,10 @@ export type FaceFrame = {
   embedding?: number[] | undefined;
   /** Whether this frame shows a blink (closed eye). */
   blinking: boolean;
+  /** Built-in anti-spoof confidence (1 = real person, 0 = likely spoof). */
+  real?: number | undefined;
+  /** Built-in liveness confidence when the model provides it. */
+  live?: number | undefined;
 };
 
 export interface FaceEngine {
@@ -66,7 +70,8 @@ async function createEngine(): Promise<FaceEngine> {
       emotion: { enabled: false },
       iris: { enabled: false },
       gear: { enabled: false },
-      antispoof: { enabled: false },
+      // Built-in anti-spoof model (antispoof.json/bin, 861,811 bytes).
+      antispoof: { enabled: true },
       liveness: { enabled: false },
     },
     gesture: { enabled: true },
@@ -93,7 +98,9 @@ async function createEngine(): Promise<FaceEngine> {
         Array.isArray(face.embedding) && face.embedding.length
           ? face.embedding.map(Number)
           : undefined;
-      return { face: true, embedding, blinking: blinked || faceBlink > 0.6 };
+      const real = typeof face.real === "number" ? face.real : undefined;
+      const live = typeof face.live === "number" ? face.live : undefined;
+      return { face: true, embedding, blinking: blinked || faceBlink > 0.6, real, live };
     },
     dispose() {
       // The shared engine stays loaded for the next scan on this page.

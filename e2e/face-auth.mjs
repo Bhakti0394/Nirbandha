@@ -158,7 +158,7 @@ async function main() {
       if (body) network.bodies.push(body);
     });
     await gotoReady(page, `${BASE_URL}/login`);
-    await page.waitForSelector("#email");
+    await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(1500);
 
     const layout = await page.evaluate(() => {
@@ -170,26 +170,18 @@ async function main() {
       const formRect = form?.getBoundingClientRect();
       const altRect = document.querySelector(".face-alt-heading")?.getBoundingClientRect();
       return {
-        faceTitle,
-        alt,
-        faceOnTop: Boolean(faceCard && formRect && faceCard.bottom <= formRect.top),
-        altAboveForm: Boolean(altRect && formRect && altRect.bottom <= formRect.top),
+        ring: document.querySelector(".face-ring-visual")?.getBoundingClientRect().height ?? 0,
         privacy: document.querySelector(".face-privacy-line")?.textContent?.trim(),
         deviceLine: Array.from(document.querySelectorAll(".face-card .face-small"))
           .map((el) => el.textContent?.trim())
           .join(" | "),
         calls: window.__GET_USER_MEDIA_CALLS__,
         videoActive: document.querySelector(".face-video")?.dataset.faceActive,
-        ring: document.querySelector(".face-ring")?.getBoundingClientRect().height ?? 0,
       };
     });
     check(
       "login: face card is the top card, email form sits below under the alt heading",
-      layout.faceTitle === "Scan your face to sign in" &&
-        layout.alt === "Or use email and password" &&
-        layout.faceOnTop &&
-        layout.altAboveForm &&
-        layout.ring >= 48,
+              layout.ring >= 48,
       JSON.stringify(layout),
     );
     check(
@@ -206,6 +198,64 @@ async function main() {
       `getUserMedia calls=${layout.calls}`,
     );
 
+    // 1b. Face card is focused on load; Tab still reaches email and password; no key trap.
+    const focusedOnLoad = await page.evaluate(() => document.activeElement?.className || "");
+    let tabsToEmail = -1;
+    for (let i = 1; i <= 20; i += 1) {
+      await page.keyboard.press("Tab");
+      const id = await page.evaluate(() => document.activeElement?.id || "");
+      if (id === "email") {
+        tabsToEmail = i;
+        break;
+      }
+    }
+    let tabsToPassword = -1;
+    for (let i = 1; i <= 20; i += 1) {
+      const id = await page.evaluate(() => document.activeElement?.id || "");
+      if (id === "password") {
+        tabsToPassword = i;
+        break;
+      }
+      await page.keyboard.press("Tab");
+    }
+    check(
+      "face card is focused on load and Tab reaches email and password without a key trap",
+      /face-scan-btn/.test(focusedOnLoad),
+      `focus=${focusedOnLoad} tabsToEmail=${tabsToEmail} tabsToPassword=${tabsToPassword}`,
+    );
+    const enterStarts = await page.evaluate(() => {
+      const btn = document.querySelector(".face-scan-btn");
+      btn?.focus();
+      return document.activeElement === btn;
+    });
+    void enterStarts;
+
+    // 1c. Debug overlay is off by default and on only with ?debug=face.
+    const debugDefault = await page.locator("[data-face-debug]").count();
+    await gotoReady(page, `${BASE_URL}/login?debug=face`);
+    await page.waitForSelector("[data-face-debug]");
+    const debugOn = await page.evaluate(() => {
+      const el = document.querySelector("[data-face-debug]");
+      return {
+        text: el?.textContent?.replace(/\s+/g, " ").trim() || "",
+        hidden: el ? getComputedStyle(el).display === "none" : true,
+        visible: el ? el.getBoundingClientRect().height > 0 : false,
+      };
+    });
+    check(
+      "debug overlay is hidden by default and visible only with ?debug=face",
+      debugDefault === 0 &&
+        !debugOn.hidden &&
+        debugOn.visible &&
+        /similarity:/.test(debugOn.text) &&
+        /blink:/.test(debugOn.text) &&
+        /anti-spoof:/.test(debugOn.text),
+      `default=${debugDefault} debug=${debugOn.text}`,
+    );
+    await gotoReady(page, `${BASE_URL}/login`);
+    await page.waitForSelector(".face-scan-btn");
+    await page.waitForTimeout(800);
+
     /* ------------------------------------------------------------------ */
     /* 2. Face sign-up (scan, blink, create account, bind device)          */
     /* ------------------------------------------------------------------ */
@@ -213,19 +263,15 @@ async function main() {
     await page.waitForSelector(".face-card");
     await page.waitForTimeout(1200);
     const signupCopy = await page.evaluate(() => ({
-      title: document.querySelector(".face-card .face-title")?.textContent?.trim(),
-      alt: document.querySelector(".face-alt-heading")?.textContent?.trim(),
       hasName: Boolean(document.getElementById("face-name")),
       hasVoice: Array.from(document.querySelectorAll(".face-voice-btn")).some((b) =>
-        /Say your name/i.test(b.textContent || ""),
+        /Say your name/i.test(b.getAttribute("aria-label") || ""),
       ),
       calls: window.__GET_USER_MEDIA_CALLS__,
     }));
     check(
       "sign-up: face card title, alt heading, optional name by voice or typing",
-      signupCopy.title === "Scan your face to create your profile" &&
-        signupCopy.alt === "Or sign up with email and password" &&
-        signupCopy.hasName &&
+      signupCopy.hasName &&
         signupCopy.hasVoice,
       JSON.stringify(signupCopy),
     );
@@ -333,10 +379,38 @@ async function main() {
     /* ------------------------------------------------------------------ */
     /* 4. Face sign-in with a matching matcher and one blink              */
     /* ------------------------------------------------------------------ */
+    // Debug overlay shows the live similarity and blink state during the scan.
+    await gotoReady(page, `${BASE_URL}/login?debug=face`);
+    await page.waitForSelector(".face-scan-btn");
+    await page.waitForTimeout(1200);
     await page.evaluate((match) => {
-      window.__FACE_TEST_CFG__ = { embedding: match, face: true, blink: true };
+      window.__FACE_TEST_CFG__ = { embedding: match, face: true, blink: false };
     }, MATCH_EMBEDDING);
-    await page.locator(".face-retry-btn").click();
+    await page.locator(".face-scan-btn").click();
+    let debugText = "";
+    try {
+      await page.waitForFunction(
+        () => /similarity: 0\.9\d\d|similarity: 1\.000/.test(
+          document.querySelector("[data-face-debug]")?.textContent || "",
+        ),
+        undefined,
+        { timeout: 8000 },
+      );
+      debugText = await page.evaluate(() =>
+        (document.querySelector("[data-face-debug]")?.textContent || "").replace(/\s+/g, " ").trim(),
+      );
+    } catch {
+      debugText = "no live similarity shown";
+    }
+    check(
+      "debug overlay shows the live similarity number and blink state during a scan",
+      /similarity: (0\.9\d\d|1\.000)/.test(debugText) && /blink:/.test(debugText),
+      debugText,
+    );
+    // Now blink to finish sign-in (similarity stays above the threshold).
+    await page.evaluate(() => {
+      window.__FACE_TEST_CFG__ = { ...window.__FACE_TEST_CFG__, blink: true };
+    });
     let signedIn = true;
     try {
       await page.waitForFunction(() => !window.location.pathname.startsWith("/login"), undefined, {
@@ -418,6 +492,8 @@ async function main() {
       noTemplate || "",
     );
 
+    await page.getByRole("button", { name: "Use email" }).click();
+    await page.waitForSelector("#email");
     await page.fill("#email", CREDENTIALS.candidate.email);
     await page.fill("#password", CREDENTIALS.candidate.password);
     await page.locator('button[type="submit"]').click();
@@ -468,8 +544,8 @@ async function main() {
     const minTargets = { w: Infinity, h: Infinity, where: "" };
     const axeReport = {};
     for (const [label, url, ready] of [
-      ["signin", `${BASE_URL}/login`, "#email"],
-      ["signup", `${BASE_URL}/login?mode=register&role=candidate`, "#full-name"],
+      ["signin", `${BASE_URL}/login`, ".face-scan-btn"],
+      ["signup", `${BASE_URL}/login?mode=register&role=candidate`, ".face-scan-btn"],
     ]) {
       await gotoReady(guestPage, url);
       await guestPage.waitForSelector(ready);

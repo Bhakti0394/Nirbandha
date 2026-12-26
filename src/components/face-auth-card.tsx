@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DwellClicker } from "@/lib/gestures/dwell-clicker";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
+import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
 
 export const FACE_DWELL_MS = 2000;
 
@@ -64,9 +65,14 @@ function VoiceNameButton({
   };
 
   return (
-    <button type="button" className="face-voice-btn" onClick={listen} aria-pressed={listening}>
+    <button
+      type="button"
+      className="face-voice-btn"
+      onClick={listen}
+      aria-pressed={listening}
+      aria-label={listening ? "Stop listening for your name" : "Say your name"}
+    >
       <Mic className="size-4" aria-hidden="true" />
-      {listening ? "Stop listening" : "Say your name"}
     </button>
   );
 }
@@ -74,15 +80,19 @@ function VoiceNameButton({
 export function FaceAuthCard({
   mode,
   redirect,
+  onExhausted,
 }: {
   mode: "login" | "register";
   redirect?: string | undefined;
+  onExhausted?: () => void;
 }) {
   const navigate = useNavigate();
   const { setAuthUser } = useAuth();
   const [fullName, setFullName] = useState("");
   const [voiceMsg, setVoiceMsg] = useState("");
   const [dwell, setDwell] = useState(0);
+  const [showDebug, setShowDebug] = useState(false);
+  const scanBtnRef = useRef<HTMLButtonElement | null>(null);
   const dwellRef = useRef(new DwellClicker({ dwellMs: FACE_DWELL_MS, radiusPx: 18 }));
   const pointerRef = useRef<{ x: number; y: number; inside: boolean }>({
     x: 0,
@@ -104,11 +114,25 @@ export function FaceAuthCard({
       navigate({ to: mode === "login" ? "/dashboard" : "/welcome" });
     },
     onExhausted: () => {
+      onExhausted?.();
       window.setTimeout(() => document.getElementById("email")?.focus(), 0);
     },
   });
 
   const { start, busy, phase } = scan;
+
+  // Debug overlay is opt-in only: ?debug=face in the page URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setShowDebug(params.get("debug") === "face");
+  }, []);
+
+  // Focus the face card on load so one Enter or Space starts the scan.
+  // No key trap: Tab moves on into the email and password form.
+  useEffect(() => {
+    const timer = window.setTimeout(() => scanBtnRef.current?.focus(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // 2 second dwell on the face card starts the camera, using the existing dwell click.
   useEffect(() => {
@@ -138,6 +162,7 @@ export function FaceAuthCard({
 
   const title =
     mode === "login" ? "Scan your face to sign in" : "Scan your face to create your profile";
+  const idleLabel = mode === "login" ? "Scan my face and sign in" : "Scan my face and step in";
   const buttonLabel =
     phase === "starting"
       ? "Turning on the camera"
@@ -151,9 +176,7 @@ export function FaceAuthCard({
               ? mode === "login"
                 ? "Signed in"
                 : "Profile ready"
-              : mode === "login"
-                ? "Scan your face to sign in"
-                : "Scan your face to create your profile";
+              : idleLabel;
 
   return (
     <section
@@ -168,20 +191,21 @@ export function FaceAuthCard({
         pointerRef.current.inside = false;
       }}
     >
-      <p className="face-eyebrow">FACE SIGN-IN ON THIS DEVICE</p>
-      <h1 id="face-card-heading" className="face-title">
+      <h2 id="face-card-heading" className="sr-only">
         {title}
-      </h1>
+      </h2>
 
       {mode === "register" && (
         <div className="face-name-field">
-          <label htmlFor="face-name">Your name (optional)</label>
+          <label htmlFor="face-name" className="sr-only">
+            Your name (optional)
+          </label>
           <div className="face-name-row">
             <input
               id="face-name"
               className="face-name-input"
               autoComplete="name"
-              placeholder="Type your name, or say it"
+              placeholder="Your name (optional)"
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
             />
@@ -202,19 +226,16 @@ export function FaceAuthCard({
       )}
 
       <div className="face-stage">
-        <button
-          type="button"
-          className="face-scan-btn"
-          onClick={() => void start()}
-          disabled={busy}
-          aria-describedby="face-status face-privacy"
+        <div
+          className="face-ring-visual"
+          data-face-scanning={phase === "scanning" || phase === "blink" ? "true" : "false"}
+          aria-hidden="true"
           style={{ ["--face-dwell" as string]: `${Math.round(dwell * 100)}%` }}
         >
-          <span className="face-ring" aria-hidden="true">
-            <ScanFace className="size-9" />
+          <span className="face-ring-core">
+            <ScanFace size={54} aria-hidden="true" />
           </span>
-          <span className="face-scan-label">{buttonLabel}</span>
-        </button>
+        </div>
         <video
           ref={scan.videoRef}
           className="face-video"
@@ -224,6 +245,18 @@ export function FaceAuthCard({
           aria-hidden="true"
         />
       </div>
+
+      <button
+        type="button"
+        ref={scanBtnRef}
+        className="auth-submit auth-primary-btn face-scan-btn"
+        onClick={() => void start()}
+        disabled={busy}
+        aria-describedby="face-status face-privacy"
+        style={{ ["--face-dwell" as string]: `${Math.round(dwell * 100)}%` }}
+      >
+        {buttonLabel}
+      </button>
 
       <p
         id="face-status"
@@ -238,7 +271,7 @@ export function FaceAuthCard({
       {(phase === "error" || phase === "exhausted") && (
         <button
           type="button"
-          className="face-retry-btn"
+          className="auth-secondary-btn face-retry-btn"
           onClick={() => {
             scan.reset();
             void start();
@@ -252,6 +285,20 @@ export function FaceAuthCard({
       <p className="face-small" id="face-privacy">
         {DEVICE_LINE}
       </p>
+
+      {showDebug && (
+        <div className="face-debug" data-face-debug="true" aria-hidden="true">
+          <span data-face-debug-similarity="true">
+            similarity: {scan.debug.similarity === null ? "n/a" : scan.debug.similarity.toFixed(3)}
+          </span>
+          <span data-face-debug-blink="true">
+            blink: {scan.debug.blink ? "closed (blink seen)" : "open"}
+          </span>
+          <span>face: {scan.debug.face ? "yes" : "no"}</span>
+          <span>anti-spoof: {scan.debug.real === null ? "n/a" : scan.debug.real.toFixed(3)}</span>
+          <span>threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
+        </div>
+      )}
     </section>
   );
 }

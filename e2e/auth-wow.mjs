@@ -106,6 +106,22 @@ async function setVisualState(page, state) {
   }, state);
   await page.reload({ waitUntil: "domcontentloaded" });
   await waitForHydration(page);
+  // Wait for the tile and form fade-in animations to finish before axe runs,
+  // so contrast is checked on the settled colours, not a mid-fade opacity.
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every(
+            (animation) =>
+              animation.playState !== "running" ||
+              animation.effect?.getComputedTiming().iterations === Infinity,
+          ),
+      undefined,
+      { timeout: 10_000 },
+    )
+    .catch(() => {});
 }
 
 async function main() {
@@ -315,7 +331,7 @@ async function main() {
     await prepare(userCtx);
     const page = await userCtx.newPage();
     await gotoReady(page, `${BASE_URL}/login`);
-    await page.waitForSelector("#email");
+    await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(3600);
 
     const signin = await page.evaluate(() => {
@@ -445,7 +461,7 @@ async function main() {
     // Keyboard-only sign in: move with Tab and type, then Enter on the submit button.
     await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
     await waitForHydration(page);
-    await page.waitForSelector("#email");
+    await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(3600);
     // Focus email by tabbing from the top of the page.
     let guard = 0;
@@ -500,7 +516,7 @@ async function main() {
     await prepare(redirectCtx);
     const redirectPage = await redirectCtx.newPage();
     await gotoReady(redirectPage, `${BASE_URL}/login?role=candidate&redirect=%2Fsaved`);
-    await redirectPage.waitForSelector("#email");
+    await redirectPage.waitForSelector(".face-scan-btn");
     await redirectPage.fill("#email", CREDENTIALS.candidate.email);
     await redirectPage.fill("#password", CREDENTIALS.candidate.password);
     await redirectPage.locator('button[type="submit"]').click();
@@ -522,7 +538,7 @@ async function main() {
     await prepare(employerCtx);
     const employerPage = await employerCtx.newPage();
     await gotoReady(employerPage, `${BASE_URL}/login?role=employer`);
-    await employerPage.waitForSelector("#email");
+    await employerPage.waitForSelector(".face-scan-btn");
     await employerPage.waitForTimeout(800);
     await employerPage.fill("#email", CREDENTIALS.employer.email);
     await employerPage.fill("#password", CREDENTIALS.employer.password);
@@ -554,7 +570,7 @@ async function main() {
     await prepare(signupCtx);
     const signupPage = await signupCtx.newPage();
     await gotoReady(signupPage, `${BASE_URL}/login`);
-    await signupPage.waitForSelector("#email");
+    await signupPage.waitForSelector(".face-scan-btn");
     await signupPage.waitForTimeout(800);
     await signupPage.getByRole("button", { name: "Create an account" }).click();
     await signupPage.waitForSelector("#full-name", { timeout: 10_000 });
@@ -683,7 +699,7 @@ async function main() {
     await prepare(focusCtx);
     const focusPage = await focusCtx.newPage();
     await gotoReady(focusPage, `${BASE_URL}/login`);
-    await focusPage.waitForSelector("#email");
+    await focusPage.waitForSelector(".face-scan-btn");
     await focusPage.waitForTimeout(800);
     await focusPage.keyboard.press("Tab");
     for (let i = 0; i < 40; i += 1) {
@@ -848,7 +864,7 @@ async function main() {
     await prepare(motionCtx);
     const motionPage = await motionCtx.newPage();
     await gotoReady(motionPage, `${BASE_URL}/login`);
-    await motionPage.waitForSelector("#email");
+    await motionPage.waitForSelector(".face-scan-btn");
     await motionPage.waitForTimeout(300);
     const reduced = await motionPage.evaluate(() => {
       const pick = (sel) => {
@@ -882,7 +898,7 @@ async function main() {
     await prepare(stopCtx);
     const stopPage = await stopCtx.newPage();
     await gotoReady(stopPage, `${BASE_URL}/login`);
-    await stopPage.waitForSelector("#email");
+    await stopPage.waitForSelector(".face-scan-btn");
     await setVisualState(stopPage, { motion: "reduced" });
     await stopPage.waitForTimeout(300);
     const stopped = await stopPage.evaluate(() => {
