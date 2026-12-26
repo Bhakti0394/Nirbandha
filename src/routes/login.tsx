@@ -1,21 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  Building2,
-  UserRound,
-  KeyRound,
-  ShieldAlert,
-  CheckCircle2,
-  MailCheck,
-  RotateCw,
-  Fingerprint,
-  ShieldCheck,
-} from "lucide-react";
+import { KeyRound, ShieldAlert, CheckCircle2, MailCheck, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 import { useAuth } from "@/lib/auth-context";
+import { AuthFeatureGrid, AuthHero, AuthMobileHeader, FeatureIcon } from "@/components/auth-screen";
 
 import {
   requestPasswordReset,
@@ -75,6 +64,84 @@ function isSafeReturnTo(value: unknown): value is string {
   );
 }
 
+function FingerprintMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 11v3c0 2.5-.6 4.6-1.8 6.5" />
+      <path d="M8.5 20c1.4-2 2-4 2-6.2v-2a1.5 1.5 0 013 0v2.3c0 2.2.6 4 1.9 5.9" />
+      <path d="M5 17c.7-1.7 1-3.4 1-5.2a6 6 0 0112 0c0 1-.1 2-.3 3" />
+      <path d="M3.5 9.5A9 9 0 0120.5 10" />
+    </svg>
+  );
+}
+
+function TabCheck() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12l3 3 5-6" />
+    </svg>
+  );
+}
+
+function TabUser() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  );
+}
+
+function TabEmployer() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18" />
+    </svg>
+  );
+}
+
 function LoginPage() {
   const {
     role: searchRole,
@@ -85,7 +152,7 @@ function LoginPage() {
   } = Route.useSearch();
   const initialRole: AccountRole = searchRole === "employer" ? "employer" : "candidate";
   const navigate = useNavigate();
-  const { login, register, setAuthUser } = useAuth();
+  const { login, register } = useAuth();
   const requestResetFn = useServerFn(requestPasswordReset);
   const confirmResetFn = useServerFn(confirmPasswordReset);
   const requestVerificationFn = useServerFn(requestEmailVerification);
@@ -109,7 +176,8 @@ function LoginPage() {
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
 
   // Auto-fill remembered email
   useEffect(() => {
@@ -219,7 +287,7 @@ function LoginPage() {
         setError(finish.error ?? "Biometric sign-in failed.");
         return;
       }
-      if (rememberMe) {
+      if (setUpBiometricAfterPassword) {
         try {
           localStorage.setItem("ableo:remember_email", email.trim());
         } catch {
@@ -252,7 +320,7 @@ function LoginPage() {
       const result =
         mode === "register"
           ? await register({ fullName, email, password, role, companyName })
-          : await login({ email, password, role, rememberMe });
+          : await login({ email, password, role, rememberMe: true });
 
       if (result.requiresVerification) {
         setMode("verify_email");
@@ -269,18 +337,10 @@ function LoginPage() {
         setError(result.error ?? "We couldn't sign you in.");
         return;
       }
-      if (rememberMe) {
-        try {
-          localStorage.setItem("ableo:remember_email", email.trim());
-        } catch {
-          // ignore
-        }
-      } else {
-        try {
-          localStorage.removeItem("ableo:remember_email");
-        } catch {
-          // ignore
-        }
+      try {
+        localStorage.setItem("ableo:remember_email", email.trim());
+      } catch {
+        // ignore
       }
 
       if ((mode === "register" || setUpBiometricAfterPassword) && biometricChoice !== "skip") {
@@ -416,86 +476,97 @@ function LoginPage() {
     }
   };
 
-  return (
-    <div className="mx-auto max-w-md px-4 py-8 sm:py-10">
-      <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_2px_12px_rgba(0,0,0,0.05)] sm:p-8">
-        <h1 className="font-serif text-3xl text-foreground">
-          {mode === "register"
-            ? "Create your account"
-            : mode === "forgot_password"
-              ? "Reset your password"
-              : mode === "verify_email"
-                ? "Verify your email"
-                : "Welcome back"}
+  const heading =
+    mode === "register"
+      ? "Create your profile."
+      : mode === "forgot_password"
+        ? "Reset your password."
+        : mode === "verify_email"
+          ? "Verify your email."
+          : "Welcome back.";
+  const subcopy =
+    mode === "register"
+      ? "It takes a minute. You can add the rest later."
+      : mode === "forgot_password"
+        ? "Enter your account email to receive a password reset code."
+        : mode === "verify_email"
+          ? "Enter the 6-digit verification code sent to your email address."
+          : "Sign in to see your matches and the jobs you saved.";
+  const errorId = error ? "auth-error" : undefined;
+  const switchMode = (next: "login" | "register") => {
+    setMode(next);
+    setError("");
+    setSuccessMsg("");
+  };
+
+  const card = (
+    <section className="auth-card" aria-labelledby="auth-heading">
+      <div className="auth-form auth-m-form auth-stagger">
+        <h1 id="auth-heading" className="auth-title">
+          {heading}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {mode === "register"
-            ? "Choose your portal and set up a secure account."
-            : mode === "forgot_password"
-              ? "Enter your account email to receive a password reset code."
-              : mode === "verify_email"
-                ? "Enter the 6-digit verification code sent to your email address."
-                : "Choose the portal you need, then sign in with your credentials."}
-        </p>
+        <p className="auth-sub">{subcopy}</p>
 
         {mode !== "forgot_password" && mode !== "verify_email" && (
-          <div className="mt-6 grid grid-cols-2 gap-2" role="group" aria-label="Choose a portal">
-            {(["candidate", "employer"] as const).map((item) => {
-              const active = role === item;
-              const Icon = item === "candidate" ? UserRound : Building2;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setRole(item)}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "border-foreground bg-[#7BD3C2] text-[#141817] font-semibold"
-                      : "border-border bg-background text-muted-foreground hover:bg-secondary"
-                  }`}
-                  aria-pressed={active}
-                >
-                  <Icon className="size-4" aria-hidden="true" />
-                  {item === "candidate" ? "User portal" : "Employer portal"}
-                </button>
-              );
-            })}
+          <div
+            className="auth-tabs"
+            role="group"
+            aria-label={mode === "register" ? "Account type" : "Choose a portal"}
+          >
+            <button
+              type="button"
+              className="auth-tab"
+              aria-pressed={role === "candidate"}
+              onClick={() => setRole("candidate")}
+            >
+              {role === "candidate" && <TabCheck />}
+              <TabUser />
+              {mode === "register" ? "Looking for work" : "User portal"}
+            </button>
+            <button
+              type="button"
+              className="auth-tab"
+              aria-pressed={role === "employer"}
+              onClick={() => setRole("employer")}
+            >
+              {role === "employer" && <TabCheck />}
+              <TabEmployer />
+              {mode === "register" ? "I'm hiring" : "Employer portal"}
+            </button>
           </div>
         )}
 
         {pendingBiometricSetup && (
-          <section className="mt-6 space-y-4" aria-labelledby="biometric-setup-heading">
-            <div className="rounded-xl border border-brand/30 bg-brand/10 p-4">
-              <h2 id="biometric-setup-heading" className="flex items-center gap-2 font-semibold">
-                <Fingerprint className="size-5" />
+          <section className="auth-bio-setup" aria-labelledby="biometric-setup-heading">
+            <div className="auth-bio-box">
+              <h2 id="biometric-setup-heading" className="auth-bio-heading">
+                <FingerprintMark size={20} />
                 Finish biometric setup
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Select Continue to open your device's fingerprint or screen-lock prompt.
+              <p className="auth-helper">
+                {successMsg ||
+                  "Select Continue to open your device's fingerprint or screen-lock prompt."}
               </p>
             </div>
 
             {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-              >
-                <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+              <p id="auth-error" role="alert" className="auth-error">
+                <ShieldAlert className="size-4" aria-hidden="true" />
                 <span>{error}</span>
-              </div>
+              </p>
             )}
 
-            <Button
+            <button
               type="button"
-              className="w-full"
+              className="auth-submit auth-primary-btn"
               onClick={finishBiometricSetup}
               disabled={isSubmitting}
             >
               {isSubmitting ? "Opening secure prompt…" : "Continue to device biometric prompt"}
-            </Button>
+            </button>
             <button
               type="button"
-              className="w-full text-sm font-medium text-muted-foreground underline hover:text-foreground"
+              className="auth-switch-link"
               onClick={() => {
                 setPendingBiometricSetup(false);
                 if (redirect) window.location.assign(redirect);
@@ -507,62 +578,64 @@ function LoginPage() {
           </section>
         )}
 
-        {/* Regular Login & Register Forms */}
         {mode !== "forgot_password" && mode !== "verify_email" && !pendingBiometricSetup && (
-          <form className="mt-6 space-y-4" onSubmit={submitAuth} noValidate>
+          <form className="auth-form-fields" onSubmit={submitAuth} noValidate>
             {mode === "register" && (
-              <div>
-                <label htmlFor="full-name" className="text-sm font-medium">
-                  Full name
-                </label>
-                <Input
-                  id="full-name"
-                  className="mt-1.5"
-                  autoComplete="name"
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                  required
-                />
+              <div className="auth-field">
+                <label htmlFor="full-name">Full name</label>
+                <div className="auth-input-box">
+                  <input
+                    id="full-name"
+                    className="auth-input"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                    required
+                  />
+                </div>
               </div>
             )}
             {mode === "register" && role === "employer" && (
-              <div>
-                <label htmlFor="company-name" className="text-sm font-medium">
-                  Company name
-                </label>
-                <Input
-                  id="company-name"
-                  className="mt-1.5"
-                  autoComplete="organization"
-                  value={companyName}
-                  onChange={(event) => setCompanyName(event.target.value)}
-                  required
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
+              <div className="auth-field">
+                <label htmlFor="company-name">Company name</label>
+                <div className="auth-input-box">
+                  <input
+                    id="company-name"
+                    className="auth-input"
+                    autoComplete="organization"
+                    placeholder="Your company"
+                    value={companyName}
+                    onChange={(event) => setCompanyName(event.target.value)}
+                    required
+                  />
+                </div>
+                <p className="auth-helper">
                   Employer accounts are reviewed by an Nirbandha administrator. You can prepare job
                   drafts, but nothing is published until your company is approved.
                 </p>
               </div>
             )}
-            <div>
-              <label htmlFor="email" className="text-sm font-medium">
-                Email address
-              </label>
-              <Input
-                id="email"
-                className="mt-1.5"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
+            <div className="auth-field">
+              <label htmlFor="email">Email address</label>
+              <div className="auth-input-box">
+                <input
+                  id="email"
+                  className="auth-input"
+                  type="email"
+                  autoComplete={mode === "register" ? "email" : "username"}
+                  placeholder={mode === "register" ? "you@example.com" : undefined}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={errorId}
+                  required
+                />
+              </div>
             </div>
-            <div>
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Password
-                </label>
+            <div className="auth-field">
+              <div className="auth-row">
+                <label htmlFor="password">Password</label>
                 {mode === "login" && (
                   <button
                     type="button"
@@ -571,47 +644,77 @@ function LoginPage() {
                       setError("");
                       setSuccessMsg("");
                     }}
-                    className="text-xs text-muted-foreground hover:text-foreground underline"
+                    className="auth-link auth-link--small"
                   >
                     Forgot password?
                   </button>
                 )}
               </div>
-              <Input
-                id="password"
-                className="mt-1.5"
-                type="password"
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                minLength={8}
-                required
-              />
+              <div className="auth-input-box">
+                <input
+                  id="password"
+                  className="auth-input"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  placeholder={mode === "register" ? "Choose a password" : undefined}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={
+                    error ? "auth-error" : mode === "register" ? "password-help" : undefined
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-show"
+                  aria-pressed={showPassword}
+                  aria-controls="password"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((value) => !value)}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {mode === "register" && (
+                <p id="password-help" className="auth-helper">
+                  Use a long password you can remember.
+                </p>
+              )}
             </div>
+
+            {error && (
+              <p id="auth-error" role="alert" className="auth-error">
+                <ShieldAlert className="size-4" aria-hidden="true" />
+                <span>{error}</span>
+              </p>
+            )}
 
             {mode === "login" && !setUpBiometricAfterPassword && (
               <button
                 type="button"
                 onClick={() => setSetUpBiometricAfterPassword(true)}
-                className="w-full text-left text-xs font-medium text-muted-foreground underline hover:text-foreground"
+                className="auth-link auth-link--small auth-bio-link"
               >
                 Set up fingerprint sign-in after password sign-in
               </button>
             )}
 
             {(mode === "register" || setUpBiometricAfterPassword) && (
-              <fieldset className="rounded-xl border border-border bg-secondary/20 p-3">
-                <legend className="px-1 text-sm font-medium">Set up biometric sign-in</legend>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              <fieldset className="auth-bio-fieldset">
+                <legend>Set up biometric sign-in</legend>
+                <p className="auth-helper">
                   Enable fingerprint or device biometric to unlock this account quickly. You can
                   skip this and add it later.
                 </p>
-                <div className="mt-3 flex items-center gap-3 rounded-lg border border-foreground bg-[#7BD3C2]/30 p-3">
-                  <Fingerprint className="size-5" />
+                <div className="auth-bio-option">
+                  <FingerprintMark size={20} />
                   <div>
-                    <span className="text-sm font-semibold">Fingerprint / device biometric</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Use Touch ID, Face ID, Windows Hello, or your device's fingerprint reader.
+                    <span className="auth-bio-option-title">Fingerprint / device biometric</span>
+                    <span className="auth-helper">
+                      Use Touch ID, Face ID, Windows Hello, or your device&apos;s fingerprint
+                      reader.
                     </span>
                   </div>
                 </div>
@@ -620,7 +723,7 @@ function LoginPage() {
                   onClick={() =>
                     setBiometricChoice(biometricChoice === "skip" ? "fingerprint" : "skip")
                   }
-                  className="mt-2 text-xs font-medium text-muted-foreground underline hover:text-foreground"
+                  className="auth-link auth-link--small"
                 >
                   {biometricChoice === "skip"
                     ? "Enable biometric sign-in"
@@ -630,50 +733,55 @@ function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setSetUpBiometricAfterPassword(false)}
-                    className="ml-4 text-xs font-medium text-muted-foreground underline hover:text-foreground"
+                    className="auth-link auth-link--small"
                   >
                     Cancel setup
                   </button>
                 )}
-                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                  <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+                <p className="auth-helper">
                   Your device verifies your identity locally; Nirbandha never receives the biometric
                   data.
                 </p>
               </fieldset>
             )}
 
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-              >
-                <ShieldAlert className="size-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <button type="submit" className="auth-submit auth-primary-btn" disabled={isSubmitting}>
               {isSubmitting
                 ? "Please wait…"
                 : mode === "register"
                   ? `Create ${role} account`
                   : `Sign in as ${role === "candidate" ? "user" : "employer"}`}
-            </Button>
+            </button>
+
             {mode === "login" && (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                disabled={isSubmitting || !email.trim()}
-                onClick={signInWithBiometric}
-              >
-                <Fingerprint className="mr-2 size-4" />
-                Sign in with fingerprint
-              </Button>
+              <>
+                <div className="auth-or" aria-hidden="true">
+                  <i />
+                  or
+                  <i />
+                </div>
+                <button
+                  type="button"
+                  className="auth-secondary-btn"
+                  disabled={isSubmitting || !email.trim()}
+                  onClick={signInWithBiometric}
+                >
+                  <FingerprintMark />
+                  Sign in with fingerprint
+                </button>
+                <p className="auth-helper auth-center">
+                  Fingerprint sign-in is set up after your first password sign-in.
+                </p>
+              </>
+            )}
+            {mode === "register" && (
+              <p className="auth-helper auth-center auth-fingerprint-help">
+                <FeatureIcon id="lock" size={20} />
+                You can add fingerprint sign-in after this.
+              </p>
             )}
             {mode === "register" && biometricChoice !== "skip" && (
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="auth-helper auth-center">
                 After account creation, your device will show its secure biometric prompt for
                 fingerprint or screen-lock.
               </p>
@@ -683,101 +791,114 @@ function LoginPage() {
 
         {/* Password Reset Workflow */}
         {mode === "forgot_password" && (
-          <div className="mt-6 space-y-4">
+          <div className="auth-form-fields">
             {!resetSent ? (
-              <form onSubmit={submitPasswordResetRequest} className="space-y-4">
-                <div>
-                  <label htmlFor="reset-email" className="text-sm font-medium">
-                    Account Email
-                  </label>
-                  <Input
-                    id="reset-email"
-                    className="mt-1.5"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+              <form onSubmit={submitPasswordResetRequest} className="auth-form-fields" noValidate>
+                <div className="auth-field">
+                  <label htmlFor="reset-email">Account email</label>
+                  <div className="auth-input-box">
+                    <input
+                      id="reset-email"
+                      className="auth-input"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
 
                 {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-                  >
-                    <ShieldAlert className="size-4 shrink-0 mt-0.5" />
+                  <p id="auth-error" role="alert" className="auth-error">
+                    <ShieldAlert className="size-4" aria-hidden="true" />
                     <span>{error}</span>
-                  </div>
+                  </p>
                 )}
 
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? "Sending reset link…" : "Send Reset Email"}
-                </Button>
+                <button
+                  type="submit"
+                  className="auth-submit auth-primary-btn"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Sending reset link…" : "Send reset email"}
+                </button>
               </form>
             ) : (
-              <form onSubmit={submitPasswordResetConfirm} className="space-y-4">
+              <form onSubmit={submitPasswordResetConfirm} className="auth-form-fields" noValidate>
                 {successMsg && (
-                  <div className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200">
-                    <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-emerald-600" />
+                  <div className="auth-success">
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
                     <div>
-                      <p className="font-semibold">Check your email</p>
-                      <p className="mt-0.5 text-xs leading-relaxed">{successMsg}</p>
+                      <p className="auth-success-title">Check your email</p>
+                      <p className="auth-helper">{successMsg}</p>
                     </div>
                   </div>
                 )}
 
-                <div>
-                  <label htmlFor="reset-token" className="text-sm font-medium">
-                    Reset Token / Code
-                  </label>
-                  <Input
-                    id="reset-token"
-                    className="mt-1.5 font-mono text-xs"
-                    value={resetToken}
-                    onChange={(e) => setResetToken(e.target.value)}
-                    placeholder="64-character reset token"
-                    required
-                  />
+                <div className="auth-field">
+                  <label htmlFor="reset-token">Reset token or code</label>
+                  <div className="auth-input-box">
+                    <input
+                      id="reset-token"
+                      className="auth-input auth-input--mono"
+                      value={resetToken}
+                      onChange={(e) => setResetToken(e.target.value)}
+                      placeholder="64-character reset token"
+                      required
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label htmlFor="new-password" className="text-sm font-medium">
-                    New Password
-                  </label>
-                  <Input
-                    id="new-password"
-                    className="mt-1.5"
-                    type="password"
-                    minLength={8}
-                    placeholder="At least 8 characters"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                  />
+                <div className="auth-field">
+                  <label htmlFor="new-password">New password</label>
+                  <div className="auth-input-box">
+                    <input
+                      id="new-password"
+                      className="auth-input"
+                      type={showNewPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      minLength={8}
+                      placeholder="At least 8 characters"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="auth-show"
+                      aria-pressed={showNewPassword}
+                      aria-controls="new-password"
+                      aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      onClick={() => setShowNewPassword((value) => !value)}
+                    >
+                      {showNewPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
 
                 {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-                  >
-                    <ShieldAlert className="size-4 shrink-0 mt-0.5" />
+                  <p id="auth-error" role="alert" className="auth-error">
+                    <ShieldAlert className="size-4" aria-hidden="true" />
                     <span>{error}</span>
-                  </div>
+                  </p>
                 )}
 
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  <KeyRound className="size-4 mr-2" />
-                  {isSubmitting ? "Updating password…" : "Set New Password & Sign In"}
-                </Button>
+                <button
+                  type="submit"
+                  className="auth-submit auth-primary-btn"
+                  disabled={isSubmitting}
+                >
+                  <KeyRound className="size-4" aria-hidden="true" />
+                  {isSubmitting ? "Updating password…" : "Set new password & sign in"}
+                </button>
               </form>
             )}
 
             <button
               type="button"
-              className="mt-4 w-full text-center text-sm font-medium text-muted-foreground underline hover:text-foreground"
+              className="auth-switch-link"
               onClick={() => {
                 setMode("login");
                 setError("");
@@ -792,82 +913,84 @@ function LoginPage() {
 
         {/* Email Verification Workflow */}
         {mode === "verify_email" && (
-          <div className="mt-6 space-y-4">
+          <div className="auth-form-fields">
             {successMsg && (
-              <div className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200">
-                <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-emerald-600" />
+              <div className="auth-success">
+                <CheckCircle2 className="size-4" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold">Verification Code Sent</p>
-                  <p className="mt-0.5 text-xs leading-relaxed">{successMsg}</p>
+                  <p className="auth-success-title">Verification code sent</p>
+                  <p className="auth-helper">{successMsg}</p>
                 </div>
               </div>
             )}
 
-            <form onSubmit={submitVerification} className="space-y-4">
-              <div>
-                <label htmlFor="verify-email" className="text-sm font-medium">
-                  Email Address
-                </label>
-                <Input
-                  id="verify-email"
-                  className="mt-1.5"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                />
+            <form onSubmit={submitVerification} className="auth-form-fields" noValidate>
+              <div className="auth-field">
+                <label htmlFor="verify-email">Email address</label>
+                <div className="auth-input-box">
+                  <input
+                    id="verify-email"
+                    className="auth-input"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                  />
+                </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between">
-                  <label htmlFor="verify-code" className="text-sm font-medium">
-                    6-Digit Verification Code
-                  </label>
+              <div className="auth-field">
+                <div className="auth-row">
+                  <label htmlFor="verify-code">6-digit verification code</label>
                   <button
                     type="button"
                     onClick={resendVerification}
                     disabled={isSubmitting}
-                    className="text-xs text-brand hover:underline inline-flex items-center gap-1 font-medium"
+                    className="auth-link auth-link--small"
                   >
-                    <RotateCw className="size-3" />
+                    <RotateCw className="size-3" aria-hidden="true" />
                     Resend code
                   </button>
                 </div>
-                <Input
-                  id="verify-code"
-                  className="mt-1.5 text-center font-mono tracking-widest text-lg font-bold"
-                  maxLength={6}
-                  placeholder="123456"
-                  value={verificationCode}
-                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
-                  autoComplete="one-time-code"
-                  required
-                />
-                <p className="mt-1.5 text-xs text-muted-foreground">
+                <div className="auth-input-box">
+                  <input
+                    id="verify-code"
+                    className="auth-input auth-input--code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
+                    autoComplete="one-time-code"
+                    required
+                  />
+                </div>
+                <p className="auth-helper">
                   Check your inbox (or server console in development) for the 6-digit code.
                 </p>
               </div>
 
               {error && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-                >
-                  <ShieldAlert className="size-4 shrink-0 mt-0.5" />
+                <p id="auth-error" role="alert" className="auth-error">
+                  <ShieldAlert className="size-4" aria-hidden="true" />
                   <span>{error}</span>
-                </div>
+                </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                <MailCheck className="size-4 mr-2" />
-                {isSubmitting ? "Verifying code…" : "Verify Email & Sign In"}
-              </Button>
+              <button
+                type="submit"
+                className="auth-submit auth-primary-btn"
+                disabled={isSubmitting}
+              >
+                <MailCheck className="size-4" aria-hidden="true" />
+                {isSubmitting ? "Verifying code…" : "Verify email & sign in"}
+              </button>
             </form>
 
             <button
               type="button"
-              className="mt-4 w-full text-center text-sm font-medium text-muted-foreground underline hover:text-foreground"
+              className="auth-switch-link"
               onClick={() => {
                 setMode("login");
                 setError("");
@@ -880,21 +1003,60 @@ function LoginPage() {
         )}
 
         {/* Toggle between Register and Sign In */}
-        {mode !== "forgot_password" && mode !== "verify_email" && (
-          <button
-            type="button"
-            className="mt-5 w-full text-sm font-medium text-muted-foreground underline hover:text-foreground"
-            onClick={() => {
-              setMode(mode === "register" ? "login" : "register");
-              setError("");
-              setSuccessMsg("");
-            }}
-          >
-            {mode === "register"
-              ? "Already have an account? Sign in"
-              : "New here? Create an account"}
-          </button>
+        {mode !== "forgot_password" && mode !== "verify_email" && !pendingBiometricSetup && (
+          <p className="auth-switch">
+            {mode === "register" ? "Already have an account?" : "New here?"}{" "}
+            <button
+              type="button"
+              className="auth-link"
+              onClick={() => switchMode(mode === "register" ? "login" : "register")}
+            >
+              {mode === "register" ? "Sign in" : "Create an account"}
+            </button>
+          </p>
         )}
+
+        {(mode === "login" || mode === "register") && !pendingBiometricSetup && (
+          <p className="auth-note">
+            <FeatureIcon id="lock" size={20} />
+            <span>We never ask about your disability to sign in or create a profile.</span>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="auth-page" data-auth-page="true">
+      <div className="auth-layout">
+        <div className="auth-hero-pane">
+          <AuthHero />
+        </div>
+        <div className="auth-form-pane">
+          <div className="auth-mobile-head-wrap">
+            <AuthMobileHeader
+              eyebrow={
+                mode === "forgot_password" || mode === "verify_email"
+                  ? "YOUR ACCOUNT"
+                  : "WORK, WITHOUT BARRIERS."
+              }
+              title={
+                mode === "forgot_password" || mode === "verify_email" ? (
+                  <>{heading}</>
+                ) : (
+                  <>
+                    Know before <br />
+                    you <em>apply.</em>
+                  </>
+                )
+              }
+            />
+          </div>
+          {card}
+        </div>
+      </div>
+      <div className="auth-mobile-features-wrap">
+        <AuthFeatureGrid />
       </div>
     </div>
   );
