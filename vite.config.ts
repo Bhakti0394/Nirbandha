@@ -22,6 +22,15 @@ export default defineConfig({
     server: {
       allowedHosts,
     },
+    optimizeDeps: {
+      include: [
+        "@vladmandic/human",
+        "@tanstack/router-core",
+        "@tanstack/router-core/isServer",
+        "@tanstack/router-core/ssr/client",
+        "seroval",
+      ],
+    },
     resolve: {
       alias: [{ find: /^punycode\/$/, replacement: "punycode" }],
     },

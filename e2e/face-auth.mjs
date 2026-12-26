@@ -479,7 +479,7 @@ async function main() {
     await page.waitForTimeout(1200);
     await page.locator(".face-scan-btn").click();
     await page.waitForFunction(
-      () => document.querySelector(".face-card")?.getAttribute("data-face-phase") === "error",
+      () => document.querySelector(".face-card")?.getAttribute("data-face-phase") === "exhausted",
       undefined,
       { timeout: 15_000 },
     );
@@ -488,11 +488,12 @@ async function main() {
     );
     check(
       "after turn off, face sign-in explains it is not set up on this device",
-      /not set up on this device/i.test(noTemplate || ""),
+      /No face sign-in is set up on this device/i.test(noTemplate || ""),
       noTemplate || "",
     );
 
-    await page.getByRole("button", { name: "Use email" }).click();
+    await page.waitForTimeout(1000);
+    await page.locator(".face-not-enrolled-actions button:has-text('Use email')").click();
     await page.waitForSelector("#email");
     await page.fill("#email", CREDENTIALS.candidate.email);
     await page.fill("#password", CREDENTIALS.candidate.password);

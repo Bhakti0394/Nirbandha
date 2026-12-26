@@ -609,6 +609,11 @@ function LoginPage() {
           mode={mode === "register" ? "register" : "login"}
           redirect={redirect}
           onExhausted={() => setFaceExhausted(true)}
+          onCreateAccount={() => {
+            setFaceExhausted(false);
+            setMethod("face");
+            switchMode("register");
+          }}
         />
       )}
 

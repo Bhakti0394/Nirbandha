@@ -81,10 +81,12 @@ export function FaceAuthCard({
   mode,
   redirect,
   onExhausted,
+  onCreateAccount,
 }: {
   mode: "login" | "register";
   redirect?: string | undefined;
   onExhausted?: () => void;
+  onCreateAccount?: () => void;
 }) {
   const navigate = useNavigate();
   const { setAuthUser } = useAuth();
@@ -268,14 +270,34 @@ export function FaceAuthCard({
       <p
         id="face-status"
         className="face-status"
-        role="status"
+        role={phase === "error" || phase === "exhausted" ? "alert" : "status"}
         aria-live="polite"
         data-face-message="true"
       >
         {scan.message}
       </p>
 
-      {(phase === "error" || phase === "exhausted") && (
+      {phase === "exhausted" && scan.message.startsWith("No face sign-in is set up") && (
+        <div className="face-not-enrolled-actions" role="group" aria-label="Next steps">
+          <button
+            type="button"
+            className="auth-submit auth-primary-btn"
+            onClick={() => onCreateAccount?.()}
+          >
+            Create an account
+          </button>
+          <button
+            type="button"
+            className="auth-secondary-btn"
+            onClick={() => onExhausted?.()}
+          >
+            Use email
+          </button>
+        </div>
+      )}
+
+      {(phase === "error" || phase === "exhausted") &&
+        !scan.message.startsWith("No face sign-in is set up") && (
         <button
           type="button"
           className="auth-secondary-btn face-retry-btn"

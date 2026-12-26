@@ -122,8 +122,10 @@ export function useFaceScan({
       const template = mode === "sign-in" ? await store.get() : null;
       if (mode === "sign-in" && (!template?.embedding?.length || !template.deviceKey)) {
         fail(
-          "Face sign-in is not set up on this device. Use your email and password below, then turn on face sign-in in your profile.",
+          "No face sign-in is set up on this device yet. Create an account with your face, or use email.",
+          "exhausted",
         );
+        onExhaustedRef.current?.();
         return;
       }
       // The camera opens only here, after the user activated the face card.
