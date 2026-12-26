@@ -61,7 +61,7 @@ async function createEngine(): Promise<FaceEngine> {
   const { Human } = await import("@vladmandic/human");
   const human = new Human({
     modelBasePath: MODEL_BASE,
-    backend: "webgl",
+    backend: "wasm",
     face: {
       enabled: true,
       detector: { modelPath: "blazeface.json", maxDetected: 1, minConfidence: 0.75 },

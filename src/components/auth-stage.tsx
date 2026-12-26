@@ -123,7 +123,7 @@ export function AuthStage({
           {footer && <div className="auth-doorway-foot">{footer}</div>}
         </section>
 
-        <ul className="auth-orbs" aria-label="Ways to control Nirbandha">
+        <ul className="auth-orbs" aria-hidden="true">
           {ORBS.map((orb) => (
             <li key={orb.id} className={`auth-orb auth-orb--${orb.id}`}>
               <span className="auth-orb-badge" aria-hidden="true">

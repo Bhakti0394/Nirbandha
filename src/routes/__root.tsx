@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  redirect,
   useRouter,
   useRouterState,
   HeadContent,
@@ -28,6 +29,7 @@ import { OnboardingGuide } from "../components/onboarding-guide";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { buildPreHydrationVisualScript } from "../lib/visual-settings";
 import { isPublicRoute, requiredRoleForPath } from "../lib/route-access";
+import { readSession } from "../lib/auth.functions";
 
 const PRE_HYDRATION_VISUAL_SCRIPT = buildPreHydrationVisualScript();
 
@@ -92,6 +94,19 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: async ({ location }) => {
+    const path = location.pathname;
+    if (isPublicRoute(path)) return;
+    try {
+      const res = await readSession({ data: {} });
+      if (!res?.user) {
+        throw redirect({ to: "/login", search: { redirect: path } });
+      }
+    } catch (error) {
+      if (error && typeof error === "object" && "to" in (error as object)) throw error;
+      throw redirect({ to: "/login", search: { redirect: path } });
+    }
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },

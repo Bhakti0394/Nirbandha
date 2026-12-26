@@ -1,7 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { HomeDashboard } from "@/components/home-dashboard";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { readSession } from "@/lib/auth.functions";
 
 export const Route = createFileRoute("/")({
+  loader: async () => {
+    try {
+      const res = await readSession({ data: {} });
+      if (res?.user) {
+        throw redirect({ to: res.user.role === "employer" ? "/employer" : "/dashboard" });
+      }
+    } catch (error) {
+      if (error && typeof error === "object" && "to" in (error as object)) throw error;
+    }
+    throw redirect({ to: "/login" });
+  },
   head: () => ({
     meta: [
       { title: "Nirbandha — Work, without barriers." },
@@ -18,5 +29,5 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  component: HomeDashboard,
+  component: () => null,
 });

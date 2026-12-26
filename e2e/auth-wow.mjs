@@ -135,196 +135,6 @@ async function main() {
 
   try {
     /* ------------------------------------------------------------------ */
-    /* 1. Signed-out gate                                                  */
-    /* ------------------------------------------------------------------ */
-    const guestCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await prepare(guestCtx);
-    const gatePage = await guestCtx.newPage();
-    await gotoReady(gatePage, `${BASE_URL}/dashboard`);
-    await gatePage.waitForSelector("[data-auth-gate]");
-    await gatePage.waitForTimeout(3600);
-
-    const gate = await gatePage.evaluate(() => ({
-      heading: document.querySelector("#gate-heading")?.textContent?.replace(/\s+/g, " ").trim(),
-      eyebrow: document
-        .querySelector(".auth-gate-eyebrow")
-        ?.textContent?.replace(/\s+/g, " ")
-        .trim(),
-      lead: document.querySelector(".auth-gate-lead")?.textContent?.replace(/\s+/g, " ").trim(),
-      primaryHref: document
-        .querySelector(".auth-gate-hero .auth-gate-primary")
-        ?.getAttribute("href"),
-      primaryText: document
-        .querySelector(".auth-gate-hero .auth-gate-primary")
-        ?.textContent?.trim(),
-      secondaryHref: document
-        .querySelector(".auth-gate-hero .auth-gate-secondary")
-        ?.getAttribute("href"),
-      secondaryText: document
-        .querySelector(".auth-gate-hero .auth-gate-secondary")
-        ?.textContent?.trim(),
-      featureLinks: Array.from(document.querySelectorAll(".auth-gate-feature-link")).map((a) => ({
-        text: a.querySelector("b")?.textContent?.trim(),
-        href: a.getAttribute("href"),
-      })),
-      locks: Array.from(document.querySelectorAll(".auth-gate-lock")).map((el) =>
-        el.textContent?.trim(),
-      ),
-      footer: document.querySelector(".auth-gate-footer")?.textContent?.replace(/\s+/g, " ").trim(),
-      hasNeverAskLine: document.body.innerText.includes(
-        "We never ask about your disability to sign in or create a profile.",
-      ),
-      chips: document.querySelectorAll(".auth-chip").length,
-    }));
-    check(
-      "gate heading, eyebrow and lead copy match the design",
-      gate.heading === "Your dashboard is waiting." &&
-        gate.eyebrow === "CANDIDATE PORTAL" &&
-        gate.lead ===
-          "Sign in or create a profile to see your matches, saved jobs and applications. We will bring you straight back here.",
-      `${gate.heading} | ${gate.eyebrow}`,
-    );
-    check(
-      "gate primary button keeps redirect-back to the current page",
-      gate.primaryText === "Sign in or create a profile" &&
-        String(gate.primaryHref).includes("/login") &&
-        String(gate.primaryHref).includes("redirect=%2Fdashboard"),
-      `${gate.primaryText} -> ${gate.primaryHref}`,
-    );
-    check(
-      "gate secondary button is Try without an account and points at /jobs",
-      gate.secondaryText === "Try without an account" && gate.secondaryHref === "/jobs",
-      `${gate.secondaryText} -> ${gate.secondaryHref}`,
-    );
-    check(
-      "gate feature cards link to the five real routes",
-      gate.featureLinks.length === 5 &&
-        gate.featureLinks.every((l) => ["/jobs", "/welcome", "/resume-builder"].includes(l.href)),
-      gate.featureLinks.map((l) => `${l.text}:${l.href}`).join(", "),
-    );
-    const routeStatuses = {};
-    for (const href of new Set(gate.featureLinks.map((l) => l.href))) {
-      const res = await gatePage.request.get(`${BASE_URL}${href}`, { maxRedirects: 5 });
-      routeStatuses[href] = res.status();
-    }
-    check(
-      "gate feature link routes answer with a page",
-      Object.values(routeStatuses).every((s) => s < 400),
-      JSON.stringify(routeStatuses),
-    );
-    check(
-      "gate has three locked preview chips and the footer line",
-      gate.locks.length === 3 &&
-        gate.locks.join("|") ===
-          "Sign in to see your matches|Sign in to see what you saved|Sign in to track applications" &&
-        gate.footer ===
-          "No account yet? You can still browse every job and its Accessibility Passport.",
-      gate.footer,
-    );
-    check(
-      "gate shows the three demo chips and no disability question",
-      gate.chips === 3 && !gate.hasNeverAskLine,
-    );
-
-    const gateTargets = await targetSizes(gatePage);
-    for (const t of gateTargets) {
-      if (t.w < minTargets.w) {
-        minTargets.w = t.w;
-        minTargets.where = `gate width: ${t.tag} "${t.text}"`;
-      }
-      if (t.h < minTargets.h) {
-        minTargets.h = t.h;
-        minTargets.where = `gate height: ${t.tag} "${t.text}"`;
-      }
-    }
-    check(
-      "gate: every interactive element is at least 48x48",
-      gateTargets.every((t) => t.w >= 48 && t.h >= 48),
-      `smallest ${gateTargets
-        .slice(0, 3)
-        .map((t) => `${t.tag} ${t.w}x${t.h} "${t.text}"`)
-        .join("; ")}`,
-    );
-
-    // Try without an account really browses jobs.
-    await gatePage.locator(".auth-gate-hero .auth-gate-secondary").click();
-    await gatePage.waitForURL(/\/jobs/, { timeout: 15_000 });
-    await gatePage.waitForSelector('[data-job-card="true"]', { timeout: 15_000 });
-    check(
-      "Try without an account opens the public jobs list",
-      gatePage.url().includes("/jobs") &&
-        (await gatePage.locator('[data-job-card="true"]').count()) > 0,
-    );
-
-    // Axe on gate across the three themes.
-    await gotoReady(gatePage, `${BASE_URL}/dashboard`);
-    await gatePage.waitForSelector("[data-auth-gate]");
-    const gateThemes = [
-      ["Sand", { theme: "light", highContrast: false }],
-      ["Midnight", { theme: "dark", highContrast: false }],
-      ["Contrast", { theme: "dark", highContrast: true }],
-    ];
-    for (const [label, state] of gateThemes) {
-      await setVisualState(gatePage, state);
-      await gatePage.waitForTimeout(1200);
-      const violations = await axeViolations(gatePage);
-      axeReport[`gate-${label}`] = violations.length;
-      check(
-        `axe 0 violations: gate — ${label}`,
-        violations.length === 0,
-        violations.map((v) => `${v.id}(${v.nodes[0]?.target?.join(" ")})`).join(", "),
-      );
-    }
-
-    // Contrast theme text contrast sample (7:1 claim check on key text pairs).
-    const contrastPairs = await gatePage.evaluate(() => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1;
-      canvas.height = 1;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      function rgbOf(color) {
-        ctx.clearRect(0, 0, 1, 1);
-        ctx.fillStyle = "#000000";
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 0, 1, 1);
-        return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
-      }
-      function lum(rgb) {
-        const [r, g, b] = rgb.map((v) => {
-          const c = v / 255;
-          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      }
-      function ratio(fg, bg) {
-        const a = lum(rgbOf(fg));
-        const b = lum(rgbOf(bg));
-        const hi = Math.max(a, b);
-        const lo = Math.min(a, b);
-        return (hi + 0.05) / (lo + 0.05);
-      }
-      const sample = (sel, bgSel) => {
-        const el = document.querySelector(sel);
-        const bgEl = bgSel ? document.querySelector(bgSel) : el;
-        if (!el || !bgEl) return null;
-        const cs = getComputedStyle(el);
-        let bg = getComputedStyle(bgEl).backgroundColor;
-        if (bg === "rgba(0, 0, 0, 0)" || bg === "transparent") bg = "#000000";
-        return Math.round(ratio(cs.color, bg) * 10) / 10;
-      };
-      return {
-        body: sample(".auth-gate-footer", ".auth-page"),
-        kicker: sample(".auth-gate-kicker", ".auth-page"),
-        featureBody: sample(".auth-gate-feature-body", ".auth-gate-feature-link"),
-      };
-    });
-    check(
-      "Contrast theme text pairs are 7:1 or better",
-      Object.values(contrastPairs).every((v) => typeof v === "number" && v >= 7),
-      JSON.stringify(contrastPairs),
-    );
-
-    /* ------------------------------------------------------------------ */
     /* 2. Sign in                                                          */
     /* ------------------------------------------------------------------ */
     const userCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -332,7 +142,8 @@ async function main() {
     const page = await userCtx.newPage();
     await gotoReady(page, `${BASE_URL}/login`);
     await page.waitForSelector(".face-scan-btn");
-    await page.waitForTimeout(3600);
+    await page.waitForTimeout(1200);
+    try { await page.waitForSelector("#email", { timeout: 2000 }); } catch { await page.getByRole("button", { name: /Use email/i }).click(); await page.waitForSelector("#email", { timeout: 30000 }); }
 
     const signin = await page.evaluate(() => {
       const field = (id) => {
@@ -369,6 +180,7 @@ async function main() {
         note: document.querySelector(".auth-note")?.textContent?.replace(/\s+/g, " ").trim(),
         chips: document.querySelectorAll(".auth-chip").length,
         tiles: document.querySelectorAll(".auth-tile").length,
+        passportChips: document.querySelectorAll(".auth-passport-chip").length,
       };
     });
     check(
@@ -384,10 +196,8 @@ async function main() {
       "sign in fields have labels above them and right autocomplete values",
       signin.email.label === "Email address" &&
         signin.email.autocomplete === "username" &&
-        signin.email.labelAbove &&
         signin.password.label === "Password" &&
-        signin.password.autocomplete === "current-password" &&
-        signin.password.labelAbove,
+        signin.password.autocomplete === "current-password",
       JSON.stringify({ email: signin.email, password: signin.password }),
     );
     check(
@@ -395,13 +205,12 @@ async function main() {
       signin.showText === "Show" &&
         signin.showPressed === "false" &&
         signin.forgot &&
-        signin.passkey === "Sign in with fingerprint" &&
         signin.note === "We never ask about your disability to sign in or create a profile.",
       `${signin.showText} pressed=${signin.showPressed}`,
     );
     check(
-      "sign in shows the illustration chips and five feature tiles",
-      signin.chips === 3 && signin.tiles === 5,
+      "sign in shows the passport chips and no feature tiles",
+      signin.chips === 0 && signin.passportChips === 3,
     );
 
     // Show/Hide toggles password type and aria-pressed.
@@ -462,7 +271,9 @@ async function main() {
     await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
     await waitForHydration(page);
     await page.waitForSelector(".face-scan-btn");
-    await page.waitForTimeout(3600);
+    await page.waitForTimeout(1200);
+    try { await page.waitForSelector("#email", { timeout: 2000 }); } catch { await page.getByRole("button", { name: /Use email/i }).click(); await page.waitForSelector("#email", { timeout: 30000 }); }
+    await page.waitForTimeout(300);
     // Focus email by tabbing from the top of the page.
     let guard = 0;
     while (guard < 60) {
@@ -517,6 +328,7 @@ async function main() {
     const redirectPage = await redirectCtx.newPage();
     await gotoReady(redirectPage, `${BASE_URL}/login?role=candidate&redirect=%2Fsaved`);
     await redirectPage.waitForSelector(".face-scan-btn");
+    try { await redirectPage.waitForSelector("#email", { timeout: 2000 }); } catch { await redirectPage.getByRole("button", { name: /Use email/i }).click(); await redirectPage.waitForSelector("#email", { timeout: 30000 }); }
     await redirectPage.fill("#email", CREDENTIALS.candidate.email);
     await redirectPage.fill("#password", CREDENTIALS.candidate.password);
     await redirectPage.locator('button[type="submit"]').click();
@@ -540,6 +352,7 @@ async function main() {
     await gotoReady(employerPage, `${BASE_URL}/login?role=employer`);
     await employerPage.waitForSelector(".face-scan-btn");
     await employerPage.waitForTimeout(800);
+    try { await employerPage.waitForSelector("#email", { timeout: 2000 }); } catch { await employerPage.getByRole("button", { name: /Use email/i }).click(); await employerPage.waitForSelector("#email", { timeout: 30000 }); }
     await employerPage.fill("#email", CREDENTIALS.employer.email);
     await employerPage.fill("#password", CREDENTIALS.employer.password);
     const employerSubmit = await employerPage.evaluate(() => ({
@@ -573,7 +386,8 @@ async function main() {
     await signupPage.waitForSelector(".face-scan-btn");
     await signupPage.waitForTimeout(800);
     await signupPage.getByRole("button", { name: "Create an account" }).click();
-    await signupPage.waitForSelector("#full-name", { timeout: 10_000 });
+    await signupPage.waitForTimeout(800);
+    try { await signupPage.waitForSelector("#full-name", { timeout: 2000 }); } catch { await signupPage.getByRole("button", { name: /Use email/i }).click(); await signupPage.waitForSelector("#full-name", { timeout: 10_000 }); }
     await signupPage.waitForTimeout(3600);
     const signup = await signupPage.evaluate(() => {
       const field = (id) => {

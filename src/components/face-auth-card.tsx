@@ -127,6 +127,13 @@ export function FaceAuthCard({
     setShowDebug(params.get("debug") === "face");
   }, []);
 
+  // Camera denied or unavailable: reveal the email form below.
+  useEffect(() => {
+    if (phase === "error" && /camera|permission|denied|blocked/i.test(scan.message)) {
+      onExhausted?.();
+    }
+  }, [phase, scan.message, onExhausted]);
+
   // Focus the face card on load so one Enter or Space starts the scan.
   // No key trap: Tab moves on into the email and password form.
   useEffect(() => {

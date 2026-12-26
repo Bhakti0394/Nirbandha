@@ -1,9 +1,10 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { KeyRound, ShieldAlert, CheckCircle2, MailCheck, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/lib/auth-context";
+import { readSession } from "@/lib/auth.functions";
 import { FeatureIcon } from "@/components/auth-screen";
 import { AuthStage } from "@/components/auth-stage";
 import { FaceAuthCard } from "@/components/face-auth-card";
@@ -13,10 +14,6 @@ import {
   confirmPasswordReset,
   requestEmailVerification,
   verifyEmail,
-  beginPasskeyLogin,
-  finishPasskeyLogin,
-  beginPasskeyRegistration,
-  finishPasskeyRegistration,
   type AccountRole,
 } from "@/lib/auth.functions";
 
@@ -28,8 +25,6 @@ export type LoginSearch = {
   mode?: "login" | "register" | "forgot_password" | "verify_email" | undefined;
 };
 
-type BiometricChoice = "fingerprint" | "skip";
-
 function getRequestError(error: unknown, fallback: string) {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "object" && error && "message" in error) {
@@ -40,6 +35,22 @@ function getRequestError(error: unknown, fallback: string) {
 }
 
 export const Route = createFileRoute("/login")({
+  beforeLoad: async ({ search }) => {
+    try {
+      const res = await readSession({ data: {} });
+      if (res?.user) {
+        const target =
+          search && isSafeReturnTo(search.redirect)
+            ? search.redirect
+            : res.user.role === "employer"
+              ? "/employer"
+              : "/dashboard";
+        throw redirect({ to: target });
+      }
+    } catch (error) {
+      if (error && typeof error === "object" && "to" in (error as object)) throw error;
+    }
+  },
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     role: search["role"] === "employer" ? "employer" : "candidate",
     redirect: isSafeReturnTo(search["redirect"]) ? search["redirect"] : undefined,
@@ -63,27 +74,6 @@ function isSafeReturnTo(value: unknown): value is string {
     value.startsWith("/") &&
     !value.startsWith("//") &&
     !value.startsWith("/login")
-  );
-}
-
-function FingerprintMark({ size = 24 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 11v3c0 2.5-.6 4.6-1.8 6.5" />
-      <path d="M8.5 20c1.4-2 2-4 2-6.2v-2a1.5 1.5 0 013 0v2.3c0 2.2.6 4 1.9 5.9" />
-      <path d="M5 17c.7-1.7 1-3.4 1-5.2a6 6 0 0112 0c0 1-.1 2-.3 3" />
-      <path d="M3.5 9.5A9 9 0 0120.5 10" />
-    </svg>
   );
 }
 
@@ -154,15 +144,11 @@ function LoginPage() {
   } = Route.useSearch();
   const initialRole: AccountRole = searchRole === "employer" ? "employer" : "candidate";
   const navigate = useNavigate();
-  const { login, register } = useAuth();
+  const { user, login, register } = useAuth();
   const requestResetFn = useServerFn(requestPasswordReset);
   const confirmResetFn = useServerFn(confirmPasswordReset);
   const requestVerificationFn = useServerFn(requestEmailVerification);
   const verifyEmailFn = useServerFn(verifyEmail);
-  const beginPasskeyLoginFn = useServerFn(beginPasskeyLogin);
-  const finishPasskeyLoginFn = useServerFn(finishPasskeyLogin);
-  const beginPasskeyRegistrationFn = useServerFn(beginPasskeyRegistration);
-  const finishPasskeyRegistrationFn = useServerFn(finishPasskeyRegistration);
   const [role, setRole] = useState<AccountRole>(initialRole);
   const [mode, setMode] = useState<"login" | "register" | "forgot_password" | "verify_email">(
     searchMode || (searchToken ? "forgot_password" : "login"),
@@ -183,6 +169,24 @@ function LoginPage() {
   const [method, setMethod] = useState<"face" | "email">("face");
   const [faceExhausted, setFaceExhausted] = useState(false);
 
+  // Keep role and mode in sync with the URL search params.
+  useEffect(() => {
+    setRole(initialRole);
+  }, [initialRole]);
+  useEffect(() => {
+    if (searchMode) setMode(searchMode);
+    else if (searchToken) setMode("forgot_password");
+  }, [searchMode, searchToken]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (redirect && isSafeReturnTo(redirect)) {
+      window.location.assign(redirect);
+      return;
+    }
+    navigate({ to: user.role === "employer" ? "/employer" : "/dashboard" });
+  }, [user, redirect, navigate]);
+
   // Auto-fill remembered email
   useEffect(() => {
     if (!searchEmail) {
@@ -197,123 +201,6 @@ function LoginPage() {
     }
   }, [searchEmail]);
 
-  // Biometric sign-in is opt-in: never interrupt a new account with a device prompt.
-  const [biometricChoice] = useState<BiometricChoice>("skip");
-  const [setUpBiometricAfterPassword, setSetUpBiometricAfterPassword] = useState(false);
-  const [pendingBiometricSetup, setPendingBiometricSetup] = useState(false);
-  const [pendingRole, setPendingRole] = useState<AccountRole>(initialRole);
-
-  const enrollPasskey = async () => {
-    if (!window.PublicKeyCredential) return false;
-    const begin = (await beginPasskeyRegistrationFn({ data: {} })) as {
-      ok: boolean;
-      error: string | null;
-      optionsJson: string | null;
-    };
-    if (!begin.ok) return false;
-    const { startRegistration } = await import("@simplewebauthn/browser");
-    const response = await startRegistration({ optionsJSON: JSON.parse(begin.optionsJson!) });
-    const finish = await finishPasskeyRegistrationFn({ data: { response } });
-    return finish.ok;
-  };
-
-  const finishBiometricSetup = async () => {
-    if (!window.PublicKeyCredential) {
-      setError(
-        "This browser does not support device biometric sign-in. Use a current browser or choose Do this later.",
-      );
-      return;
-    }
-    let supportsPlatformBiometric: boolean | undefined;
-    try {
-      supportsPlatformBiometric =
-        await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.();
-    } catch {
-      setError(
-        "This browser could not check device biometric support. Try a current version of Chrome, Edge, Safari, or Firefox.",
-      );
-      return;
-    }
-    if (supportsPlatformBiometric === false) {
-      setError(
-        "No device biometric unlock is set up. Configure Windows Hello, Face ID, or a fingerprint in your device settings, then try again.",
-      );
-      return;
-    }
-    setError("");
-    setIsSubmitting(true);
-    try {
-      const enrolled = await enrollPasskey();
-      if (!enrolled) {
-        setError(
-          "Your device could not create a passkey. You can continue and set it up later from a supported device.",
-        );
-        return;
-      }
-      if (redirect) {
-        window.location.assign(redirect);
-        return;
-      }
-      navigate({ to: pendingRole === "employer" ? "/employer" : "/welcome" });
-    } catch (passkeyError) {
-      const details = getRequestError(passkeyError, "").toLowerCase();
-      setError(
-        details.includes("timed out") || details.includes("not allowed")
-          ? "The device biometric prompt expired or was dismissed. Select Continue again, then approve the Windows Hello, Face ID, or fingerprint prompt within two minutes."
-          : "Biometric setup could not be completed. Select Continue to try again, or choose Do this later.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const signInWithBiometric = async () => {
-    setError("");
-    setIsSubmitting(true);
-    try {
-      const begin = (await beginPasskeyLoginFn({ data: { email: email.trim() } })) as {
-        ok: boolean;
-        error: string | null;
-        optionsJson: string | null;
-      };
-      if (!begin.ok) {
-        setError(
-          begin.error ??
-            "No biometric sign-in is set up for this email. Sign in with your password to set up fingerprint sign-in on this device.",
-        );
-        setSetUpBiometricAfterPassword(true);
-        return;
-      }
-      const { startAuthentication } = await import("@simplewebauthn/browser");
-      const response = await startAuthentication({ optionsJSON: JSON.parse(begin.optionsJson!) });
-      const finish = await finishPasskeyLoginFn({ data: { email: email.trim(), role, response } });
-      if (!finish.ok || !finish.user) {
-        setError(finish.error ?? "Biometric sign-in failed.");
-        return;
-      }
-      if (setUpBiometricAfterPassword) {
-        try {
-          localStorage.setItem("ableo:remember_email", email.trim());
-        } catch {
-          // ignore
-        }
-      }
-      if (redirect) {
-        window.location.assign(redirect);
-        return;
-      }
-      navigate({ to: finish.user.role === "employer" ? "/employer" : "/dashboard" });
-    } catch (biometricError) {
-      const details = getRequestError(biometricError, "");
-      setError(
-        details.includes("timed out") || details.includes("not allowed")
-          ? "No completed biometric prompt was available. Sign in with your password, then choose biometric setup to enroll this device."
-          : "Biometric sign-in was cancelled or is unavailable on this device.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const submitAuth = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -347,17 +234,7 @@ function LoginPage() {
         // ignore
       }
 
-      if ((mode === "register" || setUpBiometricAfterPassword) && biometricChoice !== "skip") {
-        setPendingRole(result.user.role);
-        setPendingBiometricSetup(true);
-        setSuccessMsg(
-          mode === "register"
-            ? "Account created. Complete the selected biometric setup to finish."
-            : "Signed in. Complete the selected biometric setup to enroll this device.",
-        );
-        return;
-      }
-      if (redirect) {
+      if (redirect && isSafeReturnTo(redirect)) {
         window.location.assign(redirect);
         return;
       }
@@ -392,12 +269,6 @@ function LoginPage() {
       });
       if (!res.ok) {
         setError(res.error ?? "Invalid or expired verification code.");
-        return;
-      }
-      if (biometricChoice !== "skip") {
-        setPendingRole(res.user?.role ?? role);
-        setPendingBiometricSetup(true);
-        setSuccessMsg("Email verified. Complete the selected biometric setup to finish.");
         return;
       }
       setSuccessMsg("Email verified successfully! Redirecting...");
@@ -567,7 +438,7 @@ function LoginPage() {
       >
         Back to sign in
       </button>
-    ) : pendingBiometricSetup ? null : (
+    ) : (
       <button
         type="button"
         className="auth-doorway-link"
@@ -718,26 +589,9 @@ function LoginPage() {
           : mode === "register"
             ? "Create my profile"
             : role === "candidate"
-              ? "Sign in"
+              ? "Sign in as user"
               : "Sign in as employer"}
       </button>
-
-      {mode === "login" && (
-        <>
-          <p className="auth-helper auth-center">
-            Fingerprint sign-in is set up after your first sign-in.
-          </p>
-          <button
-            type="button"
-            className="auth-secondary-btn"
-            disabled={isSubmitting || !email.trim()}
-            onClick={signInWithBiometric}
-          >
-            <FingerprintMark />
-            Sign in with fingerprint
-          </button>
-        </>
-      )}
 
       <p className="auth-note auth-note--stage">
         <FeatureIcon id="lock" size={18} />
@@ -750,49 +604,7 @@ function LoginPage() {
     <AuthStage heading={heading} topAction={topAction} footer={footer}>
       {methodTabs}
 
-      {pendingBiometricSetup && (
-        <section className="auth-bio-setup" aria-labelledby="biometric-setup-heading">
-          <div className="auth-bio-box">
-            <h3 id="biometric-setup-heading" className="auth-bio-heading">
-              <FingerprintMark size={20} />
-              Finish biometric setup
-            </h3>
-            <p className="auth-helper">
-              {successMsg ||
-                "Select Continue to open your device's fingerprint or screen-lock prompt."}
-            </p>
-          </div>
-
-          {error && (
-            <p id="auth-error" role="alert" className="auth-error">
-              <ShieldAlert className="size-4" aria-hidden="true" />
-              <span>{error}</span>
-            </p>
-          )}
-
-          <button
-            type="button"
-            className="auth-submit auth-primary-btn"
-            onClick={finishBiometricSetup}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Opening secure prompt…" : "Continue to device biometric prompt"}
-          </button>
-          <button
-            type="button"
-            className="auth-switch-link"
-            onClick={() => {
-              setPendingBiometricSetup(false);
-              if (redirect) window.location.assign(redirect);
-              else navigate({ to: pendingRole === "employer" ? "/employer" : "/dashboard" });
-            }}
-          >
-            Do this later
-          </button>
-        </section>
-      )}
-
-      {showRoleTabs && !pendingBiometricSetup && method === "face" && (
+      {showRoleTabs && method === "face" && (
         <FaceAuthCard
           mode={mode === "register" ? "register" : "login"}
           redirect={redirect}
@@ -800,10 +612,7 @@ function LoginPage() {
         />
       )}
 
-      {showRoleTabs &&
-        !pendingBiometricSetup &&
-        (method === "email" || faceExhausted) &&
-        emailForm}
+      {showRoleTabs && (method === "email" || faceExhausted) && emailForm}
 
       {/* Password Reset Workflow */}
       {mode === "forgot_password" && (

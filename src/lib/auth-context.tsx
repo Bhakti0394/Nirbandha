@@ -110,7 +110,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       logout: () => {
         setUser(null);
-        void logoutFn({ data: {} });
+        void logoutFn({ data: {} }).finally(() => {
+          window.location.assign("/login");
+        });
       },
       setAuthUser: (u: AuthUser) => {
         setUser(u);
