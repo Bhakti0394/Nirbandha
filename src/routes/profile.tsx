@@ -48,6 +48,7 @@ import { parseResumeText, DEMO_RESUMES, type ParsedResume } from "@/lib/resume-p
 import { extractResumeText } from "@/lib/resume-file";
 import { AccessibleResumeExportModal } from "@/components/accessible-resume-export";
 import { useBiometricAuth } from "@/hooks/use-biometric-auth";
+import { FaceAccountEmailCard, FaceSignInSettings } from "@/components/face-auth-settings";
 
 /** Biometric enrollment card shown on the profile page. */
 function BiometricEnrollmentSection() {
@@ -324,6 +325,9 @@ function ProfilePage() {
       </div>
 
       <AccessibleResumeExportModal open={exportOpen} onOpenChange={setExportOpen} />
+
+      {/* Face-only accounts: add a real email and password */}
+      <FaceAccountEmailCard />
 
       {/* Completion Meter */}
       <div className="surface-card mt-6 p-4">
@@ -1173,6 +1177,9 @@ function ProfilePage() {
             </label>
           </div>
         </section>
+
+        {/* ── Face sign-in on this device ──────────────────────── */}
+        <FaceSignInSettings />
 
         {/* ── Biometric Authentication ─────────────────────────── */}
         <BiometricEnrollmentSection />

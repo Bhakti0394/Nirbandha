@@ -45,6 +45,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HandsFreeSetupContent } from "@/components/hands-free-setup";
+import { FaceSignInSettings } from "@/components/face-auth-settings";
 import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
 
 const SIZES: { value: FontSize; label: string }[] = [
@@ -837,6 +838,9 @@ export function AccessibilitySheetTrigger() {
                 </div>
               </div>
             </section>
+
+            {/* Card 7: Face sign-in on this device */}
+            <FaceSignInSettings />
           </div>
         </div>
 

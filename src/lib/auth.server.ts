@@ -20,6 +20,7 @@ type UserRow = {
   email_verified?: number | boolean;
   company_name?: string;
   employer_status?: string;
+  is_face_account?: number | boolean;
 };
 
 type SqliteDatabase = import("better-sqlite3").Database;
@@ -50,6 +51,7 @@ export async function getDatabase(): Promise<SqliteDatabase> {
           company_name TEXT NOT NULL DEFAULT '',
           employer_status TEXT NOT NULL DEFAULT 'pending'
             CHECK (employer_status IN ('pending', 'approved', 'rejected')),
+          is_face_account INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -131,6 +133,11 @@ export async function getDatabase(): Promise<SqliteDatabase> {
       } catch {
         // column already exists
       }
+      try {
+        db.exec("ALTER TABLE users ADD COLUMN is_face_account INTEGER NOT NULL DEFAULT 0");
+      } catch {
+        // column already exists
+      }
 
       return db;
     })();
@@ -143,10 +150,12 @@ async function crypto() {
 }
 
 function publicUser(row: UserRow): AuthUser {
+  const faceAccount = Boolean(row.is_face_account);
   return {
     id: row.id,
     fullName: row.full_name,
-    email: row.email,
+    // A face-only account has a placeholder email that is never shown.
+    email: faceAccount ? "" : row.email,
     role: row.role,
     emailVerified: Boolean(row.email_verified),
     companyName: row.company_name || "",
@@ -154,6 +163,7 @@ function publicUser(row: UserRow): AuthUser {
       row.employer_status === "approved" || row.employer_status === "rejected"
         ? row.employer_status
         : "pending",
+    faceAccount,
   };
 }
 
@@ -1058,6 +1068,7 @@ export async function readSessionHandler(data: { token?: string | undefined }) {
               employerStatus: normaliseEmployerStatusForAuth(
                 userDoc["employerStatus"] ?? userDoc["employer_status"],
               ),
+              faceAccount: Boolean(userDoc["faceAccount"] ?? userDoc["is_face_account"]),
             },
           };
         }
@@ -1202,6 +1213,17 @@ export async function confirmPasswordResetHandler(data: { token: string; newPass
         .updateOne({ _id: resetDoc["_id"] }, { $set: { usedAt: new Date() } });
       await mongo.collection("sessions").deleteMany({ userId: userDoc["_id"].toString() });
       await mongo.collection("login_attempts").deleteMany({ key: `email:${email}` });
+      // A password change turns off face sign-in on every device.
+      try {
+        await mongo
+          .collection("face_device_keys")
+          .updateMany(
+            { userId: userDoc["_id"].toString(), revokedAt: null },
+            { $set: { revokedAt: new Date() } },
+          );
+      } catch {
+        // face key table not in use
+      }
 
       const isAdmin = isUserAdmin(userDoc);
       const role = userDoc["role"] as AccountRole;
@@ -1258,6 +1280,14 @@ export async function confirmPasswordResetHandler(data: { token: string; newPass
   db.prepare("DELETE FROM login_attempts WHERE key LIKE ?").run(
     `email:${user.email.toLowerCase()}`,
   );
+  // A password change turns off face sign-in on every device.
+  try {
+    db.prepare(
+      "UPDATE face_device_keys SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",
+    ).run(new Date().toISOString(), String(user.id));
+  } catch {
+    // face key table not created yet
+  }
 
   const isAdmin = isUserAdmin(user);
   const sessionToken = await createSession(db, user.id, user.role);

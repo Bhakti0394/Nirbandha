@@ -161,6 +161,7 @@ function ensureSchema(db) {
       email_verified INTEGER NOT NULL DEFAULT 0,
       company_name TEXT NOT NULL DEFAULT '',
       employer_status TEXT NOT NULL DEFAULT 'pending',
+      is_face_account INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 

@@ -161,7 +161,10 @@ export function SiteHeader() {
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md transition-colors">
+      <header
+        data-site-header="true"
+        className="sticky top-0 z-40 w-full border-b border-border bg-background/90 backdrop-blur-md transition-colors"
+      >
         <div className="mx-auto flex min-h-16 max-w-[1400px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-2 sm:gap-4 sm:px-6 sm:py-2.5 lg:px-8">
           {/* Left: Brand Identity */}
           <div className="flex min-w-0 shrink-0 items-center gap-3 sm:gap-4">

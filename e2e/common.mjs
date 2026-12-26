@@ -231,7 +231,12 @@ export async function signIn(context, role, redirect) {
   if (redirect) search.set("redirect", redirect);
   const label = role === "employer" ? "Sign in as employer" : "Sign in as user";
   await gotoReady(page, `${BASE_URL}/login?${search.toString()}`);
-  await page.waitForSelector("#email", { timeout: 30_000 });
+  try {
+    await page.waitForSelector("#email", { timeout: 3_000 });
+  } catch {
+    await page.getByRole("button", { name: /Use email/i }).click();
+    await page.waitForSelector("#email", { timeout: 30_000 });
+  }
   // Retry if a click landed before hydration finished. A cold Vite cache reloads
   // the page once while it optimizes dependencies, so each attempt is short.
   for (let attempt = 0; attempt < 4; attempt += 1) {
