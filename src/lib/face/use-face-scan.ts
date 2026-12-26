@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { closeCamera, loadFaceEngine, openCamera } from "./face-engine";
+import { trackFace, BlinkDetector, preloadFaceTracker } from "./face-tracker";
 import { cosineSimilarity, isFaceMatch } from "./face-match";
 import { getFaceStore } from "./face-store";
 import { faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
@@ -63,6 +64,7 @@ export function useFaceScan({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const cancelledRef = useRef(false);
+  const blinkDetectorRef = useRef(new BlinkDetector());
   const failuresRef = useRef(0);
   const runningRef = useRef(false);
   const nameResolverRef = useRef<(() => void) | null>(null);
@@ -82,7 +84,9 @@ export function useFaceScan({
     blink: boolean;
     face: boolean;
     real: number | null;
-  }>({ similarity: null, blink: false, face: false, real: null });
+    fps: number;
+    blinkScore: number;
+  }>({ similarity: null, blink: false, face: false, real: null, fps: 0, blinkScore: 0 });
 
   const stop = useCallback(() => {
     runningRef.current = false;
@@ -115,6 +119,7 @@ export function useFaceScan({
     if (!video) return;
     runningRef.current = true;
     cancelledRef.current = false;
+    blinkDetectorRef.current.reset();
     let stageLabel = "click";
     console.log("face: click", mode);
     setPhase("starting");
@@ -144,15 +149,30 @@ export function useFaceScan({
       let liveEmbedding: number[] | null = null;
       let faceDetectedLogged = false;
       let stageSince = Date.now();
+      const scanStart = Date.now();
       let lastMismatchAt = 0;
 
       while (runningRef.current && !cancelledRef.current) {
+        if (Date.now() - scanStart > 20_000) {
+          setPhase("exhausted");
+          setMessage("Face sign-in did not work. Use your email and password below.");
+          stop();
+          onExhaustedRef.current?.();
+          return;
+        }
         let frame;
         try {
           frame = await engine.detect(video);
         } catch {
           frame = { face: false, blinking: false };
         }
+        let track: { faces: number; blinkLeft: number; blinkRight: number; avgBlink: number; landmarks: { x: number; y: number }[] | null; ready: boolean; fps: number } | null = null;
+        try {
+          track = await trackFace(video);
+        } catch {
+          track = null;
+        }
+        const blinkInfo = track ? blinkDetectorRef.current.update(track.avgBlink, Date.now()) : { ready: false, blink: false, closed: false };
         if (!runningRef.current || cancelledRef.current) break;
         const now = Date.now();
         const similarity =
@@ -162,13 +182,31 @@ export function useFaceScan({
 
         setDebug({
           similarity,
-          blink: Boolean(frame.blinking),
+          blink: blinkInfo.blink || Boolean(frame.blinking),
           face: Boolean(frame.face),
           real: typeof frame.real === "number" ? frame.real : null,
+          fps: track?.fps ?? 0,
+          blinkScore: track?.avgBlink ?? 0,
         });
 
         if (stage === "scanning") {
           stageLabel = "scanning";
+          if (track && !track.ready) setMessage("Loading.");
+          else if (track && track.faces === 0) setMessage("Move closer.");
+          else if (track && track.faces > 1) setMessage("Only one person.");
+          else if (track && track.faces === 1) {
+            // centering check: landmark center
+            const lm = track.landmarks;
+            if (lm && lm.length > 0) {
+              const xs = lm.map((p) => p.x);
+              const ys = lm.map((p) => p.y);
+              const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+              const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+              if (Math.abs(cx - 0.5) > 0.18 || Math.abs(cy - 0.5) > 0.2) setMessage("Centre your face.");
+              else if (!blinkInfo.ready) setMessage("Loading.");
+              else setMessage("Blink now.");
+            }
+          }
           if (frame.face && frame.embedding?.length && !faceDetectedLogged) {
             faceDetectedLogged = true;
             console.log("face: face detected");
@@ -210,12 +248,12 @@ export function useFaceScan({
             setMessage(messageFor("blink", mode));
           }
         } else if (stage === "blink") {
-          if (frame.face && frame.blinking) {
+          if (frame.face && (blinkInfo.blink || frame.blinking)) {
             if (typeof frame.real === "number" && frame.real < 0.5) {
               setMessage("A photo or screen may be in front of the camera. Use the real camera.");
             } else {
               setPhase("saving");
-              setMessage(messageFor("saving", mode));
+              setMessage("Matching.");
               break;
             }
           }
@@ -286,8 +324,8 @@ export function useFaceScan({
         failuresRef.current = 0;
         setFailures(0);
         setPhase("success");
-        setMessage(messageFor("success", mode));
-        onDoneRef.current({ mode: "sign-in", user: res.user });
+        setMessage(`Welcome back, ${res.user.fullName}.`);
+        window.setTimeout(() => onDoneRef.current({ mode: "sign-in", user: res.user }), 900);
         return;
       }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DwellClicker } from "@/lib/gestures/dwell-clicker";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
+import { preloadFaceTracker } from "@/lib/face/face-tracker";
 import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
 
 export const FACE_DWELL_MS = 2000;
@@ -94,6 +95,7 @@ export function FaceAuthCard({
   const [voiceMsg, setVoiceMsg] = useState("");
   const [dwell, setDwell] = useState(0);
   const [showDebug, setShowDebug] = useState(false);
+  const [muted, setMuted] = useState(false);
   const scanBtnRef = useRef<HTMLButtonElement | null>(null);
   const dwellRef = useRef(new DwellClicker({ dwellMs: FACE_DWELL_MS, radiusPx: 18 }));
   const pointerRef = useRef<{ x: number; y: number; inside: boolean }>({
@@ -135,6 +137,26 @@ export function FaceAuthCard({
       onExhausted?.();
     }
   }, [phase, scan.message, onExhausted]);
+
+  // Preload the face tracker (MediaPipe) on page load.
+  useEffect(() => {
+    void preloadFaceTracker();
+  }, []);
+
+  // Speak status changes aloud unless muted.
+  useEffect(() => {
+    if (muted) return;
+    if (!scan.message) return;
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.cancel();
+      const utter = new SpeechSynthesisUtterance(scan.message);
+      synth.speak(utter);
+    } catch {
+      // ignore
+    }
+  }, [scan.message, muted]);
 
   // Focus the face card on load so one Enter or Space starts the scan.
   // No key trap: Tab moves on into the email and password form.
@@ -347,6 +369,9 @@ export function FaceAuthCard({
         </button>
       )}
 
+      <button type="button" className="auth-secondary-btn" onClick={() => setMuted((m) => !m)} aria-pressed={muted}>
+        {muted ? "Unmute voice" : "Mute voice"}
+      </button>
       <p className="face-privacy-line">{PRIVACY_LINE}</p>
       <p className="face-small" id="face-privacy">
         {DEVICE_LINE}
@@ -363,6 +388,8 @@ export function FaceAuthCard({
           <span>face: {scan.debug.face ? "yes" : "no"}</span>
           <span>anti-spoof: {scan.debug.real === null ? "n/a" : scan.debug.real.toFixed(3)}</span>
           <span>threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
+          <span>blink: {scan.debug.blinkScore.toFixed(2)}</span>
+          <span>fps: {scan.debug.fps}</span>
         </div>
       )}
     </section>
