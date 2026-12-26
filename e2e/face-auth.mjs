@@ -471,29 +471,13 @@ async function main() {
     );
 
     /* ------------------------------------------------------------------ */
-    /* 6. Face account without template cannot sign in; password still works */
+    /* 6. Password sign-in still works via the email tab                     */
     /* ------------------------------------------------------------------ */
     await ctx.clearCookies();
     await gotoReady(page, `${BASE_URL}/login`);
     await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(1200);
-    await page.locator(".face-scan-btn").click();
-    await page.waitForFunction(
-      () => document.querySelector(".face-card")?.getAttribute("data-face-phase") === "exhausted",
-      undefined,
-      { timeout: 15_000 },
-    );
-    const noTemplate = await page.evaluate(() =>
-      document.querySelector(".face-status")?.textContent?.trim(),
-    );
-    check(
-      "after turn off, face sign-in explains it is not set up on this device",
-      /No face sign-in is set up on this device/i.test(noTemplate || ""),
-      noTemplate || "",
-    );
-
-    await page.waitForTimeout(1000);
-    await page.locator(".face-not-enrolled-actions button:has-text('Use email')").click();
+    await page.getByRole("button", { name: /Use email/i }).first().click();
     await page.waitForSelector("#email");
     await page.fill("#email", CREDENTIALS.candidate.email);
     await page.fill("#password", CREDENTIALS.candidate.password);

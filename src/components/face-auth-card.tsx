@@ -121,7 +121,7 @@ export function FaceAuthCard({
     },
   });
 
-  const { start, busy, phase } = scan;
+  const { start, busy, phase, continueEnrolment } = scan;
 
   // Debug overlay is opt-in only: ?debug=face in the page URL.
   useEffect(() => {
@@ -255,12 +255,49 @@ export function FaceAuthCard({
         />
       </div>
 
+      {phase === "name" && (
+        <div className="face-name-field">
+          <label htmlFor="face-name-capture" className="sr-only">
+            Your name
+          </label>
+          <div className="face-name-row">
+            <input
+              id="face-name-capture"
+              className="face-name-input"
+              autoComplete="name"
+              placeholder="Your name"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+            />
+          </div>
+          <div className="face-not-enrolled-actions" role="group" aria-label="Name confirmation">
+            <button
+              type="button"
+              className="auth-submit auth-primary-btn"
+              onClick={() => continueEnrolment()}
+            >
+              Continue
+            </button>
+            <button
+              type="button"
+              className="auth-secondary-btn"
+              onClick={() => {
+                setFullName("");
+                continueEnrolment();
+              }}
+            >
+              Skip
+            </button>
+          </div>
+        </div>
+      )}
+
       <button
         type="button"
         ref={scanBtnRef}
         className="auth-submit auth-primary-btn face-scan-btn"
         onClick={() => void start()}
-        disabled={busy}
+        disabled={busy || phase === "name"}
         aria-describedby="face-status face-privacy"
         style={{ ["--face-dwell" as string]: `${Math.round(dwell * 100)}%` }}
       >
@@ -282,7 +319,7 @@ export function FaceAuthCard({
           <button
             type="button"
             className="auth-submit auth-primary-btn"
-            onClick={() => onCreateAccount?.()}
+            onClick={() => void start()}
           >
             Create an account
           </button>

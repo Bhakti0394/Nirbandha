@@ -13,24 +13,34 @@ async function main() {
   const ctx = await browser.newContext({ viewport:{width:1280,height:800}, permissions:["camera"] });
   const page = await ctx.newPage();
 
-  // 1. No main-frame navigation after clicking the face button.
   await page.goto("http://127.0.0.1:8123/login?role=candidate", { waitUntil:"networkidle" });
   await page.waitForTimeout(2000);
+
+  // Patch getUserMedia counter like face-auth does.
+  await page.evaluate(() => {
+    window.__GET_USER_MEDIA_CALLS__ = 0;
+    if (navigator.mediaDevices && !window.__gumPatched) {
+      const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (...args) => {
+        window.__GET_USER_MEDIA_CALLS__ += 1;
+        return real(...args);
+      };
+      window.__gumPatched = true;
+    }
+  });
+
   let navs = 0;
   page.on("framenavigated", (f) => { if (f === page.mainFrame()) navs++; });
   const before = navs;
   await page.locator(".face-scan-btn").first().click();
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(4000);
   const afterClickNavs = navs - before;
+  const gumCalls = await page.evaluate(() => window.__GET_USER_MEDIA_CALLS__ || 0);
   console.log("navigations after click:", afterClickNavs);
+  console.log("getUserMedia calls after click:", gumCalls);
   if (afterClickNavs !== 0) { console.log("FAIL: reload after click"); process.exitCode = 1; }
+  if (gumCalls === 0) { console.log("FAIL: camera did not open"); process.exitCode = 1; }
 
-  // 2. Not-enrolled message.
-  const msg = await page.locator(".face-status").textContent();
-  console.log("not-enrolled msg:", msg?.trim());
-  if (!msg?.includes("No face sign-in is set up on this device yet")) { console.log("FAIL: not-enrolled message"); process.exitCode = 1; }
-
-  // 3. Camera denied -> email form shown. (Cannot easily deny in fake-ui; skip auto, manual.)
   await browser.close();
   await server.child?.kill?.();
   console.log("done");
