@@ -6,7 +6,31 @@ export const CAPTURE_INTERVAL_MS = 220;
 export const CAPTURE_WINDOW_LIMIT = 16;
 /** Human\'s example uses 0.60 for real-face confidence; provisional, not a validated PAD operating point. */
 export const MIN_REAL_CONFIDENCE = 0.60;
-export const STEP_TIMEOUT_MS = 60_000;
+export const STEP_TIMEOUT_MS = 25_000;
+/** A complete capture gets a short, bounded opportunity to replace weak frames. */
+export const VERIFICATION_REFINEMENT_MS = 4_500;
+export const VERIFICATION_REFINEMENT_FRAMES = CAPTURE_WINDOW_LIMIT;
+export const FACE_MODEL_TIMEOUT_MS = 20_000;
+export const FACE_FRAME_TIMEOUT_MS = 6_000;
+
+/** Time out only read-only model operations; never pretend to cancel account creation. */
+export async function withFaceTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([work, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Face scanner timed out.")), timeoutMs);
+    })]);
+  } finally { if (timer !== undefined) clearTimeout(timer); }
+}
+
+export function verificationBudgetExpired(startedAt: number | null, now: number, extraFrames: number) {
+  return startedAt !== null && (now - startedAt >= VERIFICATION_REFINEMENT_MS || extraFrames >= VERIFICATION_REFINEMENT_FRAMES);
+}
+
+/** Capture percentage is not an authentication percentage. */
+export function captureProgress(sampleCount: number, elapsed: number) {
+  return Math.floor(100 * Math.max(0, Math.min(sampleCount / CAPTURE_FRAMES, elapsed / CAPTURE_MS, 1)));
+}
 export const LOCKOUT_MS = 10 * 60_000;
 
 export type CaptureSample = {

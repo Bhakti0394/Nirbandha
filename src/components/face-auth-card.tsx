@@ -173,10 +173,16 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
       {intro && <div className="face-portal-indicator face-portal-indicator--stage" data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"} aria-live="polite">
         <span className="face-portal-dot" />{success ? "Complete" : scan.active ? "Camera on" : cameraPending ? "Starting camera" : "Camera off"}
       </div>}
-      {scan.active && (
-        <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(scan.debug.quality)}>
-          <span style={{ width: scan.debug.quality + "%" }} />
-        </div>
+      {(scan.active || checking) && (
+        scan.phase === "checking" || scan.phase === "saving" ? (
+          <div className="face-capture-progress face-verification-progress" role="progressbar" aria-label={checking ? "Completing secure sign-in" : "Verifying face"} aria-valuetext={checking ? "Checking device proof and account" : "Capture complete; verification in progress"}>
+            <span />
+          </div>
+        ) : (
+          <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(scan.debug.quality)}>
+            <span style={{ width: scan.debug.quality + "%" }} />
+          </div>
+        )
       )}
 
       {canStart ? (
@@ -188,16 +194,16 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
           {intro && onUseEmail ? <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button> : null}
         </div>
       ) : null}
-      {intro && onUseEmail && !canStart && !success && (!failure || scan.phase === "already-enrolled") ? (
+      {intro && onUseEmail && !canStart && !success && !checking && (!failure || scan.phase === "already-enrolled") ? (
         <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button>
       ) : null}
       {cameraOn ? (
         <div className="face-scan-actions">
           <button type="button" className="auth-secondary-btn" onClick={scan.stop}><CameraOff size={18} aria-hidden="true" /> Turn camera off</button>
-          {scan.active ? <button type="button" className="auth-secondary-btn" onClick={scan.moreTime}>Need more time?</button> : null}
+          {scan.active && (scan.phase === "positioning" || scan.phase === "capturing") ? <button type="button" className="auth-secondary-btn" onClick={scan.moreTime}>Need more time?</button> : null}
         </div>
       ) : null}
-      {checking ? <p className="face-small">Finishing your request. Please wait.</p> : null}
+      
       {scan.phase === "not-enrolled" ? (
         <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn" onClick={onCreateAccount}>Create an account</button>
       ) : null}
@@ -214,7 +220,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
       <p className="face-privacy-line" id="face-privacy"><LockKeyhole size={15} aria-hidden="true" /> Face images and templates stay on this device.</p>
       {(showDebug || scan.phase === "error") && <details open={showDebug || undefined} className="face-diagnostic"><summary className="min-h-11 cursor-pointer text-sm">Scan diagnostics</summary><div className="face-debug" data-face-debug="true">
         <span data-face-debug-similarity="true">similarity: {scan.debug.similarity?.toFixed(3) ?? "n/a"}</span>
-        <span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span>
+        <span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span><span>capture time: {(scan.debug.elapsedMs / 1000).toFixed(1)}s</span><span>last inference: {scan.debug.inferenceMs}ms</span>
         <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>average: {scan.debug.realAverage?.toFixed(3) ?? "n/a"}</span><span>range: {scan.debug.realMin?.toFixed(3) ?? "n/a"}–{scan.debug.realMax?.toFixed(3) ?? "n/a"}</span><span>score samples: {scan.debug.realCount}</span><span>live threshold: {MIN_REAL_CONFIDENCE.toFixed(2)}</span><span>match threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
       </div></details>}
     </section>

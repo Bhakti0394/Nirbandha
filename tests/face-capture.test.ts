@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageEmbedding, evaluateCapture, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, LOCKOUT_MS, type CaptureSample } from "../src/lib/face/face-capture";
+import { averageEmbedding, evaluateCapture, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, LOCKOUT_MS, captureProgress, verificationBudgetExpired, VERIFICATION_REFINEMENT_MS, VERIFICATION_REFINEMENT_FRAMES, withFaceTimeout, type CaptureSample } from "../src/lib/face/face-capture";
 
 const samples = (embedding: number[], count = 8, real?: number): CaptureSample[] =>
   Array.from({ length: count }, () => ({ embedding, blinking: false, real }));
@@ -45,6 +45,20 @@ describe("face capture rules", () => {
     expect(evaluateCapture(inconsistent)).toBe("quality");
     expect(evaluateCapture([...weak.slice(0, 1), ...window.slice(1)])).toBe("liveness");
     expect(evaluateCapture(window.slice(1))).toBe("ready");
+  });
+  it("bounds weak verification by time and additional samples without accepting weak liveness", () => {
+    expect(verificationBudgetExpired(null, 60_000, 100)).toBe(false);
+    expect(verificationBudgetExpired(1_000, 1_000 + VERIFICATION_REFINEMENT_MS - 1, 0)).toBe(false);
+    expect(verificationBudgetExpired(1_000, 1_000 + VERIFICATION_REFINEMENT_MS, 0)).toBe(true);
+    expect(verificationBudgetExpired(1_000, 1_001, VERIFICATION_REFINEMENT_FRAMES)).toBe(true);
+    const captured = samples([1, 0], 16, 0.52).map((sample, i) => ({ ...sample, capturedAt: i * 230 }));
+    expect(captureProgress(captured.length, 3_450)).toBe(100);
+    expect(evaluateCapture(captured, [1, 0])).toBe("liveness");
+    expect(evaluateCapture(captured.map(sample => ({ ...sample, real: 0.92 })), [1, 0])).toBe("ready");
+  });
+  it("times out stalled scanner operations and passes through resolved results", async () => {
+    expect(await withFaceTimeout(Promise.resolve("ready"), 100)).toBe("ready");
+    await expect(withFaceTimeout(new Promise<never>(() => {}), 10)).rejects.toThrow("Face scanner timed out.");
   });
   it("pauses after three failed attempts, keeps the pause and resets after expiry", () => {
     let state = { failures: 0, until: 0 };

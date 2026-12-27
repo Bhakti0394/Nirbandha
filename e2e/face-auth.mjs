@@ -2,7 +2,7 @@
  * Playwright verification for face-first sign-in and sign-up.
  *
  * Uses a fake camera and a mocked face matcher. The matcher mock replaces only
- * the model output (embedding + blink); storage, server calls and UI are real.
+ * the model output (embedding + passive liveness); storage, server calls and UI are real.
  *
  * Run: node e2e/face-auth.mjs
  */
@@ -57,6 +57,7 @@ async function prepareContext(context) {
             face: cfg.face !== false,
             embedding: cfg.embedding || match,
             blinking: cfg.blink === true,
+            real: typeof cfg.real === "number" ? cfg.real : 0.92,
           };
         },
       };
@@ -346,6 +347,26 @@ async function main() {
     await gotoReady(page, `${BASE_URL}/login`);
     await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(1200);
+    // A perfect identity match with weak liveness must stop promptly, never sign in.
+    await page.evaluate((match) => {
+      window.__FACE_TEST_CFG__ = { embedding: match, face: true, real: 0.52 };
+    }, MATCH_EMBEDDING);
+    const weakStarted = Date.now();
+    await page.locator(".face-scan-btn").click();
+    let weakRejected = true;
+    try {
+      await page.waitForSelector('[data-face-phase="error"]', { timeout: 15000 });
+    } catch { weakRejected = false; }
+    const weakState = await page.evaluate(() => ({
+      path: location.pathname,
+      cameraOff: !document.querySelector(".face-preview-video")?.srcObject,
+      message: document.querySelector("[data-face-message]")?.textContent || "",
+    }));
+    check("weak liveness stops promptly without a session, even with matching identity",
+      weakRejected && weakState.path === "/login" && weakState.cameraOff &&
+      /live face/i.test(weakState.message) && Date.now() - weakStarted < 15000,
+      JSON.stringify(weakState));
+    if (!weakRejected) throw new Error("Weak face capture did not terminate.");
     // A different face: orthogonal template, so no match.
     await page.evaluate((other) => {
       window.__FACE_TEST_CFG__ = { embedding: other, face: true, blink: false };

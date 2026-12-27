@@ -82,13 +82,15 @@ async function createEngine(): Promise<FaceEngine> {
       antispoof: { enabled: true, skipFrames: 0, skipTime: 0 },
       liveness: { enabled: false },
     },
-    gesture: { enabled: true },
+    // Passive liveness uses the classifier, not blink/gesture recognition.
+    gesture: { enabled: false },
     body: { enabled: false },
     hand: { enabled: false },
     object: { enabled: false },
     segmentation: { enabled: false },
   });
   await human.load();
+  let detectionInProgress = false;
 
   return {
     async detect(video) {
@@ -96,7 +98,12 @@ async function createEngine(): Promise<FaceEngine> {
       if (seam && typeof seam.detect === "function") {
         return seam.detect(video);
       }
-      const result = await human.detect(video);
+      // A timeout or cancelled scan cannot start overlapping inference on this model.
+      if (detectionInProgress) throw new Error("Face scanner is finishing an earlier frame.");
+      detectionInProgress = true;
+      let result: Awaited<ReturnType<typeof human.detect>>;
+      try { result = await human.detect(video); }
+      finally { detectionInProgress = false; }
       const faces = result.face ?? [];
       const face = faces[0];
       if (!face || faces.length !== 1) return { face: false, faces: faces.length, blinking: false };
