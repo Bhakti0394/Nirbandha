@@ -1,5 +1,5 @@
 import { Check, CameraOff, LockKeyhole, Mic, ScanFace } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
 import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
@@ -94,13 +94,14 @@ function FaceMesh({ landmarks }: { landmarks: { x: number; y: number }[] }) {
   return <canvas ref={ref} width={640} height={480} className="face-live-mesh" aria-hidden="true" />;
 }
 
-export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, onSignIn }: {
+export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, onSignIn, intro }: {
   mode: "login" | "register";
   redirect?: string | undefined;
   onExhausted?: () => void;
   onCreateAccount?: () => void;
   onUseEmail?: () => void;
   onSignIn?: () => void;
+  intro?: ReactNode;
 }) {
   const { setAuthUser } = useAuth();
   const [fullName, setFullName] = useState("");
@@ -143,6 +144,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
     : "Your face is processed on this device. Add email and password later for recovery.");
   return (
     <section className="face-card face-unlock-panel" aria-labelledby="face-card-heading" data-face-card={mode} data-face-phase={scan.phase}>
+      {intro && <div className="auth-face-intro">{intro}</div>}
       <h3 id="face-card-heading" className="sr-only">{mode === "login" ? "Face unlock" : "Create an account with Face unlock"}</h3>
       {mode === "register" && !scan.busy && (
         <div className="face-name-field">
@@ -155,10 +157,10 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         </div>
       )}
 
-      <div className="face-portal" data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"}>
+      <div className="face-portal" data-illustration={!scan.active && !success ? "true" : "false"} data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"}>
         <video ref={scan.videoRef} className="face-preview-video face-video" muted playsInline aria-hidden="true" data-face-active={scan.active ? "true" : "false"} />
         {scan.active ? <FaceMesh landmarks={scan.landmarks} /> : (
-          <div className="face-portal-icon" aria-hidden="true">{success ? <Check size={62} strokeWidth={1.5} /> : <ScanFace size={68} strokeWidth={1.3} />}</div>
+          <div className="face-portal-icon" aria-hidden="true">{success ? <Check size={62} strokeWidth={1.5} /> : <><ScanFace className="face-illustration-fallback" size={68} strokeWidth={1.3} /><span className="face-illustration-art" /><span className="face-illustration-sweep" /></>}</div>
         )}
         <div className="face-corners" aria-hidden="true"><i/><i/><i/><i/></div>
         {scan.active ? <span className="face-scan-line" aria-hidden="true" /> : null}

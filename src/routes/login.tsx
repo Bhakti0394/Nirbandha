@@ -8,6 +8,7 @@ import { readSession } from "@/lib/auth.functions";
 import { FeatureIcon } from "@/components/auth-screen";
 import { AuthStage } from "@/components/auth-stage";
 import { FaceAuthCard } from "@/components/face-auth-card";
+import "@/components/auth-emerald.css";
 
 import {
   requestPasswordReset,
@@ -607,15 +608,17 @@ function LoginPage() {
     </form>
   );
 
+  const showFace = showRoleTabs && method === "face" && faceAllowed;
   return (
-    <AuthStage heading={heading} topAction={topAction} footer={footer}>
-      {showRoleTabs ? roleTabs : null}
-      {methodTabs}
+    <AuthStage heading={heading} topAction={topAction} footer={footer} headingInContent={showFace}>
+      {!showFace && showRoleTabs ? roleTabs : null}
+      {!showFace ? methodTabs : null}
 
-      {showRoleTabs && method === "face" && faceAllowed ? (
+      {showFace ? (
         <FaceAuthCard
           key={mode + ":" + role}
           mode={mode === "register" ? "register" : "login"}
+          intro={<><h2 id="auth-heading" className="auth-title">{heading}</h2>{roleTabs}{methodTabs}</>}
           onUseEmail={() => setMethod("email")}
           onCreateAccount={() => {
             setRole("candidate");
