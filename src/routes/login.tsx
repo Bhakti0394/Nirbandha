@@ -166,8 +166,8 @@ function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [method, setMethod] = useState<"face" | "email">("face");
-  const [faceExhausted, setFaceExhausted] = useState(false);
+  const [method, setMethod] = useState<"face" | "email">(initialRole === "employer" ? "email" : "face");
+  const [faceNotice, setFaceNotice] = useState("");
 
   // Keep role and mode in sync with the URL search params.
   useEffect(() => {
@@ -186,6 +186,16 @@ function LoginPage() {
     }
     navigate({ to: user.role === "employer" ? "/employer" : "/dashboard" });
   }, [user, redirect, navigate]);
+
+  useEffect(() => {
+    if (mode === "register" && role === "employer") setMethod("email");
+  }, [mode, role]);
+
+  useEffect(() => {
+    if (method !== "email" || (mode !== "login" && mode !== "register")) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById("email")?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [method, mode]);
 
   // Auto-fill remembered email
   useEffect(() => {
@@ -363,32 +373,33 @@ function LoginPage() {
           : "Welcome back.";
   const errorId = error ? "auth-error" : undefined;
   const switchMode = (next: "login" | "register") => {
-    setFaceExhausted(false);
+    setFaceNotice("");
     setMode(next);
     setError("");
     setSuccessMsg("");
   };
 
   const showRoleTabs = mode === "login" || mode === "register";
-  const methodTabs = showRoleTabs ? (
+  const faceAllowed = !(mode === "register" && role === "employer");
+  const methodTabs = showRoleTabs && faceAllowed ? (
     <div className="auth-method" role="group" aria-label="Sign in method">
       <button
         type="button"
         className="auth-method-btn"
         aria-pressed={method === "face"}
         onClick={() => {
-          setFaceExhausted(false);
+          setFaceNotice("");
           setMethod("face");
         }}
       >
-        Use my face
+        Face unlock
       </button>
       <button
         type="button"
         className="auth-method-btn"
         aria-pressed={method === "email"}
         onClick={() => {
-          setFaceExhausted(false);
+          setFaceNotice("");
           setMethod("email");
         }}
       >
@@ -416,7 +427,7 @@ function LoginPage() {
         type="button"
         className="auth-tab"
         aria-pressed={role === "employer"}
-        onClick={() => setRole("employer")}
+        onClick={() => { setRole("employer"); setMethod("email"); setFaceNotice(""); }}
       >
         <TabEmployer />
         {mode === "register" ? "I'm hiring" : "Employer portal"}
@@ -453,11 +464,7 @@ function LoginPage() {
       <button type="button" className="auth-stage-small" onClick={() => switchMode("login")}>
         Sign in
       </button>
-    ) : (
-      <a className="auth-stage-small" href={`/login?role=${role}`}>
-        Sign in
-      </a>
-    );
+    ) : null;
 
   const passwordField = (
     <div className="auth-field">
@@ -531,7 +538,7 @@ function LoginPage() {
           </div>
         </div>
       )}
-      {roleTabs}
+      {faceNotice ? <p className="auth-helper" role="status">{faceNotice}</p> : null}
       {mode === "register" && role === "employer" && (
         <div className="auth-field">
           <label htmlFor="company-name" className="sr-only">
@@ -602,22 +609,28 @@ function LoginPage() {
 
   return (
     <AuthStage heading={heading} topAction={topAction} footer={footer}>
+      {showRoleTabs ? roleTabs : null}
       {methodTabs}
 
-      {showRoleTabs && method === "face" && (
+      {showRoleTabs && method === "face" && faceAllowed ? (
         <FaceAuthCard
+          key={mode + ":" + role}
           mode={mode === "register" ? "register" : "login"}
-          redirect={redirect}
-          onExhausted={() => setFaceExhausted(true)}
+          onExhausted={() => {
+            setFaceNotice("Face unlock is paused. Continue with email.");
+            setMethod("email");
+          }}
+          onUseEmail={() => setMethod("email")}
           onCreateAccount={() => {
-            setFaceExhausted(false);
+            setRole("candidate");
             setMethod("face");
             switchMode("register");
           }}
+          onSignIn={() => switchMode("login")}
         />
-      )}
+      ) : null}
 
-      {showRoleTabs && (method === "email" || faceExhausted) && emailForm}
+      {showRoleTabs && (method === "email" || !faceAllowed) ? emailForm : null}
 
       {/* Password Reset Workflow */}
       {mode === "forgot_password" && (

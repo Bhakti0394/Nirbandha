@@ -10,7 +10,7 @@ import { useFaceScan } from "@/lib/face/use-face-scan";
 
 const PRIVACY_LINE = "Your face stays on this device. Nirbandha's server never sees it.";
 
-/** "Face sign-in on this device" settings, shared by the profile and Make it work for me panel. */
+/** "Face unlock on this device" settings, shared by the profile and Make it work for me panel. */
 export function FaceSignInSettings() {
   const { user } = useAuth();
   const statusFn = useServerFn(faceStatus);
@@ -42,16 +42,17 @@ export function FaceSignInSettings() {
 
   const scan = useFaceScan({
     mode: "enroll",
+    accountId: user?.id,
     onDone: () => {
       setNote("Face sign-in is on for this device.");
       void load();
     },
   });
 
-  const onForDevice = Boolean(template?.embedding?.length && template.deviceKey && activeKeys > 0);
+  const onForDevice = Boolean(template?.embedding?.length && template.deviceKey && String(template.userId) === String(user?.id) && activeKeys > 0);
 
   const turnOff = async () => {
-    setNote("Turning off face sign-in.");
+    setNote("Turning off Face unlock.");
     await turnOffFaceUnlock({
       store: getFaceStore(),
       revoke: (deviceKey) => revokeFn({ data: { deviceKey } }),
@@ -67,7 +68,7 @@ export function FaceSignInSettings() {
     return (
       <section className="face-settings" aria-labelledby="face-settings-heading">
         <h3 id="face-settings-heading" className="face-settings-title">
-          Face sign-in on this device
+          Face unlock on this device
         </h3>
         <p className="face-small">Sign in, then turn on face sign-in in your profile.</p>
         <p className="face-small">{PRIVACY_LINE}</p>
@@ -84,14 +85,14 @@ export function FaceSignInSettings() {
       <div className="face-settings-head">
         <ScanFace className="size-5" aria-hidden="true" />
         <h3 id="face-settings-heading" className="face-settings-title">
-          Face sign-in on this device
+          Face unlock on this device
         </h3>
         <span className="face-settings-state" data-face-state={onForDevice ? "on" : "off"}>
           {loading ? "Checking" : onForDevice ? "On" : "Off"}
         </span>
       </div>
       <p className="face-small">
-        Use a face scan and one blink to sign in on this device. Matching runs in your browser. This
+        Look at the camera to sign in on this device. Matching runs in your browser. This
         is a convenience sign-in for this device, not a bank-grade check.
       </p>
       <p className="face-small">{PRIVACY_LINE}</p>
@@ -100,15 +101,15 @@ export function FaceSignInSettings() {
         profile.
       </p>
 
-      {!scan.busy && scan.phase !== "success" && (
+      {!scan.busy && (
         <div className="face-settings-actions">
           {!onForDevice ? (
             <button
               type="button"
               className="face-settings-btn face-settings-btn--primary"
-              onClick={() => void scan.start()}
+              onClick={() => { setNote(""); void scan.start(); }}
             >
-              Turn on face sign-in
+              Turn on Face unlock
             </button>
           ) : (
             <button
@@ -122,8 +123,8 @@ export function FaceSignInSettings() {
         </div>
       )}
 
-      {scan.busy && (
-        <div className="face-stage">
+      {
+        <div className="face-stage" style={{ display: scan.busy ? "flex" : "none" }}>
           <div className="face-ring face-ring--static" aria-hidden="true">
             <ScanFace className="size-8" />
           </div>
@@ -136,10 +137,11 @@ export function FaceSignInSettings() {
             aria-hidden="true"
           />
         </div>
-      )}
+      }
+      {scan.active || scan.phase === "starting" ? <div className="face-settings-actions"><button type="button" className="face-settings-btn" onClick={scan.stop}>Turn camera off</button>{scan.active ? <button type="button" className="face-settings-btn" onClick={scan.moreTime}>Need more time?</button> : null}</div> : null}
 
       <p className="face-status" role="status" aria-live="polite" data-face-message="true">
-        {scan.message || note}
+        {scan.busy ? scan.message : note || scan.message}
       </p>
     </section>
   );
