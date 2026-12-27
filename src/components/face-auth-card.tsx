@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
 import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
+import { MIN_REAL_CONFIDENCE } from "@/lib/face/face-capture";
 import "./face-unlock.css";
 
 function VoiceNameButton({
@@ -198,11 +199,11 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         Read steps aloud
       </label>
       <p className="face-privacy-line" id="face-privacy"><LockKeyhole size={15} aria-hidden="true" /> Face images and templates stay on this device.</p>
-      {showDebug && <div className="face-debug" data-face-debug="true">
+      {(showDebug || scan.phase === "error") && <details open={showDebug || undefined} className="face-diagnostic"><summary className="min-h-11 cursor-pointer text-sm">Scan diagnostics</summary><div className="face-debug" data-face-debug="true">
         <span data-face-debug-similarity="true">similarity: {scan.debug.similarity?.toFixed(3) ?? "n/a"}</span>
         <span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span>
-        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
-      </div>}
+        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>average: {scan.debug.realAverage?.toFixed(3) ?? "n/a"}</span><span>range: {scan.debug.realMin?.toFixed(3) ?? "n/a"}–{scan.debug.realMax?.toFixed(3) ?? "n/a"}</span><span>score samples: {scan.debug.realCount}</span><span>live threshold: {MIN_REAL_CONFIDENCE.toFixed(2)}</span><span>match threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
+      </div></details>}
     </section>
   );
 }

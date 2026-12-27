@@ -4,7 +4,7 @@ import { closeCamera, loadFaceEngine, openCamera, type FaceFrame } from "./face-
 import { cosineSimilarity, FACE_MATCH_THRESHOLD } from "./face-match";
 import { getFaceStore, type FaceTemplate } from "./face-store";
 import { readDeviceAttempts, writeDeviceAttempts, lockoutMessage } from "./face-attempts";
-import { averageEmbedding, evaluateCapture, matchesCapture, recordFailure, CAPTURE_INTERVAL_MS, CAPTURE_WINDOW_LIMIT, CAPTURE_FRAMES, CAPTURE_MS, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
+import { averageEmbedding, evaluateCapture, matchesCapture, passiveEvidence, recordFailure, CAPTURE_INTERVAL_MS, CAPTURE_WINDOW_LIMIT, CAPTURE_FRAMES, CAPTURE_MS, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
 import { faceChallenge, faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
 import { createDeviceProofKey, signDeviceChallenge } from "./device-proof";
 import type { AuthUser } from "@/lib/auth.functions";
@@ -17,7 +17,7 @@ export type FaceScanDone =
   | { mode: "enroll"; userId: string | number };
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-const emptyDebug = { similarity: null as number | null, face: false, real: null as number | null, frames: 0, quality: 0 };
+const emptyDebug = { similarity: null as number | null, face: false, real: null as number | null, realAverage: null as number | null, realMin: null as number | null, realMax: null as number | null, realCount: 0, frames: 0, quality: 0 };
 
 function frameIssue(frame: FaceFrame) {
   if ((frame.faces ?? 0) > 1) return "Only one person in the camera, please.";
@@ -209,14 +209,16 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
         let samples: CaptureSample[] = [];
         let lastVideoTime = -1;
         let lastSampleAt = 0;
+        let lastInferenceAt = 0;
         let issue = "We couldn't see a clear face. Adjust the camera and try again.";
         while (current()) {
           if (Date.now() > deadline.current) {
             finish("error", issue);
             return null;
           }
-          if (video.currentTime === lastVideoTime || video.readyState < 2) { await pause(75); continue; }
+          if (video.currentTime === lastVideoTime || video.readyState < 2 || Date.now() - lastInferenceAt < CAPTURE_INTERVAL_MS) { await pause(75); continue; }
           lastVideoTime = video.currentTime;
+          lastInferenceAt = Date.now();
           let frame: FaceFrame;
           try { frame = await engine.detect(video); } catch {
             finish("error", "The face scanner could not read the camera. Try again.");
@@ -236,11 +238,12 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
             samples.push({ embedding: frame.embedding, blinking: frame.blinking, real: frame.real, capturedAt: lastSampleAt });
             if (samples.length > CAPTURE_WINDOW_LIMIT) samples.shift();
             const evaluation = evaluateCapture(samples, expected);
+            const evidence = passiveEvidence(samples);
             const elapsed = lastSampleAt - (samples[0]?.capturedAt ?? lastSampleAt);
             setPhase(evaluation === "collecting" ? "capturing" : "checking");
             const progress = Math.min(samples.length / CAPTURE_FRAMES, elapsed / CAPTURE_MS, 1);
             setDebug({ face: true, frames: samples.length, quality: evaluation === "ready" ? 100 : Math.min(95, progress * 100),
-              real: frame.real ?? null, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
+              real: frame.real ?? null, realAverage: evidence.antispoof, realMin: evidence.min, realMax: evidence.max, realCount: evidence.scoreCount, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
             if (evaluation === "ready") return samples;
             if (evaluation === "liveness") {
               issue = samples.some(sample => typeof sample.real === "number")
@@ -263,7 +266,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       stage = "capture";
       const first = await capture("Look toward the camera whenever you're ready.");
       if (!first || !current()) return;
-      const embedding = averageEmbedding(first);
+      let embedding = averageEmbedding(first);
       if (!embedding) { mismatch(); return; }
       setPhase("checking");
       if (mode === "sign-in") {
@@ -281,10 +284,15 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           finish("already-enrolled", existing ? "This face is already linked to an account. Sign in instead." : "This device already has Face unlock. Use email or sign in to the existing account.");
           return;
         }
+        // Include all independently verified windows in the final enrollment template.
+        const enrollmentSamples = [...first];
         for (let i = 1; i <= 2; i += 1) {
           const verification = await capture("Confirming your face (" + i + " of 2).", embedding);
           if (!verification || !current()) return;
+          enrollmentSamples.push(...verification);
         }
+        embedding = averageEmbedding(enrollmentSamples);
+        if (!embedding) { mismatch(); return; }
       }
       if (!current()) return;
       finishCamera();

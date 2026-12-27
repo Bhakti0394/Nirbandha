@@ -4,6 +4,8 @@ export const CAPTURE_FRAMES = 8;
 export const CAPTURE_MS = 2_000;
 export const CAPTURE_INTERVAL_MS = 220;
 export const CAPTURE_WINDOW_LIMIT = 16;
+/** Human\'s example uses 0.60 for real-face confidence; provisional, not a validated PAD operating point. */
+export const MIN_REAL_CONFIDENCE = 0.60;
 export const STEP_TIMEOUT_MS = 60_000;
 export const LOCKOUT_MS = 10 * 60_000;
 
@@ -37,10 +39,10 @@ export function passiveEvidence(samples: readonly CaptureSample[]) {
   const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
   // Missing scores fail closed; movement or blinking is never a substitute for the ML model.
   const adequate = scores.length >= CAPTURE_FRAMES && scores.length >= Math.ceil(samples.length * 0.8);
-  const positive = adequate && avg !== null && avg >= 0.65 &&
-    scores.filter((v) => v >= 0.6).length >= Math.ceil(scores.length * 0.75) &&
+  const positive = adequate && avg !== null && avg >= MIN_REAL_CONFIDENCE &&
+    scores.filter((v) => v >= MIN_REAL_CONFIDENCE).length >= Math.ceil(scores.length * 0.75) &&
     scores.every((v) => v >= 0.35);
-  return { positive, suspicious: scores.some((v) => v < 0.35) || (avg !== null && avg < 0.5), antispoof: avg };
+  return { positive, suspicious: scores.some((v) => v < 0.35) || (avg !== null && avg < 0.5), antispoof: avg, scoreCount: scores.length, min: scores.length ? Math.min(...scores) : null, max: scores.length ? Math.max(...scores) : null };
 }
 
 export function matchesCapture(samples: readonly CaptureSample[], template: readonly number[], threshold = FACE_MATCH_THRESHOLD) {

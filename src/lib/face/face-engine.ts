@@ -68,16 +68,18 @@ async function createEngine(): Promise<FaceEngine> {
   const human = new Human({
     modelBasePath: MODEL_BASE,
     backend: "wasm",
+    // Authentication needs fresh detections, rather than the library\'s video-result cache.
+    cacheSensitivity: 0,
     face: {
       enabled: true,
-      detector: { modelPath: "blazeface.json", maxDetected: 2, minConfidence: 0.75 },
+      detector: { modelPath: "blazeface.json", maxDetected: 2, minConfidence: 0.75, skipFrames: 0, skipTime: 0 },
       mesh: { enabled: true },
-      description: { enabled: true, minConfidence: 0.5, skipFrames: 0 },
+      description: { enabled: true, minConfidence: 0.5, skipFrames: 0, skipTime: 0 },
       emotion: { enabled: false },
       iris: { enabled: false },
       gear: { enabled: false },
       // Built-in anti-spoof model (antispoof.json/bin, 861,811 bytes).
-      antispoof: { enabled: true },
+      antispoof: { enabled: true, skipFrames: 0, skipTime: 0 },
       liveness: { enabled: false },
     },
     gesture: { enabled: true },

@@ -28,6 +28,9 @@ describe("face capture rules", () => {
     expect(passiveEvidence(samples([1, 0])).positive).toBe(false);
     expect(passiveEvidence(samples([1, 0], 3, 0.9)).positive).toBe(false);
     expect(passiveEvidence(samples([1, 0], 8, 0.55)).positive).toBe(false);
+    expect(passiveEvidence(samples([1, 0], 8, 0.62)).positive).toBe(true);
+    const negative = [...samples([1, 0], 7, 0.8), ...samples([1, 0], 1, 0.2)];
+    expect(passiveEvidence(negative).positive).toBe(false);
     expect(passiveEvidence(samples([1, 0]).map(sample => ({ ...sample, blinking: true }))).positive).toBe(false);
   });
   it("waits for a complete consistent live capture instead of rejecting a single poor frame", () => {
