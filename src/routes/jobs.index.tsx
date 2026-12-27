@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { JobCard } from "@/components/job-card";
+import { SemanticJobRecommendations } from "@/components/semantic-job-recommendations";
 import { JobFeaturedCard } from "@/components/job-featured-card";
 import { JobSearchBar } from "@/components/job-search-bar";
 import { ArchPanel } from "@/components/arch-panel";
@@ -884,6 +885,7 @@ function JobsPage() {
             </div>
           ) : (
             <>
+              <SemanticJobRecommendations jobs={results} profile={profile} />
               {featured ? (
                 <JobFeaturedCard
                   job={featured}

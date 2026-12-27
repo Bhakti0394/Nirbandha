@@ -1,0 +1,11 @@
+# Candidate-side AI job recommendations
+
+On Jobs, select **Analyze my job matches**. This feature is opt-in and requires a signed-in account and the existing server-side GEMINI_API_KEY. It analyzes the first 10 jobs in the current filtered/accessibility-sorted results. No ordinary result is hidden or reordered. The match panel ranks only that shortlist, with score and supporting skill pairs.
+
+Gemini 2.5 Flash receives up to 40 saved skill labels and up to 20 required and 20 preferred skill labels per job (not raw resume, name, contact information, disability identity, or access preferences). It returns only zero-based skill relationship indices. The validated relationships add full credit for equivalent skills and half credit for transferable skills. The existing scores for experience, work mode/location, career interests and education remain deterministic; raw resume is used only by the existing local matcher. Direct matches are preserved, inferred evidence is labelled, and partial credit does not remove a missing skill.
+
+The accessibility Passport stays separate and uses employer-stated met / not met / unknown outcomes. The recommendation is advisory for the job seeker, not an employer screening or hiring decision. Gemini does not infer workplace accommodations or disability.
+
+The server validates the request, authenticates and rate-limits requests, validates every response, uses a 25-second timeout and bounded 10-minute in-memory cache scoped to the signed-in user and request. API errors, missing credentials, auth failure, and invalid output return an explicitly labelled rule-based fallback. No new environment variables or dependencies.
+
+Run: npm test -- tests/semantic-matching.test.ts tests/matching.test.ts tests/passport.test.ts and npm run typecheck. To verify live Gemini, sign in, set profile skills (e.g. Vue, SQL), choose jobs with related but not identical requirements, click Analyze my job matches and verify the source, inferred evidence and fallback behavior. Confirm Passport results remain unchanged and try again without the API key.
