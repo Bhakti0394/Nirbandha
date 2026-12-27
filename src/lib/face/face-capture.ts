@@ -30,12 +30,14 @@ export function captureComplete(samples: readonly CaptureSample[], elapsed: numb
 /** Passive signals only. No specific movement or blink is requested. A clearly
  * negative anti-spoof result is not overridden by similarity alone. */
 export function passiveEvidence(samples: readonly CaptureSample[]) {
-  const scores = samples.map((sample) => sample.real).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const scores = samples.map((sample) => sample.real).filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1);
   const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
-  const centers = samples.flatMap((sample) => sample.center ? [sample.center] : []);
-  const first = centers[0];
-  const movement = first ? centers.some((point) => Math.hypot(point.x - first.x, point.y - first.y) > 0.015) : false;
-  return { positive: (avg !== null && avg >= 0.5) || movement || samples.some((v) => v.blinking), suspicious: avg !== null && avg < 0.5, antispoof: avg };
+  // Missing scores fail closed; movement or blinking is never a substitute for the ML model.
+  const adequate = scores.length >= CAPTURE_FRAMES && scores.length >= Math.ceil(samples.length * 0.8);
+  const positive = adequate && avg !== null && avg >= 0.65 &&
+    scores.filter((v) => v >= 0.6).length >= Math.ceil(scores.length * 0.75) &&
+    scores.every((v) => v >= 0.35);
+  return { positive, suspicious: scores.some((v) => v < 0.35) || (avg !== null && avg < 0.5), antispoof: avg };
 }
 
 export function matchesCapture(samples: readonly CaptureSample[], template: readonly number[], threshold = FACE_MATCH_THRESHOLD) {

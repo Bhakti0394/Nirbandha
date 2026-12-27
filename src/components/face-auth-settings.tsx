@@ -49,7 +49,7 @@ export function FaceSignInSettings() {
     },
   });
 
-  const onForDevice = Boolean(template?.embedding?.length && template.deviceKey && String(template.userId) === String(user?.id) && activeKeys > 0);
+  const onForDevice = Boolean(template?.embedding?.length && template.deviceKey && template.privateKey && String(template.userId) === String(user?.id) && activeKeys > 0);
 
   const turnOff = async () => {
     setNote("Turning off Face unlock.");

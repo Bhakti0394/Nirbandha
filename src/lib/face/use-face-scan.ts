@@ -4,7 +4,8 @@ import { closeCamera, loadFaceEngine, openCamera, type FaceFrame } from "./face-
 import { cosineSimilarity, FACE_MATCH_THRESHOLD } from "./face-match";
 import { getFaceStore } from "./face-store";
 import { averageEmbedding, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
-import { faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
+import { faceChallenge, faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
+import { createDeviceProofKey, signDeviceChallenge } from "./device-proof";
 import type { AuthUser } from "@/lib/auth.functions";
 
 export type FaceScanMode = "sign-in" | "sign-up" | "enroll";
@@ -36,6 +37,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
   onExhausted?: () => void;
 }) {
   const signInFn = useServerFn(faceSignIn);
+  const challengeFn = useServerFn(faceChallenge);
   const registerFn = useServerFn(faceRegister);
   const enrollFn = useServerFn(faceEnrollDevice);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -159,6 +161,10 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           return;
         }
       }
+      if (mode === "sign-in" && !template?.privateKey) {
+        finish("error", "This Face unlock enrollment needs an upgrade. Sign in with email, then turn on Face unlock in your profile.");
+        return;
+      }
       // The current storage is single-account. Never silently overwrite an existing account.
       if (mode === "enroll" && template?.deviceKey && String(template.userId) !== String(accountId)) {
         finish("error", "Face unlock belongs to another account on this device. Sign in to that account to remove it first.");
@@ -183,12 +189,15 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
         setMessage(label);
         let samples: CaptureSample[] = [];
         let firstAt = 0;
+        let lastVideoTime = -1;
         let issue = "No face seen. Try again or use email.";
         while (current()) {
           if (Date.now() > deadline.current) {
             finish("error", issue + " Try again or use email.");
             return null;
           }
+          if (video.currentTime === lastVideoTime || video.readyState < 2) { await pause(75); continue; }
+          lastVideoTime = video.currentTime;
           let frame: FaceFrame;
           try { frame = await engine.detect(video); } catch {
             finish("error", "The face scanner could not read the camera. Try again or use email.");
@@ -232,10 +241,13 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       const embedding = averageEmbedding(first);
       if (!embedding) { mismatch(); return; }
       setPhase("checking");
+      if (!passiveEvidence(first).positive) {
+        if (mode === "sign-in") { mismatch(); return; }
+        finish("error", "We could not confirm a live face. Try better lighting or use email.");
+        return;
+      }
       if (mode === "sign-in") {
-        const signal = passiveEvidence(first);
-        const threshold = signal.positive ? FACE_MATCH_THRESHOLD : FACE_MATCH_THRESHOLD + 0.08;
-        if (signal.suspicious || !matchesCapture(first, template!.embedding, threshold)) { mismatch(); return; }
+        if (!matchesCapture(first, template!.embedding)) { mismatch(); return; }
       } else {
         if (mode === "sign-up" && template?.deviceKey) {
           const existing = cosineSimilarity(embedding, template.embedding) >= FACE_MATCH_THRESHOLD;
@@ -246,8 +258,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           const verification = await capture("Checking your scan (" + i + " of 2).");
           if (!verification || !current()) return;
           const evidence = passiveEvidence(verification);
-          if (evidence.suspicious || !matchesCapture(verification, embedding,
-            evidence.positive ? FACE_MATCH_THRESHOLD : FACE_MATCH_THRESHOLD + 0.08)) { mismatch(); return; }
+          if (!evidence.positive || !matchesCapture(verification, embedding)) { mismatch(); return; }
         }
       }
       if (!current()) return;
@@ -256,7 +267,13 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       setMessage(mode === "sign-up" ? "Creating your account." : "Finishing Face unlock.");
       stage = "server";
       if (mode === "sign-in") {
-        const res = await signInFn({ data: { deviceKey: template!.deviceKey! } });
+        const deviceKey = template!.deviceKey!;
+        const request = await challengeFn({ data: { deviceKey } });
+        if (!current()) return;
+        if (!request.ok || !request.challenge) { finish("error", "Device verification is unavailable. Use email and re-enroll."); return; }
+        const signature = await signDeviceChallenge(template!.privateKey!, request.challenge);
+        if (!current()) return;
+        const res = await signInFn({ data: { deviceKey, challenge: request.challenge, signature } });
         if (!current()) return;
         if (!res.ok || !res.user) { finish("error", "Face unlock is unavailable. Sign in with email."); return; }
         const user = res.user;
@@ -271,17 +288,19 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
         }, 900);
         return;
       }
+      const proof = await createDeviceProofKey();
+      if (!current()) return;
       if (mode === "sign-up") {
-        const res = await registerFn({ data: { fullName: fullName?.trim() || "Nirbandha member" } });
+        const res = await registerFn({ data: { fullName: fullName?.trim() || "Nirbandha member", publicKey: proof.publicKey } });
         if (!current()) return;
         if (!res.ok || !res.user || !res.deviceKey) { finish("error", "Could not create your account. Use email."); return; }
-        await store.set({ embedding, userId: res.user.id, deviceKey: res.deviceKey, createdAt: new Date().toISOString() });
+        await store.set({ embedding, userId: res.user.id, deviceKey: res.deviceKey, privateKey: proof.privateKey, createdAt: new Date().toISOString() });
         if (!current()) return;
         finish("success", "Your account is ready. Add email and password in your profile to recover it.");
         onDoneRef.current({ mode: "sign-up", user: res.user });
         return;
       }
-      const res = await enrollFn({ data: {} });
+      const res = await enrollFn({ data: { publicKey: proof.publicKey } });
       if (!current()) return;
       if (!res.ok || !res.deviceKey || res.userId === undefined) { finish("error", "Could not turn on Face unlock. Try again."); return; }
       await store.set({ embedding, userId: res.userId, deviceKey: res.deviceKey, createdAt: new Date().toISOString() });
@@ -300,7 +319,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           : stage === "model" ? "The face scanner could not load. Try again or use email."
             : "Face unlock could not finish. Try again or use email.");
     }
-  }, [accountId, closeResources, enrollFn, fullName, mode, registerFn, saveAttempts, signInFn]);
+  }, [accountId, challengeFn, closeResources, enrollFn, fullName, mode, registerFn, saveAttempts, signInFn]);
 
   return { videoRef, phase, message, failures, active, landmarks, debug, start, stop, moreTime,
     busy: ["starting", "positioning", "capturing", "checking", "saving", "success"].includes(phase) && running.current };

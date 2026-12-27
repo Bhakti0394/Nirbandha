@@ -1,8 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+const deviceKeySchema = z.string().trim().regex(/^[0-9a-f]{64}$/);
+const publicKeySchema = z.string().regex(/^[0-9a-f]+$/i).max(512);
+export const faceChallenge = createServerFn({ method: "POST" })
+  .validator((data) => z.object({ deviceKey: deviceKeySchema }).parse(data))
+  .handler(async ({ data }) => {
+    const { faceChallengeHandler } = await import("./face-auth.server");
+    return faceChallengeHandler(data);
+  });
+
 export const faceSignIn = createServerFn({ method: "POST" })
-  .validator((data) => z.object({ deviceKey: z.string().trim().min(32).max(200) }).parse(data))
+  .validator((data) => z.object({ deviceKey: deviceKeySchema, challenge: z.string().regex(/^[0-9a-f]{64}$/), signature: z.string().regex(/^[0-9a-f]{128}$/i) }).parse(data))
   .handler(async ({ data }) => {
     const { faceSignInHandler } = await import("./face-auth.server");
     return faceSignInHandler(data);
@@ -11,7 +20,7 @@ export const faceSignIn = createServerFn({ method: "POST" })
 export const faceRegister = createServerFn({ method: "POST" })
   .validator((data: unknown) =>
     z
-      .object({ fullName: z.string().trim().max(100).optional() })
+      .object({ fullName: z.string().trim().max(100).optional(), publicKey: publicKeySchema.optional() })
       .default({})
       .parse(data ?? {}),
   )
@@ -23,13 +32,13 @@ export const faceRegister = createServerFn({ method: "POST" })
 export const faceEnrollDevice = createServerFn({ method: "POST" })
   .validator((data: unknown) =>
     z
-      .object({ token: z.string().optional() })
+      .object({ token: z.string().optional(), publicKey: publicKeySchema.optional() })
       .default({})
       .parse(data ?? {}),
   )
   .handler(async ({ data }) => {
     const { faceEnrollHandler } = await import("./face-auth.server");
-    return faceEnrollHandler({ token: data.token });
+    return faceEnrollHandler(data);
   });
 
 export const faceRevokeDevice = createServerFn({ method: "POST" })

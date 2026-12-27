@@ -26,6 +26,9 @@ describe("face capture rules", () => {
     expect(passiveEvidence(samples([1, 0], 8, 0.8)).positive).toBe(true);
     expect(passiveEvidence(samples([1, 0], 8, 0.2)).suspicious).toBe(true);
     expect(passiveEvidence(samples([1, 0])).positive).toBe(false);
+    expect(passiveEvidence(samples([1, 0], 3, 0.9)).positive).toBe(false);
+    expect(passiveEvidence(samples([1, 0], 8, 0.55)).positive).toBe(false);
+    expect(passiveEvidence(samples([1, 0]).map(sample => ({ ...sample, blinking: true }))).positive).toBe(false);
   });
   it("pauses after three failed attempts, keeps the pause and resets after expiry", () => {
     let state = { failures: 0, until: 0 };

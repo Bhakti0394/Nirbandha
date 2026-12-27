@@ -11,6 +11,8 @@ export type FaceTemplate = {
   userId?: string | number | undefined;
   /** Random device sign-in key the server issued for this device. */
   deviceKey?: string | undefined;
+  /** Non-extractable WebCrypto P-256 private key, structured-cloned by IndexedDB. */
+  privateKey?: CryptoKey | undefined;
   createdAt: string;
 };
 
@@ -57,7 +59,8 @@ export function createIdbFaceStore(
     const db = await openDb(factory);
     try {
       const tx = db.transaction(FACE_DB_STORE, mode);
-      const result = await runRequest(work(tx.objectStore(FACE_DB_STORE)));
+      const done = new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Face storage failed.')); });
+      const [result] = await Promise.all([runRequest(work(tx.objectStore(FACE_DB_STORE))), done]);
       return result;
     } finally {
       db.close();

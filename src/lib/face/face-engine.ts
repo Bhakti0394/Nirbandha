@@ -37,6 +37,7 @@ type FaceTestSeam = {
 };
 
 function testSeam(): FaceTestSeam | undefined {
+  if (!import.meta.env.DEV) return undefined;
   return (globalThis as unknown as { __NIRBANDHA_FACE_TEST__?: FaceTestSeam })
     .__NIRBANDHA_FACE_TEST__;
 }
