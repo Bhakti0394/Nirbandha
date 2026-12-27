@@ -12,6 +12,11 @@
 export type FaceFrame = {
   /** Whether one face is in view. */
   face: boolean;
+  faces?: number | undefined;
+  landmarks?: { x: number; y: number }[] | undefined;
+  widthRatio?: number | undefined;
+  brightness?: number | undefined;
+  sharpness?: number | undefined;
   /** Numeric face embedding when the model produced one. */
   embedding?: number[] | undefined;
   /** Whether this frame shows a blink (closed eye). */
@@ -64,7 +69,7 @@ async function createEngine(): Promise<FaceEngine> {
     backend: "wasm",
     face: {
       enabled: true,
-      detector: { modelPath: "blazeface.json", maxDetected: 1, minConfidence: 0.75 },
+      detector: { modelPath: "blazeface.json", maxDetected: 2, minConfidence: 0.75 },
       mesh: { enabled: true },
       description: { enabled: true, minConfidence: 0.5, skipFrames: 0 },
       emotion: { enabled: false },
@@ -89,8 +94,9 @@ async function createEngine(): Promise<FaceEngine> {
         return seam.detect(video);
       }
       const result = await human.detect(video);
-      const face = result.face?.[0];
-      if (!face) return { face: false, blinking: false };
+      const faces = result.face ?? [];
+      const face = faces[0];
+      if (!face || faces.length !== 1) return { face: false, faces: faces.length, blinking: false };
       const gestures = (result.gesture ?? []) as Array<{ gesture?: string }>;
       const blinked = gestures.some((item) => /^blink (left|right) eye$/.test(item.gesture ?? ""));
       const faceBlink = Number((face as unknown as { blink?: number }).blink ?? 0);
@@ -100,7 +106,16 @@ async function createEngine(): Promise<FaceEngine> {
           : undefined;
       const real = typeof face.real === "number" ? face.real : undefined;
       const live = typeof face.live === "number" ? face.live : undefined;
-      return { face: true, embedding, blinking: blinked || faceBlink > 0.6, real, live };
+      const rawMesh = (face as unknown as { mesh?: number[][] }).mesh ?? [];
+      const width = video.videoWidth || 1;
+      const height = video.videoHeight || 1;
+      const landmarks = rawMesh.filter((point) => Number.isFinite(point[0]) && Number.isFinite(point[1]))
+        .map((point) => ({ x: point[0]! / width, y: point[1]! / height }));
+      const xs = landmarks.map((point) => point.x);
+      const box = (face as unknown as { box?: number[] }).box;
+      const widthRatio = xs.length ? Math.max(...xs) - Math.min(...xs) : typeof box?.[2] === "number" ? box[2] / width : undefined;
+      const quality = measureFrame(video);
+      return { face: true, faces: 1, embedding, blinking: blinked || faceBlink > 0.6, real, live, landmarks, widthRatio, ...quality };
     },
     dispose() {
       // The shared engine stays loaded for the next scan on this page.
@@ -108,8 +123,31 @@ async function createEngine(): Promise<FaceEngine> {
   };
 }
 
+let qualityCanvas: HTMLCanvasElement | null = null;
+function measureFrame(video: HTMLVideoElement): { brightness?: number; sharpness?: number } {
+  if (!video.videoWidth || !video.videoHeight) return {};
+  qualityCanvas ??= document.createElement("canvas");
+  qualityCanvas.width = 64;
+  qualityCanvas.height = 48;
+  const ctx = qualityCanvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return {};
+  try {
+    ctx.drawImage(video, 0, 0, 64, 48);
+    const data = ctx.getImageData(0, 0, 64, 48).data;
+    let sum = 0, delta = 0, prev = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const luminance = 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!;
+      sum += luminance;
+      if (i > 0 && (i / 4) % 64 !== 0) delta += Math.abs(luminance - prev);
+      prev = luminance;
+    }
+    return { brightness: sum / (64 * 48), sharpness: delta / (63 * 48) };
+  } catch { return {}; }
+  finally { ctx.clearRect(0, 0, 64, 48); }
+}
+
 /** Start the camera. Call only after the user activates the face card. */
-export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> {
+export async function openCamera(video: HTMLVideoElement, isCurrent: () => boolean = () => true, onStream?: (stream: MediaStream) => void): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("This browser cannot open a camera.");
   }
@@ -117,7 +155,12 @@ export async function openCamera(video: HTMLVideoElement): Promise<MediaStream> 
     video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
     audio: false,
   });
+  if (!isCurrent()) {
+    closeCamera(stream);
+    throw new Error("Camera request cancelled.");
+  }
   video.srcObject = stream;
+  onStream?.(stream);
   try {
     await video.play();
   } catch {

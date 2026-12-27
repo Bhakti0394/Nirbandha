@@ -1,17 +1,9 @@
-import { useNavigate } from "@tanstack/react-router";
-import { Mic, ScanFace } from "lucide-react";
+import { Check, CameraOff, LockKeyhole, Mic, ScanFace } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DwellClicker } from "@/lib/gestures/dwell-clicker";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
-import { preloadFaceTracker } from "@/lib/face/face-tracker";
 import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
-
-export const FACE_DWELL_MS = 2000;
-
-const PRIVACY_LINE = "Your face stays on this device. Nirbandha's server never sees it.";
-const DEVICE_LINE =
-  "Face sign-in works on this device. On another device, add an email and password in your profile.";
+import "./face-unlock.css";
 
 function VoiceNameButton({
   onName,
@@ -78,320 +70,139 @@ function VoiceNameButton({
   );
 }
 
-export function FaceAuthCard({
-  mode,
-  redirect,
-  onExhausted,
-  onCreateAccount,
-}: {
+
+function FaceMesh({ landmarks }: { landmarks: { x: number; y: number }[] }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const frame = requestAnimationFrame(() => {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#baf9ae";
+      for (const { x, y } of landmarks) {
+        if (x < 0 || y < 0 || x > 1 || y > 1) continue;
+        ctx.beginPath();
+        ctx.arc(x * canvas.width, y * canvas.height, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [landmarks]);
+  return <canvas ref={ref} width={640} height={480} className="face-live-mesh" aria-hidden="true" />;
+}
+
+export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, onSignIn }: {
   mode: "login" | "register";
   redirect?: string | undefined;
   onExhausted?: () => void;
   onCreateAccount?: () => void;
+  onUseEmail?: () => void;
+  onSignIn?: () => void;
 }) {
-  const navigate = useNavigate();
   const { setAuthUser } = useAuth();
   const [fullName, setFullName] = useState("");
   const [voiceMsg, setVoiceMsg] = useState("");
-  const [dwell, setDwell] = useState(0);
   const [showDebug, setShowDebug] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [readSteps, setReadSteps] = useState(false);
   const scanBtnRef = useRef<HTMLButtonElement | null>(null);
-  const dwellRef = useRef(new DwellClicker({ dwellMs: FACE_DWELL_MS, radiusPx: 18 }));
-  const pointerRef = useRef<{ x: number; y: number; inside: boolean }>({
-    x: 0,
-    y: 0,
-    inside: false,
-  });
-
-  const scanMode = mode === "login" ? "sign-in" : "sign-up";
   const scan = useFaceScan({
-    mode: scanMode,
+    mode: mode === "login" ? "sign-in" : "sign-up",
     fullName,
-    onDone: (result) => {
-      if (result.mode === "enroll") return;
-      setAuthUser(result.user);
-      if (redirect) {
-        window.location.assign(redirect);
-        return;
-      }
-      navigate({ to: mode === "login" ? "/dashboard" : "/welcome" });
-    },
-    onExhausted: () => {
-      onExhausted?.();
-      window.setTimeout(() => document.getElementById("email")?.focus(), 0);
-    },
+    onDone: (result) => { if (result.mode !== "enroll") setAuthUser(result.user); },
+    onExhausted: () => onExhausted?.(),
   });
 
-  const { start, busy, phase, continueEnrolment } = scan;
-
-  // Debug overlay is opt-in only: ?debug=face in the page URL.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setShowDebug(params.get("debug") === "face");
+    setShowDebug(new URLSearchParams(window.location.search).get("debug") === "face");
+    try { setReadSteps(localStorage.getItem("nirbandha:face-read-steps") === "true"); } catch { /* no storage */ }
+    scanBtnRef.current?.focus();
   }, []);
-
-  // Camera denied or unavailable: reveal the email form below.
   useEffect(() => {
-    if (phase === "error" && /camera|permission|denied|blocked/i.test(scan.message)) {
-      onExhausted?.();
-    }
-  }, [phase, scan.message, onExhausted]);
-
-  // Preload the face tracker (MediaPipe) on page load.
+    if (scan.phase === "error" || scan.phase === "not-enrolled") scanBtnRef.current?.focus();
+  }, [scan.phase]);
   useEffect(() => {
-    void preloadFaceTracker();
-  }, []);
-
-  // Speak status changes aloud unless muted.
-  useEffect(() => {
-    if (muted) return;
-    if (!scan.message) return;
+    if (!readSteps || !scan.message || !window.speechSynthesis) return;
     try {
-      const synth = window.speechSynthesis;
-      if (!synth) return;
-      synth.cancel();
-      const utter = new SpeechSynthesisUtterance(scan.message);
-      synth.speak(utter);
-    } catch {
-      // ignore
-    }
-  }, [scan.message, muted]);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(new SpeechSynthesisUtterance(scan.message));
+    } catch { /* live text remains available */ }
+    return () => window.speechSynthesis.cancel();
+  }, [readSteps, scan.message]);
 
-  // Focus the face card on load so one Enter or Space starts the scan.
-  // No key trap: Tab moves on into the email and password form.
-  useEffect(() => {
-    const timer = window.setTimeout(() => scanBtnRef.current?.focus(), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  // 2 second dwell on the face card starts the camera, using the existing dwell click.
-  useEffect(() => {
-    if (busy || phase === "success") return;
-    const id = window.setInterval(() => {
-      const pointer = pointerRef.current;
-      const now = performance.now();
-      if (!pointer.inside) {
-        dwellRef.current.update(null, 0, 0, now);
-        return;
-      }
-      const update = dwellRef.current.update("face-card", pointer.x, pointer.y, now, {
-        dwellMs: FACE_DWELL_MS,
-      });
-      setDwell(update.progress);
-      if (update.activate) {
-        setDwell(0);
-        void start();
-      }
-    }, 100);
-    return () => window.clearInterval(id);
-  }, [busy, phase, start]);
-
-  useEffect(() => {
-    if (phase === "idle" || phase === "success") setDwell(0);
-  }, [phase]);
-
-  const title =
-    mode === "login" ? "Scan your face to sign in" : "Scan your face to create your profile";
-  const idleLabel = mode === "login" ? "Scan my face and sign in" : "Scan my face and step in";
-  const buttonLabel =
-    phase === "starting"
-      ? "Turning on the camera"
-      : phase === "scanning"
-        ? "Looking for your face"
-        : phase === "blink"
-          ? "Waiting for one blink"
-          : phase === "saving"
-            ? "Finishing"
-            : phase === "success"
-              ? mode === "login"
-                ? "Signed in"
-                : "Profile ready"
-              : idleLabel;
-
+  const failure = scan.phase === "error" || scan.phase === "not-enrolled" || scan.phase === "exhausted";
+  const success = scan.phase === "success";
+  const cameraPending = scan.phase === "starting";
+  const cameraOn = scan.active || cameraPending;
+  const checking = scan.phase === "saving" || scan.phase === "checking";
+  const status = scan.message || (mode === "login"
+    ? "Sign in with Face unlock on a device you have already set up."
+    : "Your face is processed on this device. Add email and password later for recovery.");
   return (
-    <section
-      className="face-card"
-      aria-labelledby="face-card-heading"
-      data-face-card={mode}
-      data-face-phase={phase}
-      onPointerMove={(event) => {
-        pointerRef.current = { x: event.clientX, y: event.clientY, inside: true };
-      }}
-      onPointerLeave={() => {
-        pointerRef.current.inside = false;
-      }}
-    >
-      <h2 id="face-card-heading" className="sr-only">
-        {title}
-      </h2>
-
-      {mode === "register" && (
+    <section className="face-card face-unlock-panel" aria-labelledby="face-card-heading" data-face-card={mode} data-face-phase={scan.phase}>
+      <h3 id="face-card-heading" className="sr-only">{mode === "login" ? "Face unlock" : "Create an account with Face unlock"}</h3>
+      {mode === "register" && !scan.busy && (
         <div className="face-name-field">
-          <label htmlFor="face-name" className="sr-only">
-            Your name (optional)
-          </label>
+          <label htmlFor="face-name">Name (optional)</label>
           <div className="face-name-row">
-            <input
-              id="face-name"
-              className="face-name-input"
-              autoComplete="name"
-              placeholder="Your name (optional)"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-            />
-            <VoiceNameButton
-              onName={(name) => {
-                setFullName(name);
-                setVoiceMsg(`Name set to ${name}.`);
-              }}
-              onMessage={setVoiceMsg}
-            />
+            <input id="face-name" className="face-name-input" autoComplete="name" placeholder="Your name" value={fullName} maxLength={100} onChange={(event) => setFullName(event.target.value)} />
+            <VoiceNameButton onName={setFullName} onMessage={setVoiceMsg} />
           </div>
-          {voiceMsg && (
-            <p className="face-small" role="status" aria-live="polite">
-              {voiceMsg}
-            </p>
-          )}
+          {voiceMsg ? <p className="face-small" role="status">{voiceMsg}</p> : null}
         </div>
       )}
 
-      <div className="face-stage">
-        <div
-          className="face-ring-visual"
-          data-face-scanning={phase === "scanning" || phase === "blink" ? "true" : "false"}
-          aria-hidden="true"
-          style={{ ["--face-dwell" as string]: `${Math.round(dwell * 100)}%` }}
-        >
-          <span className="face-ring-core">
-            <ScanFace size={54} aria-hidden="true" />
-          </span>
+      <div className="face-portal" data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"}>
+        <video ref={scan.videoRef} className="face-preview-video face-video" muted playsInline aria-hidden="true" data-face-active={scan.active ? "true" : "false"} />
+        {scan.active ? <FaceMesh landmarks={scan.landmarks} /> : (
+          <div className="face-portal-icon" aria-hidden="true">{success ? <Check size={62} strokeWidth={1.5} /> : <ScanFace size={68} strokeWidth={1.3} />}</div>
+        )}
+        <div className="face-corners" aria-hidden="true"><i/><i/><i/><i/></div>
+        {scan.active ? <span className="face-scan-line" aria-hidden="true" /> : null}
+        <div className="face-portal-indicator">
+          <span className="face-portal-dot" />{success ? "Complete" : scan.active ? "Camera on" : cameraPending ? "Starting camera" : "Camera off"}
         </div>
-        <video
-          ref={scan.videoRef}
-          className="face-video"
-          data-face-active={scan.active ? "true" : "false"}
-          muted
-          playsInline
-          aria-hidden="true"
-        />
       </div>
-
-      {phase === "name" && (
-        <div className="face-name-field">
-          <label htmlFor="face-name-capture" className="sr-only">
-            Your name
-          </label>
-          <div className="face-name-row">
-            <input
-              id="face-name-capture"
-              className="face-name-input"
-              autoComplete="name"
-              placeholder="Your name"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-            />
-          </div>
-          <div className="face-not-enrolled-actions" role="group" aria-label="Name confirmation">
-            <button
-              type="button"
-              className="auth-submit auth-primary-btn"
-              onClick={() => continueEnrolment()}
-            >
-              Continue
-            </button>
-            <button
-              type="button"
-              className="auth-secondary-btn"
-              onClick={() => {
-                setFullName("");
-                continueEnrolment();
-              }}
-            >
-              Skip
-            </button>
-          </div>
+      <p id="face-status" className="face-status" role={failure ? "alert" : "status"} aria-live="polite" data-face-message="true">{status}</p>
+      {scan.active && (
+        <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={8} aria-valuenow={Math.min(scan.debug.frames, 8)}>
+          <span style={{ width: scan.debug.quality + "%" }} />
         </div>
       )}
 
-      <button
-        type="button"
-        ref={scanBtnRef}
-        className="auth-submit auth-primary-btn face-scan-btn"
-        onClick={() => void start()}
-        disabled={busy || phase === "name"}
-        aria-describedby="face-status face-privacy"
-        style={{ ["--face-dwell" as string]: `${Math.round(dwell * 100)}%` }}
-      >
-        {buttonLabel}
-      </button>
-
-      <p
-        id="face-status"
-        className="face-status"
-        role={phase === "error" || phase === "exhausted" ? "alert" : "status"}
-        aria-live="polite"
-        data-face-message="true"
-      >
-        {scan.message}
-      </p>
-
-      {phase === "exhausted" && scan.message.startsWith("No face sign-in is set up") && (
-        <div className="face-not-enrolled-actions" role="group" aria-label="Next steps">
-          <button
-            type="button"
-            className="auth-submit auth-primary-btn"
-            onClick={() => void start()}
-          >
-            Create an account
-          </button>
-          <button
-            type="button"
-            className="auth-secondary-btn"
-            onClick={() => onExhausted?.()}
-          >
-            Use email
-          </button>
-        </div>
-      )}
-
-      {(phase === "error" || phase === "exhausted") &&
-        !scan.message.startsWith("No face sign-in is set up") && (
-        <button
-          type="button"
-          className="auth-secondary-btn face-retry-btn"
-          onClick={() => {
-            scan.reset();
-            void start();
-          }}
-        >
-          Try face sign-in again
+      {!scan.busy && !success && scan.phase !== "not-enrolled" && scan.phase !== "exhausted" ? (
+        <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy">
+          {failure ? "Try Face unlock again" : mode === "login" ? "Start Face unlock" : "Create account with Face unlock"}
         </button>
-      )}
-
-      <button type="button" className="auth-secondary-btn" onClick={() => setMuted((m) => !m)} aria-pressed={muted}>
-        {muted ? "Unmute voice" : "Mute voice"}
-      </button>
-      <p className="face-privacy-line">{PRIVACY_LINE}</p>
-      <p className="face-small" id="face-privacy">
-        {DEVICE_LINE}
-      </p>
-
-      {showDebug && (
-        <div className="face-debug" data-face-debug="true" aria-hidden="true">
-          <span data-face-debug-similarity="true">
-            similarity: {scan.debug.similarity === null ? "n/a" : scan.debug.similarity.toFixed(3)}
-          </span>
-          <span data-face-debug-blink="true">
-            blink: {scan.debug.blink ? "closed (blink seen)" : "open"}
-          </span>
-          <span>face: {scan.debug.face ? "yes" : "no"}</span>
-          <span>anti-spoof: {scan.debug.real === null ? "n/a" : scan.debug.real.toFixed(3)}</span>
-          <span>threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
-          <span>blink: {scan.debug.blinkScore.toFixed(2)}</span>
-          <span>fps: {scan.debug.fps}</span>
+      ) : null}
+      {cameraOn ? (
+        <div className="face-scan-actions">
+          <button type="button" className="auth-secondary-btn" onClick={scan.stop}><CameraOff size={18} aria-hidden="true" /> Turn camera off</button>
+          {scan.active ? <button type="button" className="auth-secondary-btn" onClick={scan.moreTime}>Need more time?</button> : null}
         </div>
-      )}
+      ) : null}
+      {checking ? <p className="face-small">Finishing your request. Please wait.</p> : null}
+      {scan.phase === "not-enrolled" ? (
+        <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn" onClick={onCreateAccount}>Create an account</button>
+      ) : null}
+      {mode === "register" && failure ? <button type="button" className="auth-secondary-btn" onClick={onSignIn}>Sign in instead</button> : null}
+      {failure ? <button type="button" className="auth-secondary-btn face-fallback-btn" onClick={onUseEmail}>Use email instead</button> : null}
+      {mode === "register" && !scan.busy ? <p className="face-small">Employers sign up with email.</p> : null}
+      <label className="face-read-steps">
+        <input type="checkbox" checked={readSteps} onChange={(event) => {
+          const enabled = event.target.checked;
+          setReadSteps(enabled);
+          try { localStorage.setItem("nirbandha:face-read-steps", String(enabled)); } catch { /* optional */ }
+        }} />
+        Read steps aloud
+      </label>
+      <p className="face-privacy-line" id="face-privacy"><LockKeyhole size={15} aria-hidden="true" /> Face images and templates stay on this device.</p>
+      {showDebug && <div className="face-debug" data-face-debug="true">
+        <span data-face-debug-similarity="true">similarity: {scan.debug.similarity?.toFixed(3) ?? "n/a"}</span>
+        <span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span>
+        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
+      </div>}
     </section>
   );
 }

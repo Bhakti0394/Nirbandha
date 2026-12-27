@@ -55,7 +55,7 @@ export function AuthStage({
   };
 
   return (
-    <div className="auth-page auth-stage-page" data-auth-page="true">
+    <div className="auth-page auth-stage-page" data-auth-page="true" data-auth-theme={themeName.toLowerCase()}>
       <div className="auth-stage-light" aria-hidden="true" />
       <div className="auth-stage-beam" aria-hidden="true" />
 
