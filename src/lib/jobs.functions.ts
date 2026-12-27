@@ -125,6 +125,7 @@ export const applyToJob = createServerFn({ method: "POST" })
         accommodations: z.array(z.string().trim()).default([]),
         accommodationNote: z.string().trim().max(2000).default(""),
         shareAccommodations: z.boolean().default(false),
+        contactEmail: z.string().trim().email().max(254).optional(),
         preferredName: z.string().trim().max(120).optional(),
         shareDisplayName: z.boolean().optional(),
       })

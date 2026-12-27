@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { getJob, jobSourceTag, type AccessFeature, type Job } from "@/lib/jobs-data";
 import { getPublicJob } from "@/lib/jobs.functions";
+import { useLiveJob } from "@/lib/use-live-job";
+import { isOpenEmployerJob } from "@/lib/job-availability";
 import { useAppState } from "@/lib/app-state";
 import { AccessibleJobView } from "@/components/accessible-job-view";
 import { ArchPanel } from "@/components/arch-panel";
@@ -103,15 +105,17 @@ function JobDetails() {
   // that is closed, unpublished or removed. Only a job the server still returns
   // may use the fresher client copy, which carries live Passport statements.
   const loaded = data?.job ?? null;
-  const job = loaded ? (findJob(jobId) ?? loaded) : null;
+  const live = useLiveJob(jobId, loaded);
+  const sample = loaded?.source === "static" ? loaded : null;
+  const job = sample ?? (live.state === "open" ? (findJob(jobId) ?? live.job) : null);
 
+  if (!job && live.state === "loading") return <div className="mx-auto max-w-3xl px-4 py-12" role="status">Checking job availability…</div>;
   if (!job) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-bold">This job is not open</h1>
+        <h1 className="text-2xl font-bold">{live.state === "error" ? "We could not check this job" : "This job is not open"}</h1>
         <p className="mt-2 text-muted-foreground">
-          The employer closed, unpublished or removed this listing, so nobody can answer questions
-          about it now. Open Jobs to find a listing that is open.
+          {live.state === "error" ? "Check your connection before applying. Return to Jobs to try again." : "The employer closed or unpublished this listing. Browse open jobs to find another role."}
         </p>
         <Button asChild className="mt-4">
           <Link to="/jobs" search={{ q: "" }}>
@@ -192,11 +196,13 @@ function JobDetailContent({ job }: { job: Job }) {
     tts.play(jobSpeechScript(job));
   };
 
+  const canApply = isOpenEmployerJob(job);
   const applyButton = (className?: string) => {
     const base = cn(
       "inline-flex min-h-[60px] items-center justify-center rounded-full px-7 text-base font-bold focus-visible:outline-none focus-visible:ring-2",
       className,
     );
+    if (!canApply && !applied) return <span className={cn(base, "border border-[color:var(--jobs-featured-line)]")}>Sample — applications unavailable</span>;
     return applied ? (
       <Link
         to="/applications"
@@ -579,14 +585,14 @@ function JobDetailContent({ job }: { job: Job }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden"
       >
         <div className="mx-auto flex max-w-[1344px] items-center gap-3">
-          <Link
+          {canApply || applied ? <Link
             to={applied ? "/applications" : "/apply/$jobId"}
             params={{ jobId: job.id }}
             data-hands-free-apply="true"
             className="inline-flex min-h-[52px] flex-1 items-center justify-center rounded-full bg-brand px-4 text-base font-bold text-brand-foreground focus-visible:outline-none focus-visible:ring-2"
           >
             {applied ? "Track application" : "Apply now"}
-          </Link>
+          </Link> : <span className="flex-1 text-sm font-medium text-muted-foreground">Sample — no applications</span>}
           {passport.unknown > 0 ? (
             <button
               type="button"

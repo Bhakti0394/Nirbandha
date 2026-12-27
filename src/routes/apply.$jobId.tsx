@@ -8,6 +8,8 @@ import { useAppState } from "@/lib/app-state";
 import { scoreJob } from "@/lib/matching";
 import { getMyApplications } from "@/lib/jobs.functions";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveJob } from "@/lib/use-live-job";
+import { Briefcase, ArrowLeft, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/apply/$jobId")({
   head: () => ({
@@ -32,12 +34,13 @@ export const Route = createFileRoute("/apply/$jobId")({
 
 function ApplyPage() {
   const { jobId } = Route.useParams();
-  const { findJob, profile, hasApplied, publicJobsLoaded } = useAppState();
+  const { profile } = useAppState();
   const { user, isLoading: authLoading } = useAuth();
   const getMyApplicationsFn = useServerFn(getMyApplications);
   const [alreadyAppliedOnServer, setAlreadyAppliedOnServer] = useState(false);
   const [applicationCheckLoaded, setApplicationCheckLoaded] = useState(false);
-  const job = findJob(jobId);
+  const availability = useLiveJob(jobId);
+  const job = availability.job;
 
   useEffect(() => {
     if (authLoading || !user || user.role !== "candidate") {
@@ -45,6 +48,8 @@ function ApplyPage() {
       return;
     }
     let cancelled = false;
+    setApplicationCheckLoaded(false);
+    setAlreadyAppliedOnServer(false);
     getMyApplicationsFn({ data: {} })
       .then((result) => {
         if (!cancelled && result.ok) {
@@ -66,7 +71,7 @@ function ApplyPage() {
 
   const match = useMemo(() => (job ? scoreJob(profile, job) : null), [job, profile]);
 
-  if (!job && !publicJobsLoaded) {
+  if (!job && availability.state === "loading") {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12" role="status" aria-live="polite">
         <h1 className="text-2xl font-bold">Loading job details…</h1>
@@ -78,7 +83,8 @@ function ApplyPage() {
   if (!job) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="text-2xl font-bold">This job is no longer available</h1>
+        <h1 className="text-2xl font-bold">{availability.state === "error" ? "Could not verify this job" : "This job is no longer available"}</h1>
+        <p className="mt-2 text-muted-foreground">{availability.state === "error" ? "Check your connection and try again." : "The employer is no longer accepting applications for this listing."}</p>
         <Button asChild className="mt-4">
           <Link to="/jobs" search={{ q: "" }}>
             Back to job search
@@ -105,32 +111,35 @@ function ApplyPage() {
     );
   }
 
-  const applied = hasApplied(job.id) || alreadyAppliedOnServer;
+  const applied = alreadyAppliedOnServer;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <Link
         to="/jobs/$jobId"
         params={{ jobId: job.id }}
-        className="text-sm font-medium text-brand hover:underline"
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-brand hover:underline"
       >
-        ← Back to job details
+        <ArrowLeft className="size-4" aria-hidden="true" /> Back to job details
       </Link>
-      <h1 className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-2xl font-bold tracking-tight sm:text-[1.65rem]">
-        Apply with Nirbandha: {job.title}
-      </h1>
-      <p className="mt-2 text-muted-foreground">
-        {job.company} • {job.city} • {job.workMode}
-      </p>
-      {match ? (
-        <p className="mt-3">
-          <MatchPill score={match.total} />
-        </p>
-      ) : null}
-      {!applicationCheckLoaded ? (
+      <header className="mt-3 rounded-3xl border border-border bg-card p-5 sm:p-7">
+        <div className="flex items-start gap-4">
+          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Briefcase aria-hidden="true" className="size-6"/></div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-brand">Applying to</p>
+            <h1 className="mt-1 font-serif text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{job.title}</h1>
+            <p className="mt-2 text-muted-foreground">{job.company} · {job.city} · {job.workMode}</p>
+            {match ? <div className="mt-3"><MatchPill score={match.total}/></div> : null}
+          </div>
+        </div>
+        <p className="mt-4 flex items-center gap-2 border-t border-border pt-4 text-sm text-muted-foreground"><ShieldCheck className="size-4 shrink-0 text-brand" aria-hidden="true"/> Your accessibility information is shared only when you choose.</p>
+      </header>
+      {authLoading || !applicationCheckLoaded ? (
         <div className="surface-card mt-6 p-5" role="status" aria-live="polite">
           Checking your application history…
         </div>
+      ) : !user || user.role !== "candidate" ? (
+        <div className="surface-card mt-6 p-5"><h2 className="font-semibold">Sign in as a job seeker to apply</h2><Button asChild className="mt-3"><Link to="/login" search={{ role: "candidate" }}>Sign in</Link></Button></div>
       ) : applied ? (
         <div className="surface-card mt-6 p-5">
           <h2 className="font-semibold">You have already applied to this role</h2>
@@ -143,7 +152,8 @@ function ApplyPage() {
         </div>
       ) : (
         <div className="mt-6">
-          <ApplicationWizard job={job} />
+          {availability.state === "error" ? <p role="alert" className="mb-4 rounded-xl border border-border bg-card p-4 text-sm">Connection lost. Your draft is still here, but submission is paused until job availability can be verified.</p> : null}
+          <ApplicationWizard key={job.id} job={job} canSubmit={availability.state === "open"} />
         </div>
       )}
     </div>

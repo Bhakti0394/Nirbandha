@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { JOBS, type AccessFeature, type Job } from "./jobs-data";
+import { type AccessFeature, type Job } from "./jobs-data";
+import { publishedJobSnapshot } from "./job-availability";
 import { useOptionalAuth } from "./auth-context";
 import {
   VISUAL_SETTINGS_STORAGE_KEY,
@@ -357,6 +358,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE);
   const [applications, setApplications] = useState<Application[]>([]);
   const [employerJobs, setEmployerJobs] = useState<Job[]>([]);
+  const [publicEmployerJobs, setPublicEmployerJobs] = useState<Job[]>([]);
+  const publicRequest = useRef(0);
   const [publicJobsLoaded, setPublicJobsLoaded] = useState(false);
   const [publicJobsError, setPublicJobsError] = useState(false);
   const [publicJobsReloadKey, setPublicJobsReloadKey] = useState(0);
@@ -490,7 +493,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     // Applications are loaded from the authenticated server account. Do not
     // reuse the older shared-browser/demo records from localStorage.
     setApplications([]);
-    setEmployerJobs(s.employerJobs);
+    // Do not trust browser-persisted listings as public inventory.
+    setEmployerJobs([]);
     setFeedback(s.feedback);
     setAccessUpdates(s.accessUpdates);
     setIsEmployerMode(s.isEmployerMode ?? false);
@@ -536,61 +540,36 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     };
   }, [hydrated, signedInEmail]);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function loadPublicJobs() {
-      if (publicJobsReloadKey > 0) {
-        setPublicJobsLoaded(false);
-        setPublicJobsError(false);
-      }
-      try {
-        const { listPublicJobs } = await import("./jobs.functions");
-        const res = await listPublicJobs({ data: undefined });
-        if (!cancelled && res.ok && Array.isArray(res.jobs)) {
-          const { employerJobToJob } = await import("./jobs-data");
-          const converted = res.jobs.map(employerJobToJob);
-          setEmployerJobs((prev) => {
-            const serverIds = new Set(converted.map((j) => j.id));
-            const localOnly = prev.filter((j) => !serverIds.has(j.id));
-            return [...converted, ...localOnly];
-          });
-        } else if (!cancelled) {
-          setPublicJobsError(true);
-        }
-      } catch {
-        if (!cancelled) setPublicJobsError(true);
-      } finally {
-        if (!cancelled) setPublicJobsLoaded(true);
-      }
+  const refreshPublicJobs = useCallback(async () => {
+    const request = ++publicRequest.current;
+    try {
+      const { listPublicJobs } = await import("./jobs.functions");
+      const res = await listPublicJobs({ data: undefined });
+      if (request !== publicRequest.current) return;
+      if (!res.ok || !Array.isArray(res.jobs)) throw new Error("Jobs unavailable");
+      const { employerJobToJob } = await import("./jobs-data");
+      if (request !== publicRequest.current) return;
+      const snapshot = publishedJobSnapshot(res.jobs.map(employerJobToJob));
+      setPublicEmployerJobs(snapshot);
+      setEmployerJobs(snapshot);
+      setPublicJobsError(false);
+    } catch {
+      if (request !== publicRequest.current) return;
+      // An unavailable server cannot confirm stale listings are still open.
+      setPublicEmployerJobs([]);
+      setPublicJobsError(true);
+    } finally {
+      if (request === publicRequest.current) setPublicJobsLoaded(true);
     }
-    void loadPublicJobs();
-    return () => {
-      cancelled = true;
-    };
-  }, [publicJobsReloadKey]);
+  }, []);
 
-  // Live updates: refresh public jobs every 5 seconds while the tab is visible,
-  // and at once when the tab regains focus. This makes an employer-published
-  // job (or a new employer answer in the Passport) appear without a reload.
-  usePolling(
-    async () => {
-      try {
-        const { listPublicJobs } = await import("./jobs.functions");
-        const res = await listPublicJobs({ data: undefined });
-        if (!res.ok || !Array.isArray(res.jobs)) return;
-        const { employerJobToJob } = await import("./jobs-data");
-        const converted = res.jobs.map(employerJobToJob);
-        setEmployerJobs((prev) => {
-          const serverIds = new Set(converted.map((job) => job.id));
-          const localOnly = prev.filter((job) => !serverIds.has(job.id));
-          return [...converted, ...localOnly];
-        });
-      } catch {
-        // Keep the last known list; the next tick retries.
-      }
-    },
-    { runOnMount: false },
-  );
+  useEffect(() => {
+    void refreshPublicJobs();
+    return () => { ++publicRequest.current; };
+  }, [refreshPublicJobs, publicJobsReloadKey]);
+
+  // Visible-tab polling and focus refresh keep published, closed and draft changes in sync.
+  usePolling(refreshPublicJobs, { runOnMount: false });
 
   useEffect(() => {
     if (!hydrated) return;
@@ -612,7 +591,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         savedJobs,
         profile,
         applications,
-        employerJobs,
+        employerJobs: [],
         feedback,
         accessUpdates,
         isEmployerMode,
@@ -681,7 +660,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [profile]);
 
   const allJobs = useMemo(() => {
-    const base = [...employerJobs, ...JOBS];
+    const base = publicEmployerJobs;
     // Employer transparency updates flow straight to future candidates. Updates
     // always appear as "Employer provided" — never as Verified.
     return base.map((j) => {
@@ -693,7 +672,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         accessUpdated: true,
       } as Job;
     });
-  }, [employerJobs, accessUpdates]);
+  }, [publicEmployerJobs, accessUpdates]);
 
   const applyPreset = useCallback((preset: AccessibilityPreset) => {
     setActivePresetState(preset);

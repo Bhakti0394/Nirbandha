@@ -16,13 +16,14 @@ import { cn } from "@/lib/utils";
  * really is the first job for saved needs, so the tag is never a claim.
  */
 export function JobFeaturedCard({ job, bestMatch }: { job: Job; bestMatch: boolean }) {
-  const { profile, isSaved, toggleSaved } = useAppState();
+  const { profile, isSaved, toggleSaved, hasApplied } = useAppState();
   const needs = normalisePrefs(profile.accessibilityPreferences);
   const passport = buildPassport(needs, job);
   const saved = isSaved(job.id);
+  const applied = hasApplied(job.id);
   const isSample = job.sample === true || job.source === "static";
   const postedLabel = job.postedAt ? `Posted ${formatPassportDate(job.postedAt)}` : job.posted;
-  const meta = [job.company, job.city, job.workMode, job.employment, postedLabel].filter(Boolean);
+  const meta = [job.company, job.city, job.workMode, job.employment, job.experience, job.salary, postedLabel].filter(Boolean);
 
   return (
     <article
@@ -180,7 +181,7 @@ export function JobFeaturedCard({ job, bestMatch }: { job: Job; bestMatch: boole
             aria-label={`View job: ${job.title} at ${job.company}`}
             className="inline-flex min-h-[56px] flex-1 items-center justify-center gap-2.5 rounded-full bg-[var(--jobs-featured-accent)] px-7 text-base font-bold text-[color:var(--jobs-featured-accent-fg)] focus-visible:outline-none focus-visible:ring-2 sm:flex-none"
           >
-            View job
+            {applied ? "View job" : "View & apply"}
             <ArrowRight aria-hidden="true" className="size-5" strokeWidth={2.4} />
           </Link>
         </div>

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/saved")({
 });
 
 function SavedPage() {
-  const { savedJobs, allJobs } = useAppState();
+  const { savedJobs, allJobs, publicJobsLoaded, publicJobsError } = useAppState();
   const jobs = allJobs.filter((j) => savedJobs.includes(j.id));
 
   return (
@@ -29,11 +29,11 @@ function SavedPage() {
         {jobs.length} {jobs.length === 1 ? "job" : "jobs"} saved on this device.
       </p>
 
-      {jobs.length === 0 ? (
+      {!publicJobsLoaded ? <p role="status" className="mt-6 text-muted-foreground">Checking saved job availability…</p> : publicJobsError ? <p role="alert" className="mt-6 text-muted-foreground">Could not check saved jobs. Please reconnect and retry.</p> : jobs.length === 0 ? (
         <div className="surface-card mt-6 p-6">
-          <h2 className="font-semibold">Nothing saved yet</h2>
+          <h2 className="font-semibold">{savedJobs.length ? "No saved jobs are currently open" : "Nothing saved yet"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Save roles while you search so you can compare accessibility details later.
+            Only currently open listings are shown here. Save roles while you search to compare them.
           </p>
           <Button asChild className="mt-4">
             <Link to="/jobs" search={{ q: "" }}>

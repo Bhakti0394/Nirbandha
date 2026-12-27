@@ -70,6 +70,10 @@ function toCandidateApplication(application: StoredApplication): Application {
 
   return {
     jobId: application.jobId,
+    jobTitle: application.jobTitle,
+    company: application.company,
+    city: application.city,
+    workMode: application.workMode,
     status: application.status,
     date: dateLabel,
     resumeName: application.resumeName,
@@ -205,9 +209,9 @@ function ApplicationsPage() {
         <ul className="mt-6 grid gap-5">
           {visible.map((a) => {
             const job = findJob(a.jobId);
-            const jobTitle = job?.title ?? "Job listing no longer available";
-            const companyName = job?.company ?? "Employer";
-            const jobCity = job?.city ?? "Location unavailable";
+            const jobTitle = job?.title ?? a.jobTitle ?? "Job listing no longer available";
+            const companyName = job?.company ?? a.company ?? "Employer";
+            const jobCity = job?.city ?? a.city ?? "Location unavailable";
             const open = openId === a.jobId;
             const isInterview = a.status === "Interview";
 
@@ -216,13 +220,13 @@ function ApplicationsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-bold">
-                      <Link
+                      {job ? <Link
                         to="/jobs/$jobId"
                         params={{ jobId: a.jobId }}
                         className="hover:underline"
                       >
                         {jobTitle}
-                      </Link>
+                      </Link> : <span>{jobTitle}</span>}
                     </h2>
                     <p className="text-sm text-muted-foreground mt-0.5">
                       <strong>{companyName}</strong> • {jobCity} • Applied {a.date}
