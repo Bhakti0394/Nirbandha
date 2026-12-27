@@ -460,10 +460,20 @@ function LoginPage() {
       </button>
     );
 
+  // A single portal switch keeps the first-view face panel focused.
+  // Email and registration screens retain the full account-type controls.
+  const compactFaceLogin = mode === "login" && method === "face" && faceAllowed;
   const topAction =
     mode === "register" ? (
-      <button type="button" className="auth-stage-small" onClick={() => switchMode("login")}>
+      <button type="button" className="auth-stage-small auth-stage-portal-switch" onClick={() => switchMode("login")}>
         Sign in
+      </button>
+    ) : compactFaceLogin ? (
+      <button type="button" className="auth-stage-small auth-stage-portal-switch" onClick={() => {
+        if (role === "candidate") { setRole("employer"); setMethod("email"); setFaceNotice(""); }
+        else { setRole("candidate"); }
+      }}>
+        {role === "candidate" ? <><TabEmployer /> Employer portal</> : <><TabUser /> User portal</>}
       </button>
     ) : null;
 
@@ -618,7 +628,7 @@ function LoginPage() {
         <FaceAuthCard
           key={mode + ":" + role}
           mode={mode === "register" ? "register" : "login"}
-          intro={<><h2 id="auth-heading" className="auth-title">{heading}</h2>{roleTabs}</>}
+          intro={<><h2 id="auth-heading" className="auth-title">{heading}</h2>{!compactFaceLogin ? roleTabs : null}</>}
           onUseEmail={() => setMethod("email")}
           onCreateAccount={() => {
             setRole("candidate");

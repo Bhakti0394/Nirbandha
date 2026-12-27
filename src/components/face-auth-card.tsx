@@ -165,11 +165,14 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         )}
         <div className="face-corners" aria-hidden="true"><i/><i/><i/><i/></div>
         {scan.active ? <span className="face-scan-line" aria-hidden="true" /> : null}
-        <div className="face-portal-indicator">
+        {!intro && <div className="face-portal-indicator">
           <span className="face-portal-dot" />{success ? "Complete" : scan.active ? "Camera on" : cameraPending ? "Starting camera" : "Camera off"}
-        </div>
+        </div>}
       </div>
       <p id="face-status" className="face-status" role={failure ? "alert" : "status"} aria-live="polite" data-face-message="true">{status}</p>
+      {intro && <div className="face-portal-indicator face-portal-indicator--stage" data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"} aria-live="polite">
+        <span className="face-portal-dot" />{success ? "Complete" : scan.active ? "Camera on" : cameraPending ? "Starting camera" : "Camera off"}
+      </div>}
       {scan.active && (
         <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(scan.debug.quality)}>
           <span style={{ width: scan.debug.quality + "%" }} />
@@ -178,9 +181,9 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
 
       {canStart ? (
         <div className="face-entry-actions" data-entry-paired={intro && onUseEmail && mode === "login" ? "true" : "false"}>
-          <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy">
+          <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy" aria-label={!failure && mode === "login" && intro ? "Use my face — Start Face unlock" : undefined}>
             <ScanFace size={20} aria-hidden="true" />
-            {failure ? "Try Face unlock again" : mode === "login" ? "Start Face unlock" : "Create account with Face unlock"}
+            {failure ? "Try Face unlock again" : mode === "login" ? (intro ? "Use my face" : "Start Face unlock") : "Create account with Face unlock"}
           </button>
           {intro && onUseEmail ? <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button> : null}
         </div>
