@@ -178,6 +178,7 @@ export const applyToJobSchema = z.object({
   accommodations: z.array(z.string().trim()).default([]),
   accommodationNote: z.string().trim().max(2000).default(""),
   shareAccommodations: z.boolean().default(false),
+  contactEmail: z.string().trim().email().max(254).optional(),
   preferredName: z.string().trim().max(120).optional(),
   shareDisplayName: z.boolean().optional(),
   // Any client-supplied match score is ignored; the server computes it.
@@ -1244,6 +1245,7 @@ export async function listPublicJobsHandler(): Promise<{
       return { ok: true, jobs: await decoratePublicJobs(jobs) };
     } catch (err) {
       console.warn("MongoDB listPublicJobs error:", err);
+      throw new Error("Could not load current job listings.");
     }
   }
 
@@ -1282,6 +1284,7 @@ export async function getPublicJobHandler(jobId: string): Promise<{
       return { ok: false, job: null };
     } catch (err) {
       console.warn("MongoDB getPublicJob error:", err);
+      throw new Error("Could not verify current job availability.");
     }
   }
 
@@ -1416,7 +1419,7 @@ export async function applyToJobHandler(
     jobId: parsed.jobId,
     candidateId: user.id,
     candidateName: candidateDisplayName,
-    candidateEmail: user.email,
+    candidateEmail: parsed.contactEmail || user.email,
     resumeName: parsed.resumeName,
     resumeText: parsed.resumeText,
     coverLetter: parsed.coverLetter,
@@ -1446,7 +1449,7 @@ export async function applyToJobHandler(
         id: parsed.jobId,
         status: "published",
       });
-      if (!jobDoc) {
+      if (!jobDoc || !(await approvedEmployerIdsForMongo(mongo)).has(String(jobDoc["employerId"]))) {
         return { ok: false, error: "This job is no longer open for applications." };
       }
 
@@ -1455,7 +1458,12 @@ export async function applyToJobHandler(
         jobDoc as Record<string, unknown>,
         parsed.resumeText,
       );
-      await mongo.collection("job_applications").insertOne({ ...app });
+      // Recheck after asynchronous matching so a concurrent close is not ignored.
+      const currentJob = await mongo.collection("employer_jobs").findOne({ id: parsed.jobId, status: "published" });
+      if (!currentJob || !(await approvedEmployerIdsForMongo(mongo)).has(String(currentJob["employerId"]))) {
+        return { ok: false, error: "This job is no longer open for applications." };
+      }
+      await mongo.collection("job_applications").insertOne({ ...app, jobTitle: String(jobDoc["title"]), company: String(jobDoc["company"]), city: String(jobDoc["location"] || ""), workMode: String(jobDoc["workMode"] || "") });
 
       // Send email notification to employer
       if (jobDoc) {
@@ -1465,6 +1473,7 @@ export async function applyToJobHandler(
       return { ok: true, application: app };
     } catch (err) {
       console.warn("MongoDB applyToJob error:", err);
+      return { ok: false, error: "Could not verify or submit the application. Please try again." };
     }
   }
 
@@ -1472,7 +1481,7 @@ export async function applyToJobHandler(
   const db = await getDatabase();
 
   const jobRow = db
-    .prepare("SELECT * FROM employer_jobs WHERE id = ? AND status = 'published'")
+    .prepare("SELECT j.* FROM employer_jobs j JOIN users u ON CAST(u.id AS TEXT) = j.employer_id WHERE j.id = ? AND j.status = 'published' AND u.employer_status = 'approved'")
     .get(parsed.jobId) as Record<string, unknown> | undefined;
   if (!jobRow) {
     return { ok: false, error: "This job is no longer open for applications." };
@@ -1488,11 +1497,13 @@ export async function applyToJobHandler(
     return { ok: false, error: "You have already applied to this job." };
   }
 
-  db.prepare(
+  const inserted = db.prepare(
     `INSERT INTO job_applications
      (id, job_id, candidate_id, candidate_name, candidate_email, resume_name, resume_text,
       cover_letter, accommodations, accommodation_note, share_accommodations, match_score, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+     WHERE EXISTS (SELECT 1 FROM employer_jobs j JOIN users u ON CAST(u.id AS TEXT) = j.employer_id WHERE j.id = ? AND j.status = 'published' AND u.employer_status = 'approved')
+       AND NOT EXISTS (SELECT 1 FROM job_applications WHERE job_id = ? AND candidate_id = ?)`,
   ).run(
     app.id,
     app.jobId,
@@ -1509,7 +1520,11 @@ export async function applyToJobHandler(
     app.status,
     app.createdAt,
     app.updatedAt,
+    parsed.jobId,
+    parsed.jobId,
+    user.id,
   );
+  if (!inserted.changes) return { ok: false, error: "This job is no longer open or you have already applied." };
 
   void sendApplicationNotification(jobRow, app);
 

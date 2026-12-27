@@ -28,9 +28,10 @@ export function JobCard({
   bestMatch?: boolean;
   style?: CSSProperties;
 }) {
-  const { profile, isSaved, toggleSaved } = useAppState();
+  const { profile, isSaved, toggleSaved, hasApplied } = useAppState();
   const needs = normalisePrefs(profile.accessibilityPreferences);
   const saved = isSaved(job.id);
+  const applied = hasApplied(job.id);
   const passport = buildPassport(needs, job);
   const postedLabel = job.postedAt ? `Posted ${formatPassportDate(job.postedAt)}` : job.posted;
   const tint = monogramTint(job.company);
@@ -98,6 +99,9 @@ export function JobCard({
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2 text-sm font-medium text-foreground">
+        {[job.workMode, job.employment, job.experience, job.salary].filter(Boolean).map((label,i) => <span key={i} className="rounded-full bg-secondary px-3 py-1.5">{label}</span>)}
+      </div>
       {passport.hasNeeds ? (
         <ul
           aria-label="Your needs for this job"
@@ -160,7 +164,7 @@ export function JobCard({
             aria-label={`View job: ${job.title} at ${job.company}`}
             className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-foreground bg-foreground px-4 text-[15px] font-semibold text-background transition-opacity hover:opacity-90 focus-visible:outline-none sm:flex-none"
           >
-            View job
+            {applied ? "View job" : "View & apply"}
           </Link>
         </div>
       </div>

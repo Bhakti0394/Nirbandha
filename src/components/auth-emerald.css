@@ -1,0 +1,377 @@
+/* Nirbandha entrance: artwork is decorative; all controls are real HTML.
+   Scoped to the authentication stage, never the dashboard or assistive overlays. */
+.auth-stage-page[data-auth-theme] {
+  --unlock-surface: #092b2c;
+  --unlock-surface-2: #061c20;
+  --unlock-text: #f3fffc;
+  --unlock-muted: #c4e5df;
+  --unlock-line: #619b95;
+  --unlock-button: #75efc7;
+  --unlock-button-text: #06251e;
+  --unlock-field: #0a292b;
+  --unlock-focus: #dcff91;
+  --emerald-accent: #77f0cf;
+  background: linear-gradient(180deg, #03191b33 25%, #041a1c08 80%), url("/auth-art/emerald-reference-landscape.webp") center bottom / cover no-repeat, #061c20;
+  color: #f3fffc;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  isolation: isolate;
+}
+.auth-stage-page[data-auth-theme="midnight"] {
+  --unlock-surface: #071c26;
+  --unlock-surface-2: #04131c;
+  --unlock-field: #0c2732;
+  background-color: #04131c;
+  background-image: linear-gradient(180deg, #03101c66, #03101c55), url("/auth-art/emerald-reference-landscape.webp");
+}
+.auth-stage-page[data-auth-theme] .auth-stage-light {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 51% 43%, #21d9c51a, transparent 55%);
+  z-index: -1;
+}
+.auth-stage-page[data-auth-theme] .auth-stage-beam { display: none; }
+.auth-stage-page[data-auth-theme] .auth-stage-top {
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: 14px clamp(18px, 4.3vw, 74px);
+  gap: 18px;
+  min-height: 76px;
+}
+.auth-stage-page[data-auth-theme] .auth-stage-brand {
+  font: 800 clamp(22px, 2vw, 29px)/1.1 "Inter", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.auth-stage-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #72e7c3, #176c6d);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #a4ffda99, 0 0 18px #6af3c044;
+}
+.auth-stage-page[data-auth-theme] .auth-stage-small { background: #062527b8; border-color: #71a39c; color: #f5fffc; }
+.auth-stage-page[data-auth-theme] .auth-stage-grid {
+  grid-template-columns: minmax(0, 1.02fr) minmax(350px, 1.10fr) minmax(0, .99fr);
+  max-width: 1800px;
+  margin-inline: auto;
+  align-items: center;
+  gap: clamp(24px, 2.8vw, 46px);
+  padding: 8px clamp(22px, 4.3vw, 74px) 49px;
+  height: auto;
+  min-height: calc(100dvh - 76px);
+}
+.auth-stage-page[data-auth-theme] .auth-stage-hero {
+  align-self: start;
+  padding: clamp(24px, 5.5vh, 53px) 0 0;
+}
+.auth-stage-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 7px 16px;
+  font-size: clamp(10px, .95vw, 13px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .17em;
+  color: #e7fff6;
+  border: 1px solid #65948c;
+  border-radius: 999px;
+  background: #082f2d80;
+}
+.auth-stage-kicker svg { color: #e4f79b; }
+.auth-stage-page[data-auth-theme] .auth-stage-title {
+  font: italic 850 clamp(36px, min(4.55vw, 8.2vh), 78px)/1.02 "Inter", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.055em;
+  color: #f5fffd;
+  text-wrap: balance;
+}
+.auth-stage-page[data-auth-theme] .auth-stage-title em {
+  position: relative;
+  font-weight: inherit;
+  color: #80f6b8;
+  background: linear-gradient(115deg, #2de4c1 10%, #86f5b5 60%, #e7fd8a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.auth-stage-page[data-auth-theme] .auth-stage-title em::after {
+  content: ""; position: absolute; bottom: -4px; left: 9%; right: 3%; height: 5px;
+  border-radius: 90% 14%; transform: rotate(-5deg);
+  background: linear-gradient(90deg, #27e2ca00, #62edc8, #d9f888);
+}
+.auth-stage-intro { margin: 26px 0 22px; max-width: 37ch; font-size: clamp(15px, min(1.25vw, 2.22vh), 20px); line-height: 1.52; color: #e0f4ef; }
+.auth-stage-benefits { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; font-size: clamp(13px, min(1.05vw, 2vh), 17px); color: #e5f6f2; }
+.auth-stage-benefits li { display: flex; gap: 11px; align-items: center; }
+.auth-stage-benefits svg { flex: none; color: #7ef1d3; filter: drop-shadow(0 0 5px #42f2c777); }
+.auth-stage-page[data-auth-theme] .auth-doorway {
+  isolation: isolate;
+  align-self: center;
+  justify-self: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 555px;
+  min-height: 0;
+  height: auto;
+  padding: clamp(23px, 3.8vh, 34px) clamp(17px, 2.1vw, 35px) 13px;
+  border-radius: 50% 50% 12px 12px / 33% 33% 12px 12px;
+  background: linear-gradient(178deg, #1ae2c628 0%, #061c20d9 19%, var(--unlock-surface-2) 61%, #0b3536 91%, #4deece65 99%), var(--unlock-surface-2);
+  border: 2px solid #80ffe0;
+  box-shadow: inset 0 7px 16px #65ffe995, inset 0 -10px 20px #3efcdd88, inset 0 0 28px #25debf35, 0 0 0 12px #24d8c322, 0 0 34px #24f6d676, 0 25px 75px #001616a8;
+  color: var(--unlock-text);
+}
+.auth-stage-page[data-auth-theme] .auth-doorway::before {
+  content: ""; pointer-events: none; position: absolute; inset: -12px; z-index: -1;
+  border: 1px solid #78d9c87e; border-radius: inherit;
+  background: conic-gradient(from -90deg at 50% 30%, #1cead733 0deg, #e7ffac 25deg, #7affe0 45deg, #39e2cb33 95deg, transparent 135deg, transparent 285deg, #3febc844 360deg);
+  padding: 2px;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: drop-shadow(0 0 8px #7affd9);
+}
+.auth-stage-page[data-auth-theme] .auth-doorway::after {
+  content: ""; position: absolute; pointer-events: none; bottom: -29px; left: -13%; right: -13%; height: 51px; z-index: -1;
+  border-radius: 50%; background: radial-gradient(ellipse at 10% 70%,#e8ff957d,transparent 24%), linear-gradient(180deg,#38d8bd80 0%,#07333a 45%,#145c59 49%,#073033 66%,#8ff9d1 70%,#063331 75%);
+  border: 1px solid #a9ffe2; box-shadow: inset 0 0 18px #78ffdfb0, 0 0 26px #51efc4a0, 0 13px 32px #2be1b955;
+}
+.auth-stage-page[data-auth-theme] .auth-doorway-dot { display: none; }
+.auth-stage-page[data-auth-theme] .auth-doorway-inner { gap: 8px; }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-title {
+  font: 800 clamp(26px, min(2.72vw, 4.8vh), 39px)/1.12 "Inter", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.035em;
+  margin: 0 0 5px;
+  color: var(--unlock-text);
+}
+.auth-stage-page[data-auth-theme] .auth-face-intro { display: flex; flex-direction: column; gap: 8px; }
+.auth-stage-page[data-auth-theme] .auth-doorway .face-unlock-panel { gap: 7px; padding: 0; margin: 0; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal { order: -1; }
+.auth-stage-page[data-auth-theme] .face-portal {
+  width: min(100%, 290px);
+  height: clamp(182px, 29vh, 246px);
+  border: 0; border-radius: 22px;
+  background: radial-gradient(ellipse at center, #087b732c, transparent 72%);
+  box-shadow: none;
+}
+.auth-stage-page[data-auth-theme] .face-portal[data-camera="on"] { height: auto; max-height: 210px; aspect-ratio: 4 / 3; border: 1px solid #6bd1bb; background: #041416; }
+.auth-stage-page[data-auth-theme] .face-portal-icon { padding-bottom: 24px; position: relative; overflow: hidden; }
+.auth-stage-page[data-auth-theme] .face-illustration-art { position: absolute; inset: 0 0 22px; background: url("/auth-art/reference-hologram.webp") center / contain no-repeat; mix-blend-mode: screen; mask-image: radial-gradient(ellipse 65% 62% at 50% 48%, #000 60%, transparent 100%); filter: brightness(1.35) saturate(1.12) drop-shadow(0 0 9px #22e8bd70); }
+.auth-stage-page[data-auth-theme] .face-illustration-fallback { opacity: .15; }
+.auth-stage-page[data-auth-theme] .face-illustration-sweep {
+  position: absolute; left: 13%; right: 13%; height: 2px; top: 50%;
+  background: #e9ff96; box-shadow: 0 0 8px 2px #c4ff83, 0 0 22px #60efb6;
+  animation: emerald-idle-scan 2.8s ease-in-out 1 both; pointer-events: none;
+}
+@keyframes emerald-idle-scan { from { top: 22%; } to { top: 67%; } }
+.auth-stage-page[data-auth-theme] .face-corners { inset: 11px 34px 34px; }
+.auth-stage-page[data-auth-theme] .face-corners i { width: 33px; height: 33px; border-color: #a4ffea; filter: drop-shadow(0 0 5px #2ce8bf); }
+.auth-stage-page[data-auth-theme] .face-portal-indicator { bottom: 4px; border: 1px solid #578f80; background: #082722; font-size: 12px; }
+.auth-stage-page[data-auth-theme] .face-portal[data-camera="on"] .face-portal-dot { background: #8df8b0; }
+.auth-stage-page[data-auth-theme] .face-scan-line { background: #e2ff91; box-shadow: 0 0 10px #d6ff7c; }
+.auth-stage-page[data-auth-theme] .auth-doorway :is(.auth-tab,.auth-method-btn,.auth-secondary-btn,.face-voice-btn) {
+  background: var(--unlock-field); border: 1px solid var(--unlock-line); color: var(--unlock-text);
+  min-height: 48px; font-size: clamp(12px, 1vw, 15px); font-weight: 650;
+}
+.auth-stage-page[data-auth-theme] .auth-doorway :is(.auth-tab,.auth-method-btn)[aria-pressed="true"] {
+  background: #15504c; color: #eafff7; border-color: #8cf3cf; box-shadow: inset 0 0 12px #1de8b823;
+}
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-submit {
+  color: #082c23; background: linear-gradient(106deg, #38e8ca, #83efbd 70%, #dcfc98);
+  border: 1px solid #b9ffe5; box-shadow: inset 0 0 11px #fff7, 0 0 19px #39edc24d;
+  min-height: 48px; font-weight: 800; font-size: 15px;
+}
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-submit:disabled { background: #486c66; color: #f1faf6; box-shadow: none; }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-input-box,
+.auth-stage-page[data-auth-theme] .auth-doorway .face-name-input { background: var(--unlock-field); border-color: var(--unlock-line); color: var(--unlock-text); }
+.auth-stage-page[data-auth-theme] .auth-doorway input.auth-input { background: transparent; color: var(--unlock-text); }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-input-box:has(input:focus-visible) { outline-color: var(--unlock-focus) !important; }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-show { color: var(--unlock-muted); }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-note,
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-success { background: #143e36; color: #e5fff6; }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-note svg { color: #9af5cf; }
+.auth-stage-page[data-auth-theme] .auth-doorway .auth-link,
+.auth-stage-page[data-auth-theme] .auth-doorway-link { color: #a0f5dd; }
+.auth-stage-page[data-auth-theme] .auth-doorway .face-status { font-size: 13px; line-height: 1.4; font-weight: 500; text-align: center; }
+.auth-stage-page[data-auth-theme] .face-read-steps { min-height: 48px; }
+.auth-stage-page[data-auth-theme] .face-privacy-line { color: var(--unlock-muted); line-height: 1.4; }
+.auth-stage-page[data-auth-theme] .auth-doorway-foot { margin-top: 3px; }
+.auth-stage-page[data-auth-theme] .auth-doorway-link { font-size: 14px; }
+.auth-stage-page[data-auth-theme] :is(button,a):focus-visible { outline: 3px solid var(--unlock-focus) !important; outline-offset: 3px; }
+.auth-stage-page[data-auth-theme] .auth-orbs {
+  width: 100%; gap: clamp(12px, 2vh, 18px); justify-self: stretch; align-items: stretch; align-self: start; padding-top: clamp(36px, 8vh, 74px); padding-bottom: 0;
+}
+.auth-stage-page[data-auth-theme] .auth-orb {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  gap: 12px; min-height: clamp(86px, 13vh, 120px); padding: 13px 14px;
+  border-radius: 24px; border: 1px solid #6aa7a3;
+  background: linear-gradient(145deg,#0c3e3ed9,#052024ee 58%,#0b4a47d9);
+  box-shadow: inset 0 -5px 19px #32dab530, inset 0 1px 4px #acffe22e, 0 10px 30px #00181945;
+}
+.auth-stage-page[data-auth-theme] .auth-orb::after {
+  content: ""; pointer-events: none; position: absolute; z-index: -1; width: 70%; height: 44px; bottom: -22px; right: -4%;
+  border-top: 1px solid #35d9b76b; border-radius: 50%; transform: rotate(-12deg);
+  box-shadow: 0 -8px 28px #27eacf36; background: #0e8f8224;
+}
+.auth-stage-page[data-auth-theme] .auth-orb-badge {
+  width: clamp(46px, 5.4vw, 72px); height: clamp(46px, 5.4vw, 72px);
+  color: #c7fff0; border: 1px solid #74ebd1; background: radial-gradient(circle at 38% 12%,#45c9b6,#075053 70%);
+  box-shadow: inset 0 0 14px #92ffe84d, 0 0 20px #43f6d027;
+}
+.auth-stage-page[data-auth-theme] .auth-orb-badge svg { width: 53%; height: 53%; }
+.auth-stage-page[data-auth-theme] .auth-orb--eye .auth-orb-badge { color: #fffab8; border-color: #e3e98a; background: radial-gradient(circle at 36% 12%,#b7b94d,#4b501c 76%); box-shadow: 0 0 20px #e2ed6038; }
+.auth-stage-page[data-auth-theme] .auth-orb-text { min-width: 0; flex: 1; }
+.auth-stage-page[data-auth-theme] .auth-orb-text b { font: 800 clamp(18px, min(1.8vw, 3.35vh), 28px)/1.12 "Inter", "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; }
+.auth-stage-page[data-auth-theme] .auth-orb-text span { font-size: clamp(12px, min(1.05vw, 2.1vh), 16px); line-height: 1.4; color: #d1ebe7; }
+.auth-orb-art { flex: none; position: relative; width: clamp(0px, 5vw, 76px); height: 48px; color: #72e7cc; }
+.auth-orb--hand .auth-orb-art { border-top: 2px dashed #77eec8; border-radius: 50%; transform: rotate(-18deg); }
+.auth-orb--hand .auth-orb-art::after { content:""; position:absolute; top:-4px; right:0; width:7px; height:7px; border-radius:50%; background:#eaff91; box-shadow:0 0 10px #daff91; }
+.auth-orb--eye .auth-orb-art { border: 1px solid #96d6a94d; border-radius: 50%; background: radial-gradient(circle,#e8ed77 0 6px,#b4c45555 7px 13px,transparent 14px 18px,#74e3c144 19px 20px,transparent 21px); }
+.auth-orb--voice .auth-orb-art { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.auth-orb--voice .auth-orb-art i { width: 3px; height: 13px; background: #80f7dd; border-radius: 4px; box-shadow: 0 0 7px #81f7cd80; }
+.auth-orb--voice .auth-orb-art i:nth-child(2n) { height: 24px; }
+.auth-orb--voice .auth-orb-art i:nth-child(4) { height: 35px; }
+.auth-stage-page[data-auth-theme] .auth-orb--resume { padding: 0; background: linear-gradient(130deg,#0c3e40,#101d37); box-shadow: inset 0 -5px 21px #7b5cfa2d; }
+.auth-resume-link { min-height: inherit; width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 14px; color: inherit; text-decoration: none; }
+.auth-resume-link:focus-visible { outline-offset: -5px !important; border-radius: 23px; }
+.auth-resume-arrow { flex: none; color: #a0f3e2; }
+@media (max-width: 1250px) {
+  .auth-orb-art { display: none !important; }
+  .auth-stage-page[data-auth-theme] .auth-stage-grid { gap: 22px; padding-inline: 28px; grid-template-columns: minmax(0, .95fr) minmax(350px, 1.14fr) minmax(0,.91fr); }
+}
+@media (max-width: 1050px) {
+  .auth-stage-page[data-auth-theme] .auth-stage-top { flex-wrap: wrap; }
+  .auth-stage-page[data-auth-theme] .auth-stage-grid { grid-template-columns: minmax(0, 1fr) minmax(350px, 1.15fr); }
+  .auth-stage-page[data-auth-theme] .auth-orbs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding-top: 0; }
+}
+@media (max-width: 899px) {
+  .auth-stage-page[data-auth-theme] .auth-stage-grid { display: flex; min-height: 0; padding: 12px 20px 40px; gap: 40px; }
+  .auth-stage-page[data-auth-theme] .auth-stage-hero { display: block; width: min(100%,555px); padding: 0; align-self: center; }
+  .auth-stage-page[data-auth-theme] .auth-stage-title { display: block; font-size: clamp(38px, 8vw, 61px); }
+  .auth-stage-page[data-auth-theme] .auth-doorway { max-width: 470px; padding: 23px 20px 10px; border-radius: 140px 140px 24px 24px / 105px 105px 24px 24px; }
+  .auth-stage-page[data-auth-theme] .auth-orbs { order: 3; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); max-width: 555px; align-self: center; }
+  .auth-stage-page[data-auth-theme] .auth-stage-actions { justify-content: flex-start; }
+  .auth-stage-page[data-auth-theme] .auth-stage-top { gap: 8px; padding: 12px 20px; }
+  .auth-stage-kicker { margin-bottom: 15px; }
+}
+@media (max-width: 480px) {
+  .auth-stage-page[data-auth-theme] .auth-stage-grid { padding-inline: 16px; }
+  .auth-stage-page[data-auth-theme] .auth-orbs { grid-template-columns: 1fr; }
+  .auth-stage-page[data-auth-theme] .auth-doorway { padding-inline: 14px; }
+  .auth-stage-page[data-auth-theme] .auth-stage-small { white-space: normal; }
+}
+@media (max-height: 760px) and (min-width: 900px) {
+  .auth-stage-page[data-auth-theme] .face-portal { height: clamp(178px, 28vh, 218px); }
+  .auth-stage-page[data-auth-theme] .face-portal[data-camera="on"] { height: auto; max-height: 160px; }
+  .auth-stage-page[data-auth-theme] .auth-stage-grid { padding-bottom: 38px; }
+  .auth-stage-page[data-auth-theme] .auth-doorway { padding-top: 20px; }
+  .auth-stage-page[data-auth-theme] .auth-stage-hero { padding-top: clamp(22px, 5.5vh, 48px); }
+}
+
+/* The first screen has one primary face action and one email action, not
+   a redundant method selector above a second face start button. */
+.auth-stage-page[data-auth-theme] .face-entry-actions {
+  display: grid; grid-template-columns: 1fr; gap: 8px; align-items: stretch;
+}
+.auth-stage-page[data-auth-theme] .face-entry-actions[data-entry-paired="true"] {
+  grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+}
+.auth-stage-page[data-auth-theme] .face-entry-actions > button {
+  width: 100%; min-width: 0; min-height: 48px; padding: 6px 10px;
+}
+.auth-stage-page[data-auth-theme] .face-entry-actions .face-scan-btn { gap: 7px; }
+.auth-stage-page[data-auth-theme] .face-entry-actions .face-scan-btn svg { flex: none; }
+.auth-stage-page[data-auth-theme] .face-email-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; min-height: 48px;
+}
+.auth-stage-page[data-auth-theme] .auth-face-intro .auth-title { margin-bottom: 3px; }
+.auth-stage-page[data-auth-theme] .auth-face-intro .auth-tabs { margin: 0; }
+.auth-stage-page[data-auth-theme] .auth-doorway-foot { margin-top: 0; }
+@media (max-width: 410px) {
+  .auth-stage-page[data-auth-theme] .face-entry-actions[data-entry-paired="true"] { grid-template-columns: 1fr; }
+}
+
+
+/* The reference-quality render is a separate decorative asset behind face
+   login, including the live-camera and recovery states. It is never a real scan. */
+.auth-stage-page[data-auth-theme]:not([data-auth-theme="contrast"]) .auth-doorway:has(.face-card[data-face-card="login"]) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: clamp(38px, 6.4vh, 59px) clamp(22px, 2.3vw, 39px) 51px;
+  min-height: min(595px, calc(100dvh - 145px));
+  justify-content: flex-start;
+  align-self: start;
+}
+.auth-stage-page[data-auth-theme]:not([data-auth-theme="contrast"]) .auth-doorway:has(.face-card[data-face-card="login"])::before {
+  inset: -9px -13% -44px;
+  background: url("/auth-art/reference-glass-portal.webp") center / 100% 100% no-repeat;
+  mask: none; filter: none; border: 0; border-radius: 0; padding: 0; box-shadow: none;
+}
+.auth-stage-page[data-auth-theme]:not([data-auth-theme="contrast"]) .auth-doorway:has(.face-card[data-face-card="login"])::after { display: none; }
+.auth-stage-page[data-auth-theme] .auth-stage-portal-switch {
+  color: #092a24; background: linear-gradient(107deg, #45efce, #acffb1);
+  border-color: #b9ffdd; box-shadow: inset 0 0 8px #ffffff77, 0 0 12px #56e6c733;
+}
+.auth-stage-page[data-auth-theme] .auth-stage-portal-switch svg { width: 16px; height: 16px; }
+.auth-stage-page[data-auth-theme] .face-portal-indicator--stage {
+  position: static; transform: none; align-self: center; min-width: 0;
+  margin: 3px 0 6px; padding: 5px 12px; border-color: #7ab29c;
+}
+.auth-stage-page[data-auth-theme] .face-portal-indicator--stage[data-camera="on"] .face-portal-dot,
+.auth-stage-page[data-auth-theme] .face-portal-indicator--stage[data-complete="true"] .face-portal-dot { background: #b0ff78; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-illustration-art {
+  inset: 0 2px 0; mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, #000 61%, transparent 99%);
+  filter: brightness(1.06); background-size: auto 138%; background-position: center 35%;
+}
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-portal-icon { padding-bottom: 0; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal:not([data-camera="on"]) { background: transparent; height: clamp(182px, 28vh, 236px); width: min(100%, 265px); }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-corners { inset: 5px 31px 5px; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-corners i { width: 31px; height: 31px; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-corners i:nth-child(1) { border-top-width: 3px; border-left-width: 3px; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-corners i:nth-child(2) { border-top-width: 3px; border-right-width: 3px; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-corners i:nth-child(3) { border-bottom-width: 3px; border-left-width: 3px; }
+.auth-stage-page[data-auth-theme] .auth-face-intro ~ .face-portal .face-corners i:nth-child(4) { border-bottom-width: 3px; border-right-width: 3px; }
+.auth-stage-page[data-auth-theme] .face-illustration-sweep { animation: emerald-reference-scan 2.6s ease-in-out 1 both; }
+@keyframes emerald-reference-scan { 0% { top: 22%; } 60% { top: 68%; } 100% { top: 53%; } }
+.auth-stage-page[data-auth-theme] .auth-orb--resume { min-height: clamp(74px, 10.7vh, 100px); }
+.auth-stage-page[data-auth-theme] .auth-orb--resume .auth-orb-badge { width: clamp(44px, 4.7vw, 66px); height: clamp(44px, 4.7vw, 66px); }
+.auth-stage-page[data-auth-theme] .auth-orb--resume .auth-orb-text b { font-size: clamp(17px,min(1.6vw,3vh),25px); }
+.auth-stage-page[data-auth-theme] .auth-resume-arrow { box-sizing: content-box; padding: 6px; border: 1px solid #86d8d0; border-radius: 50%; background: #2f777b55; }
+/* Keep the large role controls outside of the hero on mobile as well. */
+@media (max-width: 899px) {
+  .auth-stage-page[data-auth-theme]:not([data-auth-theme="contrast"]) .auth-doorway:has(.face-card[data-face-card="login"]) {
+    align-self: center; padding: 38px 18px 50px; min-height: 0;
+  }
+  .auth-stage-page[data-auth-theme]:not([data-auth-theme="contrast"]) .auth-doorway:has(.face-card[data-face-card="login"])::before { inset: -8px -5% -32px; }
+}
+.auth-stage-page[data-auth-theme="contrast"] .auth-stage-portal-switch { color: #fff; background: #000; border-color: #fff; box-shadow:none; }
+
+/* Accessible theme and motion settings take precedence over the illustration. */
+.auth-stage-page[data-auth-theme="contrast"] {
+  --unlock-surface: #000; --unlock-surface-2: #000; --unlock-text: #fff; --unlock-muted: #fff;
+  --unlock-line: #fff; --unlock-field: #000; --unlock-button: #fff; --unlock-button-text: #000; --unlock-focus: #ff0;
+  background: #000; color: #fff;
+}
+.auth-stage-page[data-auth-theme="contrast"] :is(.auth-doorway,.auth-orb,.auth-stage-small,.auth-orb-badge,.auth-stage-kicker,.auth-stage-brand-mark) { background: #000; color: #fff; border: 1px solid #fff; box-shadow: none; }
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway::before,
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway::after,
+.auth-stage-page[data-auth-theme="contrast"] .auth-orb::after,
+.auth-stage-page[data-auth-theme="contrast"] .auth-stage-title em::after,
+.auth-stage-page[data-auth-theme="contrast"] :is(.auth-stage-light,.face-illustration-art,.face-illustration-sweep,.auth-orb-art) { display: none; }
+.auth-stage-page[data-auth-theme="contrast"] .face-illustration-fallback { opacity: 1; }
+.auth-stage-page[data-auth-theme="contrast"] .auth-stage-title em { background: none; -webkit-text-fill-color: #ff0; color: #ff0; }
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway :is(.auth-tab,.auth-method-btn)[aria-pressed="true"],
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway .auth-submit { background: #fff; color: #000; border-color: #fff; box-shadow: none; }
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway :is(.auth-note,.auth-success) { background: #000; color: #fff; border: 1px solid #fff; }
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway .auth-submit:disabled { background: #222; color: #ddd; }
+.auth-stage-page[data-auth-theme="contrast"] .auth-doorway-link,
+.auth-stage-page[data-auth-theme="contrast"] .auth-link { color: #ff0; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-stage-page[data-auth-theme] :is(.face-illustration-sweep,.face-scan-line,.auth-doorway,.auth-orb) { animation: none !important; }
+}
+html[data-motion="reduced"] .auth-stage-page[data-auth-theme] :is(.face-illustration-sweep,.face-scan-line,.auth-doorway,.auth-orb) { animation: none !important; }

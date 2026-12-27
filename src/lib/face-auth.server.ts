@@ -1,13 +1,4 @@
-/**
- * Face sign-in server handlers.
- *
- * The browser does all face matching. The server only ever sees:
- * - a random device sign-in key, sent once on the day it is issued, and later
- *   only as the lookup value for sign-in. Only its SHA-256 hash is stored.
- * - a numeric template? Never. Templates stay in the browser's IndexedDB.
- *
- * Keys expire after 30 days, can be revoked, and are revoked on password change.
- */
+/** Face unlock: on-device matching plus single-use device-key proof. */
 
 import { getDatabase } from "./auth.server";
 import { setSessionCookie } from "./auth.server";
@@ -21,7 +12,7 @@ export const FACE_KEY_RATE_MAX = 10;
 type SqliteDatabase = import("better-sqlite3").Database;
 
 type FaceUserRow = {
-  id: number;
+  id: number | string;
   full_name: string;
   email: string;
   role: AccountRole;
@@ -61,6 +52,10 @@ async function ensureFaceTables(): Promise<SqliteDatabase> {
           count INTEGER NOT NULL DEFAULT 0
         );
       `);
+      const columns = db.prepare("PRAGMA table_info(face_device_keys)").all() as { name: string }[];
+      for (const column of ["public_key", "challenge", "challenge_expires"]) {
+        if (!columns.some((entry) => entry.name === column)) db.exec("ALTER TABLE face_device_keys ADD COLUMN " + column + " TEXT");
+      }
       return db;
     })().catch((error) => {
       schemaPromise = null;
@@ -122,9 +117,7 @@ async function createFaceSession(userId: string | number, role: AccountRole) {
       });
       setSessionCookie(token, true);
       return token;
-    } catch {
-      // fall through to SQLite
-    }
+    } catch (error) { throw error; }
   }
   const db = await ensureFaceTables();
   db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(new Date().toISOString());
@@ -137,7 +130,7 @@ async function createFaceSession(userId: string | number, role: AccountRole) {
   return token;
 }
 
-async function storeDeviceKey(userId: string | number, deviceKey: string): Promise<void> {
+async function storeDeviceKey(userId: string | number, deviceKey: string, publicKey: string): Promise<void> {
   const keyHash = await hashFaceDeviceKey(deviceKey);
   const now = new Date().toISOString();
   const expiresAt = faceKeyExpiry();
@@ -151,15 +144,15 @@ async function storeDeviceKey(userId: string | number, deviceKey: string): Promi
         expiresAt: new Date(expiresAt),
         revokedAt: null,
         lastUsedAt: null,
+        publicKey,
       });
-    } catch {
-      // SQLite stores the key too.
-    }
+      return;
+    } catch (error) { throw error; }
   }
   const db = await ensureFaceTables();
   db.prepare(
-    "INSERT INTO face_device_keys (user_id, key_hash, created_at, expires_at) VALUES (?, ?, ?, ?)",
-  ).run(String(userId), keyHash, now, expiresAt);
+    "INSERT INTO face_device_keys (user_id, key_hash, created_at, expires_at, public_key) VALUES (?, ?, ?, ?, ?)",
+  ).run(String(userId), keyHash, now, expiresAt, publicKey);
 }
 
 /**
@@ -223,10 +216,8 @@ export async function revokeFaceKeysForUser(userId: string | number): Promise<nu
           { userId: String(userId), revokedAt: null },
           { $set: { revokedAt: new Date(now) } },
         );
-      revoked = Math.max(revoked, res.modifiedCount);
-    } catch {
-      // ignore
-    }
+      return res.modifiedCount;
+    } catch (error) { throw error; }
   }
   const db = await ensureFaceTables();
   const res = db
@@ -264,6 +255,7 @@ type FaceKeyRow = {
   key_hash: string;
   expires_at: string;
   revoked_at: string | null;
+  public_key?: string | null;
 };
 
 async function findActiveFaceKey(keyHash: string): Promise<FaceKeyRow | null> {
@@ -276,20 +268,20 @@ async function findActiveFaceKey(keyHash: string): Promise<FaceKeyRow | null> {
           id: Number(doc["_id"]) || 0,
           user_id: String(doc["userId"]),
           key_hash: keyHash,
+          public_key: typeof doc["publicKey"] === "string" ? doc["publicKey"] : null,
           expires_at: new Date(doc["expiresAt"] as Date).toISOString(),
           revoked_at: doc["revokedAt"] ? new Date(doc["revokedAt"] as Date).toISOString() : null,
         };
         if (row.revoked_at || row.expires_at <= new Date().toISOString()) return null;
         return row;
       }
-    } catch {
-      // fall through
-    }
+      return null;
+    } catch (error) { throw error; }
   }
   const db = await ensureFaceTables();
   const row = db
     .prepare(
-      "SELECT id, user_id, key_hash, expires_at, revoked_at FROM face_device_keys WHERE key_hash = ?",
+      "SELECT id, user_id, key_hash, expires_at, revoked_at, public_key FROM face_device_keys WHERE key_hash = ?",
     )
     .get(keyHash) as FaceKeyRow | undefined;
   if (!row) return null;
@@ -311,7 +303,7 @@ async function findFaceUser(userId: string): Promise<FaceUserRow | null> {
       }
       if (doc) {
         return {
-          id: Number(doc["id"]) || 0,
+          id: String(doc["_id"]),
           full_name: String(doc["fullName"] || doc["full_name"] || ""),
           email: String(doc["email"] || ""),
           role: (doc["role"] as AccountRole) || "candidate",
@@ -321,9 +313,8 @@ async function findFaceUser(userId: string): Promise<FaceUserRow | null> {
           is_face_account: (doc["faceAccount"] ?? doc["is_face_account"]) ? 1 : 0,
         };
       }
-    } catch {
-      // fall through
-    }
+      return null;
+    } catch (error) { throw error; }
   }
   const db = await ensureFaceTables();
   const row = db.prepare("SELECT * FROM users WHERE CAST(id AS TEXT) = ?").get(userId) as
@@ -339,28 +330,69 @@ async function touchFaceKey(keyHash: string): Promise<void> {
       await mongo
         .collection("face_device_keys")
         .updateOne({ keyHash }, { $set: { lastUsedAt: new Date(now) } });
-    } catch {
-      // ignore
-    }
+      return;
+    } catch (error) { throw error; }
   }
   const db = await ensureFaceTables();
   db.prepare("UPDATE face_device_keys SET last_used_at = ? WHERE key_hash = ?").run(now, keyHash);
 }
 
-/** Sign in with this device's face key. */
-export async function faceSignInHandler(data: { deviceKey: string }): Promise<FaceSignInResult> {
+/** Public-key proof is independent of untrusted client face scores. */
+export async function validFacePublicKey(encoded: string | undefined): Promise<boolean> {
+  if (!encoded || !/^[0-9a-f]+$/i.test(encoded) || encoded.length > 512 || encoded.length % 2) return false;
+  try {
+    const { createPublicKey } = await import("node:crypto");
+    const key = createPublicKey({ key: Buffer.from(encoded, "hex"), format: "der", type: "spki" });
+    return key.asymmetricKeyType === "ec" && key.asymmetricKeyDetails?.namedCurve === "prime256v1";
+  } catch { return false; }
+}
+export async function verifyFaceProof(publicKey: string, challenge: string, signature: string): Promise<boolean> {
+  if (!/^[0-9a-f]{64}$/.test(challenge) || !/^[0-9a-f]{128}$/i.test(signature)) return false;
+  try {
+    const { createPublicKey, verify } = await import("node:crypto");
+    const key = createPublicKey({ key: Buffer.from(publicKey, "hex"), format: "der", type: "spki" });
+    return verify("sha256", Buffer.from("nirbandha-face-v2:" + challenge), { key, dsaEncoding: "ieee-p1363" }, Buffer.from(signature, "hex"));
+  } catch { return false; }
+}
+export async function faceChallengeHandler(data: { deviceKey: string }): Promise<{ ok: boolean; challenge?: string; error?: string }> {
+  const keyHash = await hashFaceDeviceKey(data.deviceKey);
+  const key = await findActiveFaceKey(keyHash);
+  if (!key?.public_key) return { ok: false, error: "Face unlock is unavailable. Sign in with email and re-enroll." };
+  if (!(await consumeFaceKeyRate(keyHash))) return { ok: false, error: "Too many face sign-in tries. Wait 15 minutes or use email." };
+  const challenge = await randomKeyHex();
+  const expires = new Date(Date.now() + 60_000);
+  if (isMongoConfigured()) {
+    const mongo = await getMongoDb();
+    const result = await mongo.collection("face_device_keys").updateOne(
+      { keyHash, publicKey: key.public_key, revokedAt: null, expiresAt: { $gt: new Date() } },
+      { $set: { challenge, challengeExpires: expires } });
+    if (!result.matchedCount) return { ok: false };
+  } else {
+    const db = await ensureFaceTables();
+    if (!db.prepare("UPDATE face_device_keys SET challenge = ?, challenge_expires = ? WHERE key_hash = ? AND revoked_at IS NULL AND expires_at > ? AND public_key = ?").run(challenge, expires.toISOString(), keyHash, new Date().toISOString(), key.public_key).changes) return { ok: false };
+  }
+  return { ok: true, challenge };
+}
+async function consumeChallenge(keyHash: string, publicKey: string, challenge: string): Promise<boolean> {
+  if (isMongoConfigured()) {
+    const mongo = await getMongoDb();
+    const result = await mongo.collection("face_device_keys").updateOne(
+      { keyHash, publicKey, challenge, challengeExpires: { $gt: new Date() }, revokedAt: null, expiresAt: { $gt: new Date() } },
+      { $unset: { challenge: "", challengeExpires: "" } });
+    return result.modifiedCount === 1;
+  }
+  const db = await ensureFaceTables();
+  const now = new Date().toISOString();
+  return db.prepare("UPDATE face_device_keys SET challenge = NULL, challenge_expires = NULL WHERE key_hash = ? AND public_key = ? AND challenge = ? AND challenge_expires > ? AND revoked_at IS NULL AND expires_at > ?").run(keyHash, publicKey, challenge, now, now).changes === 1;
+}
+
+/** Sign in only after verifying and atomically consuming a fresh proof. */
+export async function faceSignInHandler(data: { deviceKey: string; challenge?: string; signature?: string }): Promise<FaceSignInResult> {
   const deviceKey = data.deviceKey.trim();
   if (deviceKey.length < 32) {
     return { ok: false, error: "Face sign-in is not set up on this device." };
   }
   const keyHash = await hashFaceDeviceKey(deviceKey);
-  const allowed = await consumeFaceKeyRate(keyHash);
-  if (!allowed) {
-    return {
-      ok: false,
-      error: "Too many face sign-in tries. Wait 15 minutes, or use your email and password below.",
-    };
-  }
   const key = await findActiveFaceKey(keyHash);
   if (!key) {
     return {
@@ -368,6 +400,11 @@ export async function faceSignInHandler(data: { deviceKey: string }): Promise<Fa
       error:
         "Face sign-in is off or expired on this device. Use your email and password below, then turn on face sign-in in your profile.",
     };
+  }
+  if (!key.public_key || !data.challenge || !data.signature ||
+      !(await verifyFaceProof(key.public_key, data.challenge, data.signature)) ||
+      !(await consumeChallenge(keyHash, key.public_key, data.challenge))) {
+    return { ok: false, error: "Device verification failed. Try again or use email." };
   }
   const user = await findFaceUser(key.user_id);
   if (!user) {
@@ -384,7 +421,7 @@ export async function faceSignInHandler(data: { deviceKey: string }): Promise<Fa
 }
 
 /** Enroll the current signed-in user on this device. */
-export async function faceEnrollHandler(data: { token?: string | undefined } = {}): Promise<{
+export async function faceEnrollHandler(data: { token?: string | undefined; publicKey?: string | undefined } = {}): Promise<{
   ok: boolean;
   error?: string;
   deviceKey?: string;
@@ -395,19 +432,21 @@ export async function faceEnrollHandler(data: { token?: string | undefined } = {
   if (!session.user) {
     return { ok: false, error: "Sign in before you turn on face sign-in on this device." };
   }
+  if (!(await validFacePublicKey(data.publicKey))) return { ok: false, error: "A secure device key is required." };
   const deviceKey = await randomKeyHex();
-  await storeDeviceKey(String(session.user.id), deviceKey);
+  await storeDeviceKey(String(session.user.id), deviceKey, data.publicKey!);
   return { ok: true, deviceKey, userId: session.user.id };
 }
 
 /** Create a face-only account on this device and sign in. */
-export async function faceRegisterHandler(data: { fullName?: string | undefined }): Promise<{
+export async function faceRegisterHandler(data: { fullName?: string | undefined; publicKey?: string | undefined }): Promise<{
   ok: boolean;
   error?: string;
   user?: AuthUser;
   deviceKey?: string;
   token?: string;
 }> {
+  if (!(await validFacePublicKey(data.publicKey))) return { ok: false, error: "A secure device key is required." };
   const fullName = (data.fullName ?? "").trim().slice(0, 100) || "Face account";
   const { randomBytes, randomUUID, scryptSync } = await import("node:crypto");
   const placeholderEmail = `face-${randomBytes(8).toString("hex")}@face-account.nirbandha.invalid`;
@@ -440,7 +479,7 @@ export async function faceRegisterHandler(data: { fullName?: string | undefined 
         createdAt: new Date(),
       });
       const userId = insert.insertedId.toString();
-      await storeDeviceKey(userId, deviceKey);
+      await storeDeviceKey(userId, deviceKey, data.publicKey!);
       const token = await createFaceSession(userId, "candidate");
       return {
         ok: true,
@@ -458,7 +497,7 @@ export async function faceRegisterHandler(data: { fullName?: string | undefined 
         },
       };
     } catch {
-      // fall back to SQLite
+      return { ok: false, error: "Could not create account. Try again." };
     }
   }
 
@@ -470,7 +509,7 @@ export async function faceRegisterHandler(data: { fullName?: string | undefined 
     )
     .run(fullName, placeholderEmail, password, salt);
   const userId = Number(result.lastInsertRowid);
-  await storeDeviceKey(userId, deviceKey);
+  await storeDeviceKey(userId, deviceKey, data.publicKey!);
   const token = await createFaceSession(userId, "candidate");
   const row = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as FaceUserRow;
   return { ok: true, deviceKey, token, user: facePublicUser(row) };
@@ -485,19 +524,10 @@ export async function faceRevokeHandler(data: {
   revoked: number;
   error?: string;
 }> {
-  let revoked = 0;
-  if (data.deviceKey && data.deviceKey.trim().length >= 32) {
-    revoked = await revokeFaceDeviceKey(data.deviceKey.trim());
-  }
-  try {
-    const { readSessionHandler } = await import("./auth.server");
-    const session = await readSessionHandler({ token: data.token });
-    if (session.user) {
-      revoked += await revokeFaceKeysForUser(String(session.user.id));
-    }
-  } catch {
-    // not signed in: the device key alone is enough
-  }
+  const { readSessionHandler } = await import("./auth.server");
+  const session = await readSessionHandler({ token: data.token });
+  if (!session.user) return { ok: false, revoked: 0, error: "Sign in before turning off Face unlock." };
+  const revoked = await revokeFaceKeysForUser(String(session.user.id));
   return { ok: true, revoked };
 }
 

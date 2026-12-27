@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { useAppState } from "@/lib/app-state";
 import { ACCESSIBILITY_OPEN_EVENT } from "@/lib/voice/events";
 import { FeatureIcon } from "./auth-screen";
@@ -17,19 +18,20 @@ const ORBS = [
 ];
 
 /**
- * Full-screen dark stage shared by sign in and sign up: headline and example
- * Passport chips on the left, the glowing doorway in the middle and the three
- * mode labels on the right.
+ * Shared presentation for sign-in, registration and recovery. Authentication
+ * and accessibility controllers remain in their existing components.
  */
 export function AuthStage({
   heading,
   topAction,
   footer,
+  headingInContent = false,
   children,
 }: {
   heading: ReactNode;
   topAction?: ReactNode;
   footer?: ReactNode;
+  headingInContent?: boolean;
   children: ReactNode;
 }) {
   const { theme, highContrast, setTheme, setHighContrast } = useAppState();
@@ -61,7 +63,7 @@ export function AuthStage({
 
       <header className="auth-stage-top">
         <Link to="/" className="auth-stage-brand" aria-label="Nirbandha home">
-          <span aria-hidden="true">&#8745;</span> Nirbandha
+          <span className="auth-stage-brand-mark" aria-hidden="true">&#8745;</span> Nirbandha
         </Link>
         <div className="auth-stage-actions">
           <button
@@ -86,44 +88,28 @@ export function AuthStage({
 
       <div className="auth-stage-grid">
         <section className="auth-stage-hero" aria-labelledby="stage-headline">
+          <p className="auth-stage-kicker"><Sparkles size={15} aria-hidden="true" /> Work, without barriers.</p>
           <h1 id="stage-headline" className="auth-stage-title">
-            Know
-            <br />
-            before
-            <br />
-            you <em>apply.</em>
+            Know before<br />you <em>apply.</em>
           </h1>
-          <div className="auth-stage-chips" aria-hidden="true">
-            <span className="auth-passport-chip auth-passport-chip--a">
-              Captions
-              <b className="auth-passport-met">&#10003; Met</b>
-            </span>
-            <span className="auth-passport-chip auth-passport-chip--b">
-              Flexible hours
-              <b className="auth-passport-met">&#10003; Met</b>
-            </span>
-            <span className="auth-passport-chip auth-passport-chip--c">
-              Quiet room
-              <b className="auth-passport-ask">? Ask</b>
-            </span>
-          </div>
-          <p className="auth-stage-caption">
-            Example Passport &middot; see each job&rsquo;s access before applying
-          </p>
+          <p className="auth-stage-intro">A smarter, more accessible way to explore jobs, check fit, and apply with confidence.</p>
+          <ul className="auth-stage-benefits">
+            <li><CheckCircle2 size={20} aria-hidden="true" /> Accessibility insights per job</li>
+            <li><CheckCircle2 size={20} aria-hidden="true" /> Inclusive &amp; assistive experience</li>
+            <li><CheckCircle2 size={20} aria-hidden="true" /> Explore remote &amp; hybrid roles</li>
+          </ul>
         </section>
 
         <section className="auth-doorway" aria-labelledby="auth-heading">
           <span className="auth-doorway-dot" aria-hidden="true" />
           <div className="auth-doorway-inner">
-            <h2 id="auth-heading" className="auth-title">
-              {heading}
-            </h2>
+            {!headingInContent && <h2 id="auth-heading" className="auth-title">{heading}</h2>}
             {children}
           </div>
           {footer && <div className="auth-doorway-foot">{footer}</div>}
         </section>
 
-        <ul className="auth-orbs" aria-hidden="true">
+        <ul className="auth-orbs" aria-label="Accessibility features">
           {ORBS.map((orb) => (
             <li key={orb.id} className={`auth-orb auth-orb--${orb.id}`}>
               <span className="auth-orb-badge" aria-hidden="true">
@@ -133,8 +119,16 @@ export function AuthStage({
                 <b>{orb.label}</b>
                 <span>{orb.hint}</span>
               </span>
+              <span className="auth-orb-art" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
             </li>
           ))}
+          <li className="auth-orb auth-orb--resume">
+            <Link to="/resume-builder" className="auth-resume-link">
+              <span className="auth-orb-badge" aria-hidden="true"><FeatureIcon id="resume" size={32}/></span>
+              <span className="auth-orb-text"><b>Resume Builder</b><span>Speak it, type it or upload it.</span></span>
+              <ArrowRight size={20} aria-hidden="true" className="auth-resume-arrow"/>
+            </Link>
+          </li>
         </ul>
       </div>
     </div>

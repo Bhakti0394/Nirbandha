@@ -6,6 +6,7 @@ import { PortalGate } from "@/components/portal-gate";
 import { useAuth } from "@/lib/auth-context";
 import { CANONICAL_NEEDS } from "@/lib/jobs-data";
 import type { EmployerJob, JobStatus } from "@/lib/jobs.server";
+import { useAppState } from "@/lib/app-state";
 import { closeJob, listMyJobs, publishJob, updateJob } from "@/lib/jobs.functions";
 import { formatShortDate } from "@/lib/loop";
 
@@ -32,6 +33,7 @@ const STATUS_STYLE: Record<JobStatus, string> = {
 
 export function MyJobsPage() {
   const { user } = useAuth();
+  const { reloadPublicJobs } = useAppState();
   const [jobs, setJobs] = useState<EmployerJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export function MyJobsPage() {
             : await closeJob({ data: { jobId: job.id } });
       if (result.ok) {
         toast.success(successMessage);
+        reloadPublicJobs();
         await load();
       } else {
         toast.error(result.error);

@@ -8,6 +8,7 @@ import { readSession } from "@/lib/auth.functions";
 import { FeatureIcon } from "@/components/auth-screen";
 import { AuthStage } from "@/components/auth-stage";
 import { FaceAuthCard } from "@/components/face-auth-card";
+import "@/components/auth-emerald.css";
 
 import {
   requestPasswordReset,
@@ -370,7 +371,7 @@ function LoginPage() {
         ? "Reset your password."
         : mode === "verify_email"
           ? "Verify your email."
-          : "Welcome back.";
+          : "Welcome back!";
   const errorId = error ? "auth-error" : undefined;
   const switchMode = (next: "login" | "register") => {
     setFaceNotice("");
@@ -459,10 +460,20 @@ function LoginPage() {
       </button>
     );
 
+  // A single portal switch keeps the first-view face panel focused.
+  // Email and registration screens retain the full account-type controls.
+  const compactFaceLogin = mode === "login" && method === "face" && faceAllowed;
   const topAction =
     mode === "register" ? (
-      <button type="button" className="auth-stage-small" onClick={() => switchMode("login")}>
+      <button type="button" className="auth-stage-small auth-stage-portal-switch" onClick={() => switchMode("login")}>
         Sign in
+      </button>
+    ) : compactFaceLogin ? (
+      <button type="button" className="auth-stage-small auth-stage-portal-switch" onClick={() => {
+        if (role === "candidate") { setRole("employer"); setMethod("email"); setFaceNotice(""); }
+        else { setRole("candidate"); }
+      }}>
+        {role === "candidate" ? <><TabEmployer /> Employer portal</> : <><TabUser /> User portal</>}
       </button>
     ) : null;
 
@@ -607,19 +618,17 @@ function LoginPage() {
     </form>
   );
 
+  const showFace = showRoleTabs && method === "face" && faceAllowed;
   return (
-    <AuthStage heading={heading} topAction={topAction} footer={footer}>
-      {showRoleTabs ? roleTabs : null}
-      {methodTabs}
+    <AuthStage heading={heading} topAction={topAction} footer={footer} headingInContent={showFace}>
+      {!showFace && showRoleTabs ? roleTabs : null}
+      {!showFace ? methodTabs : null}
 
-      {showRoleTabs && method === "face" && faceAllowed ? (
+      {showFace ? (
         <FaceAuthCard
           key={mode + ":" + role}
           mode={mode === "register" ? "register" : "login"}
-          onExhausted={() => {
-            setFaceNotice("Face unlock is paused. Continue with email.");
-            setMethod("email");
-          }}
+          intro={<><h2 id="auth-heading" className="auth-title">{heading}</h2>{!compactFaceLogin ? roleTabs : null}</>}
           onUseEmail={() => setMethod("email")}
           onCreateAccount={() => {
             setRole("candidate");

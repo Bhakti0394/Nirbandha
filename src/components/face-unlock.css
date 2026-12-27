@@ -171,3 +171,18 @@ body:has(.auth-stage-page[data-auth-theme]) #main { height: auto; min-height: 10
   .face-scan-line { animation: none; top: 50%; }
 }
 html[data-motion="reduced"] .face-scan-line { animation: none; top: 50%; }
+
+/* Capture and verification are different: an indeterminate bar never promises
+   a completed sign-in while an anti-spoof score or device proof is pending. */
+.face-verification-progress span {
+  width: 36%;
+  animation: face-verification-slide 1.25s ease-in-out infinite alternate;
+}
+@keyframes face-verification-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(178%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face-verification-progress span { animation: none; margin-inline: auto; }
+}
+html[data-motion="reduced"] .face-verification-progress span { animation: none; margin-inline: auto; }

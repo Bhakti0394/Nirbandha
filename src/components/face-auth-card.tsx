@@ -1,8 +1,9 @@
 import { Check, CameraOff, LockKeyhole, Mic, ScanFace } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
 import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
+import { MIN_REAL_CONFIDENCE, MIN_LIVE_CONFIDENCE, STRONG_LIVE_CONFIDENCE } from "@/lib/face/face-capture";
 import "./face-unlock.css";
 
 function VoiceNameButton({
@@ -93,13 +94,14 @@ function FaceMesh({ landmarks }: { landmarks: { x: number; y: number }[] }) {
   return <canvas ref={ref} width={640} height={480} className="face-live-mesh" aria-hidden="true" />;
 }
 
-export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, onSignIn }: {
+export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, onSignIn, intro }: {
   mode: "login" | "register";
   redirect?: string | undefined;
   onExhausted?: () => void;
   onCreateAccount?: () => void;
   onUseEmail?: () => void;
   onSignIn?: () => void;
+  intro?: ReactNode;
 }) {
   const { setAuthUser } = useAuth();
   const [fullName, setFullName] = useState("");
@@ -120,7 +122,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
     scanBtnRef.current?.focus();
   }, []);
   useEffect(() => {
-    if (scan.phase === "error" || scan.phase === "not-enrolled") scanBtnRef.current?.focus();
+    if (["error", "not-enrolled", "already-enrolled", "upgrade-required", "exhausted"].includes(scan.phase)) scanBtnRef.current?.focus();
   }, [scan.phase]);
   useEffect(() => {
     if (!readSteps || !scan.message || !window.speechSynthesis) return;
@@ -131,16 +133,19 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
     return () => window.speechSynthesis.cancel();
   }, [readSteps, scan.message]);
 
-  const failure = scan.phase === "error" || scan.phase === "not-enrolled" || scan.phase === "exhausted";
+  const failure = ["error", "not-enrolled", "exhausted", "upgrade-required", "already-enrolled"].includes(scan.phase);
+  const retryAllowed = scan.phase === "idle" || scan.phase === "error";
   const success = scan.phase === "success";
+  const canStart = !scan.busy && !success && retryAllowed;
   const cameraPending = scan.phase === "starting";
   const cameraOn = scan.active || cameraPending;
-  const checking = scan.phase === "saving" || scan.phase === "checking";
+  const checking = scan.phase === "saving";
   const status = scan.message || (mode === "login"
-    ? "Sign in with Face unlock on a device you have already set up."
+    ? "Use Face unlock on a device you have already set up."
     : "Your face is processed on this device. Add email and password later for recovery.");
   return (
     <section className="face-card face-unlock-panel" aria-labelledby="face-card-heading" data-face-card={mode} data-face-phase={scan.phase}>
+      {intro && <div className="auth-face-intro">{intro}</div>}
       <h3 id="face-card-heading" className="sr-only">{mode === "login" ? "Face unlock" : "Create an account with Face unlock"}</h3>
       {mode === "register" && !scan.busy && (
         <div className="face-name-field">
@@ -153,42 +158,57 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         </div>
       )}
 
-      <div className="face-portal" data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"}>
+      <div className="face-portal" data-illustration={!scan.active && !success ? "true" : "false"} data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"}>
         <video ref={scan.videoRef} className="face-preview-video face-video" muted playsInline aria-hidden="true" data-face-active={scan.active ? "true" : "false"} />
         {scan.active ? <FaceMesh landmarks={scan.landmarks} /> : (
-          <div className="face-portal-icon" aria-hidden="true">{success ? <Check size={62} strokeWidth={1.5} /> : <ScanFace size={68} strokeWidth={1.3} />}</div>
+          <div className="face-portal-icon" aria-hidden="true">{success ? <Check size={62} strokeWidth={1.5} /> : <><ScanFace className="face-illustration-fallback" size={68} strokeWidth={1.3} /><span className="face-illustration-art" /><span className="face-illustration-sweep" /></>}</div>
         )}
         <div className="face-corners" aria-hidden="true"><i/><i/><i/><i/></div>
         {scan.active ? <span className="face-scan-line" aria-hidden="true" /> : null}
-        <div className="face-portal-indicator">
+        {!intro && <div className="face-portal-indicator">
           <span className="face-portal-dot" />{success ? "Complete" : scan.active ? "Camera on" : cameraPending ? "Starting camera" : "Camera off"}
-        </div>
+        </div>}
       </div>
       <p id="face-status" className="face-status" role={failure ? "alert" : "status"} aria-live="polite" data-face-message="true">{status}</p>
-      {scan.active && (
-        <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={8} aria-valuenow={Math.min(scan.debug.frames, 8)}>
-          <span style={{ width: scan.debug.quality + "%" }} />
-        </div>
+      {intro && <div className="face-portal-indicator face-portal-indicator--stage" data-camera={scan.active ? "on" : "off"} data-complete={success ? "true" : "false"} aria-live="polite">
+        <span className="face-portal-dot" />{success ? "Complete" : scan.active ? "Camera on" : cameraPending ? "Starting camera" : "Camera off"}
+      </div>}
+      {(scan.active || checking) && (
+        scan.phase === "checking" || scan.phase === "saving" ? (
+          <div className="face-capture-progress face-verification-progress" role="progressbar" aria-label={checking ? "Completing secure sign-in" : "Verifying face"} aria-valuetext={checking ? "Checking device proof and account" : "Capture complete; verification in progress"}>
+            <span />
+          </div>
+        ) : (
+          <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(scan.debug.quality)}>
+            <span style={{ width: scan.debug.quality + "%" }} />
+          </div>
+        )
       )}
 
-      {!scan.busy && !success && scan.phase !== "not-enrolled" && scan.phase !== "exhausted" ? (
-        <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy">
-          {failure ? "Try Face unlock again" : mode === "login" ? "Start Face unlock" : "Create account with Face unlock"}
-        </button>
+      {canStart ? (
+        <div className="face-entry-actions" data-entry-paired={intro && onUseEmail && mode === "login" ? "true" : "false"}>
+          <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy" aria-label={!failure && mode === "login" && intro ? "Use my face — Start Face unlock" : undefined}>
+            <ScanFace size={20} aria-hidden="true" />
+            {failure ? "Try Face unlock again" : mode === "login" ? (intro ? "Use my face" : "Start Face unlock") : "Create account with Face unlock"}
+          </button>
+          {intro && onUseEmail ? <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button> : null}
+        </div>
+      ) : null}
+      {intro && onUseEmail && !canStart && !success && !checking && (!failure || scan.phase === "already-enrolled") ? (
+        <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button>
       ) : null}
       {cameraOn ? (
         <div className="face-scan-actions">
           <button type="button" className="auth-secondary-btn" onClick={scan.stop}><CameraOff size={18} aria-hidden="true" /> Turn camera off</button>
-          {scan.active ? <button type="button" className="auth-secondary-btn" onClick={scan.moreTime}>Need more time?</button> : null}
+          {scan.active && (scan.phase === "positioning" || scan.phase === "capturing") ? <button type="button" className="auth-secondary-btn" onClick={scan.moreTime}>Need more time?</button> : null}
         </div>
       ) : null}
-      {checking ? <p className="face-small">Finishing your request. Please wait.</p> : null}
+      
       {scan.phase === "not-enrolled" ? (
         <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn" onClick={onCreateAccount}>Create an account</button>
       ) : null}
-      {mode === "register" && failure ? <button type="button" className="auth-secondary-btn" onClick={onSignIn}>Sign in instead</button> : null}
-      {failure ? <button type="button" className="auth-secondary-btn face-fallback-btn" onClick={onUseEmail}>Use email instead</button> : null}
-      {mode === "register" && !scan.busy ? <p className="face-small">Employers sign up with email.</p> : null}
+      {mode === "register" && scan.phase === "already-enrolled" ? <button type="button" ref={scan.phase === "already-enrolled" ? scanBtnRef : undefined} className={scan.phase === "already-enrolled" ? "auth-submit auth-primary-btn" : "auth-secondary-btn"} onClick={onSignIn}>Sign in instead</button> : null}
+      {failure && scan.phase !== "already-enrolled" && scan.phase !== "error" ? <button type="button" ref={scan.phase === "upgrade-required" || scan.phase === "exhausted" ? scanBtnRef : undefined} className={scan.phase === "upgrade-required" ? "auth-submit auth-primary-btn" : "auth-secondary-btn face-fallback-btn"} onClick={onUseEmail}>{scan.phase === "upgrade-required" ? "Sign in with email to upgrade" : "Use email instead"}</button> : null}
       <label className="face-read-steps">
         <input type="checkbox" checked={readSteps} onChange={(event) => {
           const enabled = event.target.checked;
@@ -198,11 +218,11 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         Read steps aloud
       </label>
       <p className="face-privacy-line" id="face-privacy"><LockKeyhole size={15} aria-hidden="true" /> Face images and templates stay on this device.</p>
-      {showDebug && <div className="face-debug" data-face-debug="true">
+      {(showDebug || scan.phase === "error") && <details open={showDebug || undefined} className="face-diagnostic"><summary className="min-h-11 cursor-pointer text-sm">Scan diagnostics</summary><div className="face-debug" data-face-debug="true">
         <span data-face-debug-similarity="true">similarity: {scan.debug.similarity?.toFixed(3) ?? "n/a"}</span>
-        <span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span>
-        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
-      </div>}
+        <span>mean similarity: {scan.debug.meanSimilarity?.toFixed(3) ?? "n/a"}</span><span>face light: {scan.debug.brightness?.toFixed(0) ?? "n/a"}</span><span>face sharpness: {scan.debug.sharpness?.toFixed(1) ?? "n/a"}</span><span>PAD input: normalized real / BGR live</span><span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span><span>capture time: {(scan.debug.elapsedMs / 1000).toFixed(1)}s</span><span>last inference: {scan.debug.inferenceMs}ms</span>
+        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>average: {scan.debug.realAverage?.toFixed(3) ?? "n/a"}</span><span>range: {scan.debug.realMin?.toFixed(3) ?? "n/a"}–{scan.debug.realMax?.toFixed(3) ?? "n/a"}</span><span>score samples: {scan.debug.realCount}</span><span>camera-liveness: {scan.debug.live?.toFixed(3) ?? "n/a"}</span><span>live average: {scan.debug.liveAverage?.toFixed(3) ?? "n/a"}</span><span>paired samples: {scan.debug.pairedCount}</span><span>verification: {scan.debug.livenessRoute}</span><span>real strong: {MIN_REAL_CONFIDENCE.toFixed(2)}</span><span>live threshold: {MIN_LIVE_CONFIDENCE.toFixed(2)} / {STRONG_LIVE_CONFIDENCE.toFixed(2)}</span><span>match threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
+      </div></details>}
     </section>
   );
 }

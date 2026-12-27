@@ -26,6 +26,7 @@ import { ArchPanel } from "@/components/arch-panel";
 import { CoachMarks } from "@/components/coach-marks";
 import { EmptyIllustration } from "@/components/empty-illustration";
 import { NeedsEditorDialog } from "@/components/needs-picker";
+import { isOpenEmployerJob } from "@/lib/job-availability";
 import { INCLUSION_FEATURES } from "@/lib/jobs-data";
 import {
   EMPTY_FILTERS,
@@ -145,7 +146,7 @@ function JobsPage() {
   // One list: employer postings plus sample listings. Static bundle rows stay
   // out of the list; the sample listings come from the demo seed.
   const baseJobs = useMemo(
-    () => dedupeJobs(allJobs.filter((job) => job.source === "employer")),
+    () => dedupeJobs(allJobs.filter(isOpenEmployerJob)),
     [allJobs],
   );
   const cityOptions = useMemo(
@@ -284,7 +285,7 @@ function JobsPage() {
         data-jobs-hero="true"
         data-jobs-dark="true"
         aria-labelledby="jobs-hero-heading"
-        className="relative mx-3 mt-2 overflow-hidden rounded-[28px] bg-[var(--jobs-featured-bg)] px-5 pb-8 pt-7 text-[color:var(--jobs-featured-fg)] sm:mx-6 sm:rounded-[48px] sm:px-10 sm:pb-11 sm:pt-11 lg:px-[72px] lg:pb-14 lg:pt-14"
+        className="relative mx-3 mt-2 overflow-hidden rounded-[28px] bg-[var(--jobs-featured-bg)] px-5 pb-8 pt-7 text-[color:var(--jobs-featured-fg)] sm:mx-6 sm:rounded-[48px] sm:px-10 sm:pb-7 sm:pt-7 lg:px-[48px] lg:pb-8 lg:pt-8"
       >
         <svg
           aria-hidden="true"
@@ -339,7 +340,7 @@ function JobsPage() {
 
             <h1
               id="jobs-hero-heading"
-              className="mt-4 font-serif text-[40px] font-semibold leading-[0.98] tracking-[-0.03em] sm:mt-5 sm:text-[56px] lg:text-[80px]"
+              className="mt-4 font-serif text-[40px] font-semibold leading-[0.98] tracking-[-0.03em] sm:mt-3 sm:text-[48px] lg:text-[60px]"
             >
               Find work that
               <br />
@@ -358,7 +359,7 @@ function JobsPage() {
                 className="mt-4 flex items-center gap-[8px] rounded-2xl border border-[color:var(--jobs-verdict-wait-border)] px-4 py-3 text-base"
               >
                 <WifiOff aria-hidden="true" className="size-4" strokeWidth={1.8} />
-                You are offline. The list below may be out of date.
+                You are offline. Job availability needs an internet connection.
               </p>
             ) : null}
 
@@ -435,11 +436,11 @@ function JobsPage() {
 
           <ArchPanel
             label={heroLabel}
-            className="mx-auto h-[270px] w-[190px] sm:h-[330px] sm:w-[224px] lg:h-[396px] lg:w-[248px]"
+            className="mx-auto h-[185px] w-[138px] sm:h-[230px] sm:w-[164px] lg:h-[265px] lg:w-[190px]"
           >
             <span
               data-hero-count="true"
-              className="font-serif text-[76px] font-semibold leading-[0.9] tracking-[-0.04em] sm:text-[92px] lg:text-[112px]"
+              className="font-serif text-[76px] font-semibold leading-[0.9] tracking-[-0.04em] sm:text-[78px] lg:text-[84px]"
             >
               {results.length}
             </span>
@@ -640,10 +641,8 @@ function JobsPage() {
         </section>
 
         <section aria-labelledby="results-heading" className="mt-7">
-          <h2 id="results-heading" className="sr-only" role="status" aria-live="polite">
-            {needs.length
-              ? `${results.length} ${results.length === 1 ? "job fits" : "jobs fit"} your needs`
-              : `${results.length} ${results.length === 1 ? "job" : "jobs"}`}
+          <h2 id="results-heading" className="font-serif text-2xl font-semibold text-foreground" role="status" aria-live="polite">
+            {results.length} {results.length === 1 ? "open job" : "open jobs"}
           </h2>
 
           {query.trim() || webOptIn ? (
@@ -885,7 +884,6 @@ function JobsPage() {
             </div>
           ) : (
             <>
-              <SemanticJobRecommendations jobs={results} profile={profile} />
               {featured ? (
                 <JobFeaturedCard
                   job={featured}
@@ -893,6 +891,7 @@ function JobsPage() {
                 />
               ) : null}
 
+              <details className="mt-4 rounded-2xl border border-border bg-card p-4"><summary className="min-h-11 cursor-pointer text-base font-semibold text-foreground">AI-powered inclusive job matching</summary><div className="mt-3"><SemanticJobRecommendations jobs={results} profile={profile} /></div></details>
               {shown.length ? (
                 <ul
                   className="mt-4 grid gap-4 min-[900px]:grid-cols-2"

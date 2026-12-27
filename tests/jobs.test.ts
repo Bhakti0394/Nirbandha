@@ -248,6 +248,7 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
         const lookup = await getPublicJobHandler(jobId);
         expect(lookup.ok).toBe(false);
         expect(lookup.job).toBeNull();
+        expect((await applyToJobHandler({ jobId }, candidateToken)).ok).toBe(false);
       }
 
       db.prepare("UPDATE users SET employer_status = 'approved' WHERE email = ?").run(email);
@@ -413,6 +414,9 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
       expect(publicJobs.ok).toBe(true);
       expect(publicJobs.jobs.some((j) => j.id === createdJobId)).toBe(false);
 
+      expect((await getPublicJobHandler(createdJobId)).job).toBeNull();
+      const closedAttempt = await applyToJobHandler({ jobId: createdJobId, contactEmail: "carol@example.com" }, candidateToken);
+      expect(closedAttempt.ok).toBe(false);
       // Re-publish so we can test applications
       await publishJobHandler({ jobId: createdJobId }, employerTokenA);
     });
@@ -425,6 +429,7 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
       const applyRes = await applyToJobHandler(
         {
           jobId: createdJobId,
+          contactEmail: "carol.contact@example.com",
           resumeName: "Carol_Resume_2026.pdf",
           resumeText: "CONFIDENTIAL CANDIDATE RESUME TEXT - SHOULD NOT BE EXPOSED",
           coverLetter: "Excited to apply for the Senior Accessibility Engineer position.",
@@ -439,6 +444,7 @@ describe("Employer Job Posting & Applications (Part 1)", () => {
         applicationId = applyRes.application.id;
         expect(applyRes.application.status).toBe("Applied");
         expect(applyRes.application.candidateName).toBe("Candidate Carol");
+        expect(applyRes.application.candidateEmail).toBe("carol.contact@example.com");
       }
     });
 
