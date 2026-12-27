@@ -42,6 +42,8 @@ describe("face capture rules", () => {
     expect(evaluateCapture(ambiguous.map(sample => ({ ...sample, live: undefined })), [1, 0])).toBe("liveness");
     expect(evaluateCapture(ambiguous.map(sample => ({ ...sample, real: 0.2 })), [1, 0])).toBe("liveness");
     expect(passiveEvidence(samples([1, 0], 8, 0.95, 0.25)).positive).toBe(false);
+    const inconclusive = samples([1, 0], 16, 0.453, 0.429).map((sample, i) => ({ ...sample, capturedAt: i * 230 }));
+    expect(evaluateCapture(inconclusive, [1, 0])).toBe("liveness");
     const missingPairs = ambiguous.map((sample, i) => i < 8 ? { ...sample, live: undefined } : { ...sample, real: undefined });
     expect(passiveEvidence(missingPairs).positive).toBe(false);
   });
