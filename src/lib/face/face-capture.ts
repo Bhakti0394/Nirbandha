@@ -2,6 +2,8 @@ import { cosineSimilarity, FACE_MATCH_THRESHOLD } from "./face-match";
 
 export const CAPTURE_FRAMES = 8;
 export const CAPTURE_MS = 2_000;
+export const CAPTURE_INTERVAL_MS = 220;
+export const CAPTURE_WINDOW_LIMIT = 16;
 export const STEP_TIMEOUT_MS = 60_000;
 export const LOCKOUT_MS = 10 * 60_000;
 
@@ -10,6 +12,7 @@ export type CaptureSample = {
   real?: number | undefined;
   blinking: boolean;
   center?: { x: number; y: number } | undefined;
+  capturedAt?: number | undefined;
 };
 
 export function averageEmbedding(samples: readonly CaptureSample[]): number[] | null {
@@ -50,6 +53,23 @@ export function matchesCapture(samples: readonly CaptureSample[], template: read
     if (consecutive >= 3) return true;
   }
   return false;
+}
+
+/** A rolling window must be long enough, live, and internally consistent.
+ * A temporary poor frame can be replaced rather than failing enrollment immediately. */
+export function evaluateCapture(samples: readonly CaptureSample[], expected?: readonly number[]) {
+  const elapsed = (samples.at(-1)?.capturedAt ?? 0) - (samples[0]?.capturedAt ?? 0);
+  if (!captureComplete(samples, elapsed)) return "collecting" as const;
+  const evidence = passiveEvidence(samples);
+  if (!evidence.positive) return "liveness" as const;
+  const mean = averageEmbedding(samples);
+  if (!mean) return "quality" as const;
+  // Anchor to an actual frame rather than only an average of potentially different faces.
+  const consistent = samples.some(anchor => samples.filter(sample =>
+    cosineSimilarity(sample.embedding, anchor.embedding) >= FACE_MATCH_THRESHOLD).length >= Math.ceil(samples.length * 0.8));
+  if (!consistent || !matchesCapture(samples, mean)) return "quality" as const;
+  if (expected && !matchesCapture(samples, expected)) return "identity" as const;
+  return "ready" as const;
 }
 
 export type AttemptState = { failures: number; until: number };

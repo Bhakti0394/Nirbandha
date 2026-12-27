@@ -136,7 +136,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
   const success = scan.phase === "success";
   const cameraPending = scan.phase === "starting";
   const cameraOn = scan.active || cameraPending;
-  const checking = scan.phase === "saving" || scan.phase === "checking";
+  const checking = scan.phase === "saving";
   const status = scan.message || (mode === "login"
     ? "Sign in with Face unlock on a device you have already set up."
     : "Your face is processed on this device. Add email and password later for recovery.");
@@ -167,7 +167,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
       </div>
       <p id="face-status" className="face-status" role={failure ? "alert" : "status"} aria-live="polite" data-face-message="true">{status}</p>
       {scan.active && (
-        <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={8} aria-valuenow={Math.min(scan.debug.frames, 8)}>
+        <div className="face-capture-progress" role="progressbar" aria-label="Face capture progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(scan.debug.quality)}>
           <span style={{ width: scan.debug.quality + "%" }} />
         </div>
       )}
@@ -187,9 +187,8 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
       {scan.phase === "not-enrolled" ? (
         <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn" onClick={onCreateAccount}>Create an account</button>
       ) : null}
-      {mode === "register" && failure ? <button type="button" ref={scan.phase === "already-enrolled" ? scanBtnRef : undefined} className={scan.phase === "already-enrolled" ? "auth-submit auth-primary-btn" : "auth-secondary-btn"} onClick={onSignIn}>Sign in instead</button> : null}
-      {failure ? <button type="button" ref={scan.phase === "upgrade-required" ? scanBtnRef : undefined} className={scan.phase === "upgrade-required" ? "auth-submit auth-primary-btn" : "auth-secondary-btn face-fallback-btn"} onClick={onUseEmail}>{scan.phase === "upgrade-required" ? "Sign in with email to upgrade" : "Use email instead"}</button> : null}
-      {mode === "register" && !scan.busy ? <p className="face-small">Employers sign up with email.</p> : null}
+      {mode === "register" && scan.phase === "already-enrolled" ? <button type="button" ref={scan.phase === "already-enrolled" ? scanBtnRef : undefined} className={scan.phase === "already-enrolled" ? "auth-submit auth-primary-btn" : "auth-secondary-btn"} onClick={onSignIn}>Sign in instead</button> : null}
+      {failure && scan.phase !== "already-enrolled" && scan.phase !== "error" ? <button type="button" ref={scan.phase === "upgrade-required" ? scanBtnRef : undefined} className={scan.phase === "upgrade-required" ? "auth-submit auth-primary-btn" : "auth-secondary-btn face-fallback-btn"} onClick={onUseEmail}>{scan.phase === "upgrade-required" ? "Sign in with email to upgrade" : "Use email instead"}</button> : null}
       <label className="face-read-steps">
         <input type="checkbox" checked={readSteps} onChange={(event) => {
           const enabled = event.target.checked;

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { closeCamera, loadFaceEngine, openCamera, type FaceFrame } from "./face-engine";
 import { cosineSimilarity, FACE_MATCH_THRESHOLD } from "./face-match";
 import { getFaceStore } from "./face-store";
-import { averageEmbedding, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
+import { averageEmbedding, evaluateCapture, matchesCapture, readAttempts, recordFailure, CAPTURE_INTERVAL_MS, CAPTURE_WINDOW_LIMIT, CAPTURE_FRAMES, CAPTURE_MS, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
 import { faceChallenge, faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
 import { createDeviceProofKey, signDeviceChallenge } from "./device-proof";
 import type { AuthUser } from "@/lib/auth.functions";
@@ -21,7 +21,7 @@ const emptyDebug = { similarity: null as number | null, face: false, real: null 
 
 function frameIssue(frame: FaceFrame) {
   if ((frame.faces ?? 0) > 1) return "Only one person in the camera, please.";
-  if (!frame.face || !frame.embedding?.length || frame.embedding.some((v) => !Number.isFinite(v))) return "No face seen. Make sure the camera can see you.";
+  if (!frame.face || !frame.embedding?.length || frame.embedding.some((v) => !Number.isFinite(v)) || !frame.embedding.some(v => v !== 0)) return "No face seen. Make sure the camera can see you.";
   if (typeof frame.widthRatio === "number" && frame.widthRatio < 0.20) return "Move a little closer to the camera.";
   if (typeof frame.brightness === "number" && frame.brightness < 35) return "Find a little more light.";
   if (typeof frame.brightness === "number" && frame.brightness > 235) return "Move away from bright light.";
@@ -131,7 +131,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
     };
     const mismatch = () => {
       if (mode !== "sign-in") {
-        finish("error", "Face unlock may not work well for you. Use email instead.");
+        finish("error", "The capture was inconsistent. Let’s try another scan with even lighting.");
         return;
       }
       const next = recordFailure(attempts.current, Date.now());
@@ -183,24 +183,24 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
 
       // Every capture uses fresh frames with its own deadline. Tremor and position
       // are not penalized; only clearly unusable frames are skipped.
-      async function capture(label: string): Promise<CaptureSample[] | null> {
+      async function capture(label: string, expected?: number[]): Promise<CaptureSample[] | null> {
         deadline.current = Date.now() + STEP_TIMEOUT_MS;
         setPhase("positioning");
         setMessage(label);
         let samples: CaptureSample[] = [];
-        let firstAt = 0;
         let lastVideoTime = -1;
-        let issue = "No face seen. Try again or use email.";
+        let lastSampleAt = 0;
+        let issue = "We couldn't see a clear face. Adjust the camera and try again.";
         while (current()) {
           if (Date.now() > deadline.current) {
-            finish("error", issue + " Try again or use email.");
+            finish("error", issue);
             return null;
           }
           if (video.currentTime === lastVideoTime || video.readyState < 2) { await pause(75); continue; }
           lastVideoTime = video.currentTime;
           let frame: FaceFrame;
           try { frame = await engine.detect(video); } catch {
-            finish("error", "The face scanner could not read the camera. Try again or use email.");
+            finish("error", "The face scanner could not read the camera. Try again.");
             return null;
           }
           if (!current()) return null;
@@ -208,27 +208,33 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           setLandmarks(hint ? [] : frame.landmarks ?? []);
           if (hint) {
             issue = hint;
-            if ((frame.faces ?? 0) > 1) { samples = []; firstAt = 0; }
+            // A different person or missing face invalidates the current capture.
+            if (!frame.face || (frame.faces ?? 0) > 1) { samples = []; lastSampleAt = 0; setDebug(emptyDebug); }
             setMessage(hint);
             setPhase("positioning");
-          } else if (frame.embedding) {
-            if (!firstAt) { firstAt = Date.now(); deadline.current = firstAt + STEP_TIMEOUT_MS; }
-            const points = frame.landmarks ?? [];
-            const center = points.length ? {
-              x: points.reduce((s, pt) => s + pt.x, 0) / points.length,
-              y: points.reduce((s, pt) => s + pt.y, 0) / points.length,
-            } : undefined;
-            const sample = { embedding: frame.embedding, blinking: frame.blinking, real: frame.real, center };
-            // Keep the set bounded; accept the earliest reliable frames and fresh
-            // later samples rather than forcing the person to hold a fixed pose.
-            if (samples.length >= 16) samples.shift();
-            samples.push(sample);
-            setPhase("capturing");
-            setMessage(label);
-            issue = "We could not collect enough clear frames.";
-            setDebug({ face: true, frames: samples.length, quality: Math.min(100, samples.length / 8 * 100),
-              real: frame.real ?? null, similarity: template ? cosineSimilarity(frame.embedding, template.embedding) : null });
-            if (captureComplete(samples, Date.now() - firstAt)) return samples;
+          } else if (frame.embedding && Date.now() - lastSampleAt >= CAPTURE_INTERVAL_MS) {
+            lastSampleAt = Date.now();
+            samples.push({ embedding: frame.embedding, blinking: frame.blinking, real: frame.real, capturedAt: lastSampleAt });
+            if (samples.length > CAPTURE_WINDOW_LIMIT) samples.shift();
+            const evaluation = evaluateCapture(samples, expected);
+            const elapsed = lastSampleAt - (samples[0]?.capturedAt ?? lastSampleAt);
+            setPhase(evaluation === "collecting" ? "capturing" : "checking");
+            const progress = Math.min(samples.length / CAPTURE_FRAMES, elapsed / CAPTURE_MS, 1);
+            setDebug({ face: true, frames: samples.length, quality: evaluation === "ready" ? 100 : Math.min(95, progress * 100),
+              real: frame.real ?? null, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
+            if (evaluation === "ready") return samples;
+            if (evaluation === "liveness") {
+              issue = samples.some(sample => typeof sample.real === "number")
+                ? "Live-face verification couldn't finish. Try even lighting and scan again."
+                : "The live-face model did not return a score. Restart the scanner and try again.";
+              setMessage("Checking that the camera sees a live face. You can stay in a comfortable position.");
+            } else if (evaluation === "identity" || evaluation === "quality") {
+              issue = "We couldn't collect a consistent scan. Adjust the camera position and try again.";
+              setMessage("Refining your scan. No blinking or head movement needed.");
+            } else {
+              issue = "We couldn't collect enough clear frames. Try again.";
+              setMessage(label);
+            }
           }
           await pause(75);
         }
@@ -236,16 +242,11 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       }
 
       stage = "capture";
-      const first = await capture("Look at the camera. No special movement needed.");
+      const first = await capture("Look toward the camera whenever you're ready.");
       if (!first || !current()) return;
       const embedding = averageEmbedding(first);
       if (!embedding) { mismatch(); return; }
       setPhase("checking");
-      if (!passiveEvidence(first).positive) {
-        if (mode === "sign-in") { mismatch(); return; }
-        finish("error", "We could not confirm a live face. Try better lighting or use email.");
-        return;
-      }
       if (mode === "sign-in") {
         if (!matchesCapture(first, template!.embedding)) { mismatch(); return; }
       } else {
@@ -255,10 +256,8 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           return;
         }
         for (let i = 1; i <= 2; i += 1) {
-          const verification = await capture("Checking your scan (" + i + " of 2).");
+          const verification = await capture("Confirming your face (" + i + " of 2).", embedding);
           if (!verification || !current()) return;
-          const evidence = passiveEvidence(verification);
-          if (!evidence.positive || !matchesCapture(verification, embedding)) { mismatch(); return; }
         }
       }
       if (!current()) return;
@@ -303,7 +302,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       const res = await enrollFn({ data: { publicKey: proof.publicKey } });
       if (!current()) return;
       if (!res.ok || !res.deviceKey || res.userId === undefined) { finish("error", "Could not turn on Face unlock. Try again."); return; }
-      await store.set({ embedding, userId: res.userId, deviceKey: res.deviceKey, createdAt: new Date().toISOString() });
+      await store.set({ embedding, userId: res.userId, deviceKey: res.deviceKey, privateKey: proof.privateKey, createdAt: new Date().toISOString() });
       if (!current()) return;
       finish("success", "Face unlock is on for this device.");
       onDoneRef.current({ mode: "enroll", userId: res.userId });

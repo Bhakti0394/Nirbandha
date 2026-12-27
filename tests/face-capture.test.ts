@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageEmbedding, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, LOCKOUT_MS, type CaptureSample } from "../src/lib/face/face-capture";
+import { averageEmbedding, evaluateCapture, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, LOCKOUT_MS, type CaptureSample } from "../src/lib/face/face-capture";
 
 const samples = (embedding: number[], count = 8, real?: number): CaptureSample[] =>
   Array.from({ length: count }, () => ({ embedding, blinking: false, real }));
@@ -29,6 +29,19 @@ describe("face capture rules", () => {
     expect(passiveEvidence(samples([1, 0], 3, 0.9)).positive).toBe(false);
     expect(passiveEvidence(samples([1, 0], 8, 0.55)).positive).toBe(false);
     expect(passiveEvidence(samples([1, 0]).map(sample => ({ ...sample, blinking: true }))).positive).toBe(false);
+  });
+  it("waits for a complete consistent live capture instead of rejecting a single poor frame", () => {
+    const window = samples([1, 0], 12, 0.8).map((sample, i) => ({ ...sample, capturedAt: i * 230 }));
+    expect(evaluateCapture(window.slice(0, 8))).toBe("collecting");
+    expect(evaluateCapture(window)).toBe("ready");
+    expect(evaluateCapture(window, [0, 1])).toBe("identity");
+    const weak = window.map(sample => ({ ...sample, real: 0.2 }));
+    expect(evaluateCapture(weak)).toBe("liveness");
+    expect(evaluateCapture(window.map(sample => ({ ...sample, real: undefined })))).toBe("liveness");
+    const inconsistent = window.map((sample, i) => ({ ...sample, embedding: i % 2 ? [1, 0] : [0, 1] }));
+    expect(evaluateCapture(inconsistent)).toBe("quality");
+    expect(evaluateCapture([...weak.slice(0, 1), ...window.slice(1)])).toBe("liveness");
+    expect(evaluateCapture(window.slice(1))).toBe("ready");
   });
   it("pauses after three failed attempts, keeps the pause and resets after expiry", () => {
     let state = { failures: 0, until: 0 };
