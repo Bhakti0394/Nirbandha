@@ -324,8 +324,9 @@ export function useFaceScan({
         failuresRef.current = 0;
         setFailures(0);
         setPhase("success");
-        setMessage(`Welcome back, ${res.user.fullName}.`);
-        window.setTimeout(() => onDoneRef.current({ mode: "sign-in", user: res.user }), 900);
+        const user = res.user;
+        setMessage(`Welcome back, ${user.fullName}.`);
+        window.setTimeout(() => onDoneRef.current({ mode: "sign-in", user }), 900);
         return;
       }
 
