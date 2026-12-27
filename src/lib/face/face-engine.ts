@@ -10,6 +10,7 @@
  */
 
 import { presentationForFace } from "./face-analysis";
+import { LIVENESS_INPUT_SIZE, cameraLivenessInput, realLivenessProbability } from "./camera-liveness";
 
 export type FaceFrame = {
   /** Whether one face is in view. */
@@ -93,9 +94,48 @@ async function createEngine(): Promise<FaceEngine> {
     segmentation: { enabled: false },
   });
   await human.load();
+  // Load through Human, but execute the camera model with its own training contract.
+  const loadedLivenessGraph = human.models.models["liveness"];
+  if (!loadedLivenessGraph) throw new Error("Camera liveness model is unavailable.");
+  const livenessGraph = loadedLivenessGraph;
+  const livenessCrop = document.createElement("canvas");
+  livenessCrop.width = LIVENESS_INPUT_SIZE;
+  livenessCrop.height = LIVENESS_INPUT_SIZE;
   let detectionInProgress = false;
   // Both passes read the exact same camera frame, not different points in time.
   const snapshot = document.createElement("canvas");
+
+  async function cameraLiveness(frame: HTMLCanvasElement, box: readonly number[] | undefined): Promise<number | undefined> {
+    if (!box || box.length < 4 || !box.slice(0, 4).every(Number.isFinite)) return undefined;
+    const left = Math.max(0, Math.floor(box[0]!));
+    const top = Math.max(0, Math.floor(box[1]!));
+    const right = Math.min(frame.width, Math.ceil(box[0]! + box[2]!));
+    const bottom = Math.min(frame.height, Math.ceil(box[1]! + box[3]!));
+    if (right <= left || bottom <= top) return undefined;
+    const ctx = livenessCrop.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return undefined;
+    try {
+      // The model was trained on OpenCV face crops: BGR, scaled to [0,1].
+      // Do not equalize this crop or invert an arbitrary score to make a scan pass.
+      ctx.drawImage(frame, left, top, right - left, bottom - top, 0, 0, LIVENESS_INPUT_SIZE, LIVENESS_INPUT_SIZE);
+      const pixels = cameraLivenessInput(ctx.getImageData(0, 0, LIVENESS_INPUT_SIZE, LIVENESS_INPUT_SIZE).data);
+      if (!pixels) return undefined;
+      const input = human.tf.tensor4d(pixels, [1, LIVENESS_INPUT_SIZE, LIVENESS_INPUT_SIZE, 3], "float32");
+      let output: ReturnType<typeof livenessGraph.execute> | undefined;
+      try {
+        output = livenessGraph.execute(input);
+        const tensors = Array.isArray(output) ? output : [output];
+        if (tensors.length !== 1 || !tensors[0]) return undefined;
+        return realLivenessProbability(await tensors[0].data());
+      } finally {
+        input.dispose();
+        if (output) for (const tensor of Array.isArray(output) ? output : [output]) tensor.dispose();
+        pixels.fill(0);
+      }
+    } finally {
+      ctx.clearRect(0, 0, LIVENESS_INPUT_SIZE, LIVENESS_INPUT_SIZE);
+    }
+  }
 
   return {
     async detect(video) {
@@ -134,17 +174,19 @@ async function createEngine(): Promise<FaceEngine> {
         const box = face.box;
         const widthRatio = xs.length ? Math.max(...xs) - Math.min(...xs) : typeof box?.[2] === "number" ? box[2] / width : undefined;
         const quality = measureFrame(snapshot, box);
-        // Use the Human face-id demo's fixed preprocessing for both PAD classifiers.
-        // Do not choose whichever preprocessing yields a higher score.
+        // Keep the normalized real-face classifier. Camera liveness has a different
+        // training contract, so it uses the original BGR face crop from this same snapshot.
         const presentation = await human.detect(snapshot, {
           filter: { enabled: true, equalization: true, autoBrightness: false, brightness: 0 },
           face: { detector: { rotation: true }, description: { enabled: false },
-            antispoof: { enabled: true }, liveness: { enabled: true } },
+            antispoof: { enabled: true }, liveness: { enabled: false } },
         });
         const presentationFaces = presentation.face ?? [];
         if (presentationFaces.length > 1) return { face: false, faces: presentationFaces.length, blinking: false };
         const evidence = presentationForFace(box, presentationFaces);
-        return { face: true, faces: 1, embedding, blinking: false, ...evidence, landmarks, widthRatio, ...quality };
+        // Only pair scores when the original and normalized detections are the same face.
+        const live = evidence.real !== undefined ? await cameraLiveness(snapshot, box) : undefined;
+        return { face: true, faces: 1, embedding, blinking: false, real: evidence.real, live, landmarks, widthRatio, ...quality };
       } finally {
         // Never retain a raw camera frame beyond inference, including cancelled/failed scans.
         snapshot.getContext("2d")?.clearRect(0, 0, snapshot.width, snapshot.height);
