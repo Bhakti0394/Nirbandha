@@ -120,7 +120,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
     scanBtnRef.current?.focus();
   }, []);
   useEffect(() => {
-    if (scan.phase === "error" || scan.phase === "not-enrolled") scanBtnRef.current?.focus();
+    if (["error", "not-enrolled", "already-enrolled", "upgrade-required"].includes(scan.phase)) scanBtnRef.current?.focus();
   }, [scan.phase]);
   useEffect(() => {
     if (!readSteps || !scan.message || !window.speechSynthesis) return;
@@ -131,7 +131,8 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
     return () => window.speechSynthesis.cancel();
   }, [readSteps, scan.message]);
 
-  const failure = scan.phase === "error" || scan.phase === "not-enrolled" || scan.phase === "exhausted";
+  const failure = ["error", "not-enrolled", "exhausted", "upgrade-required", "already-enrolled"].includes(scan.phase);
+  const retryAllowed = scan.phase === "idle" || scan.phase === "error";
   const success = scan.phase === "success";
   const cameraPending = scan.phase === "starting";
   const cameraOn = scan.active || cameraPending;
@@ -171,7 +172,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         </div>
       )}
 
-      {!scan.busy && !success && scan.phase !== "not-enrolled" && scan.phase !== "exhausted" ? (
+      {!scan.busy && !success && retryAllowed ? (
         <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy">
           {failure ? "Try Face unlock again" : mode === "login" ? "Start Face unlock" : "Create account with Face unlock"}
         </button>
@@ -186,8 +187,8 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
       {scan.phase === "not-enrolled" ? (
         <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn" onClick={onCreateAccount}>Create an account</button>
       ) : null}
-      {mode === "register" && failure ? <button type="button" className="auth-secondary-btn" onClick={onSignIn}>Sign in instead</button> : null}
-      {failure ? <button type="button" className="auth-secondary-btn face-fallback-btn" onClick={onUseEmail}>Use email instead</button> : null}
+      {mode === "register" && failure ? <button type="button" ref={scan.phase === "already-enrolled" ? scanBtnRef : undefined} className={scan.phase === "already-enrolled" ? "auth-submit auth-primary-btn" : "auth-secondary-btn"} onClick={onSignIn}>Sign in instead</button> : null}
+      {failure ? <button type="button" ref={scan.phase === "upgrade-required" ? scanBtnRef : undefined} className={scan.phase === "upgrade-required" ? "auth-submit auth-primary-btn" : "auth-secondary-btn face-fallback-btn"} onClick={onUseEmail}>{scan.phase === "upgrade-required" ? "Sign in with email to upgrade" : "Use email instead"}</button> : null}
       {mode === "register" && !scan.busy ? <p className="face-small">Employers sign up with email.</p> : null}
       <label className="face-read-steps">
         <input type="checkbox" checked={readSteps} onChange={(event) => {

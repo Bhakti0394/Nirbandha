@@ -9,7 +9,7 @@ import { createDeviceProofKey, signDeviceChallenge } from "./device-proof";
 import type { AuthUser } from "@/lib/auth.functions";
 
 export type FaceScanMode = "sign-in" | "sign-up" | "enroll";
-export type FaceScanPhase = "idle" | "starting" | "positioning" | "capturing" | "checking" | "saving" | "success" | "error" | "exhausted" | "not-enrolled";
+export type FaceScanPhase = "idle" | "starting" | "positioning" | "capturing" | "checking" | "saving" | "success" | "error" | "exhausted" | "not-enrolled" | "upgrade-required" | "already-enrolled";
 export type FaceScanDone =
   | { mode: "sign-in"; user: AuthUser }
   | { mode: "sign-up"; user: AuthUser }
@@ -162,7 +162,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
         }
       }
       if (mode === "sign-in" && !template?.privateKey) {
-        finish("error", "This Face unlock enrollment needs an upgrade. Sign in with email, then turn on Face unlock in your profile.");
+        finish("upgrade-required", "Your existing account needs a one-time Face unlock upgrade. Sign in with your email and password, then enable Face unlock in your profile. If you have no recovery email, do not delete this enrollment.");
         return;
       }
       // The current storage is single-account. Never silently overwrite an existing account.
@@ -172,7 +172,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       }
       stage = "camera";
       setMessage("Allow camera access to begin.");
-      const stream = await openCamera(video, current, (value) => { streamRef.current = value; });
+      const stream = await openCamera(video, current, (value) => { streamRef.current = value; if (current()) setActive(true); });
       if (!current()) { closeCamera(stream); return; }
       streamRef.current = stream;
       setActive(true);
@@ -251,7 +251,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       } else {
         if (mode === "sign-up" && template?.deviceKey) {
           const existing = cosineSimilarity(embedding, template.embedding) >= FACE_MATCH_THRESHOLD;
-          finish("error", existing ? "This face is already linked to an account. Sign in instead." : "This device already has Face unlock. Use email or sign in to the existing account.");
+          finish("already-enrolled", existing ? "This face is already linked to an account. Sign in instead." : "This device already has Face unlock. Use email or sign in to the existing account.");
           return;
         }
         for (let i = 1; i <= 2; i += 1) {
@@ -270,12 +270,12 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
         const deviceKey = template!.deviceKey!;
         const request = await challengeFn({ data: { deviceKey } });
         if (!current()) return;
-        if (!request.ok || !request.challenge) { finish("error", "Device verification is unavailable. Use email and re-enroll."); return; }
+        if (!request.ok || !request.challenge) { finish("error", request.error || "Device verification is unavailable. Use email and re-enroll."); return; }
         const signature = await signDeviceChallenge(template!.privateKey!, request.challenge);
         if (!current()) return;
         const res = await signInFn({ data: { deviceKey, challenge: request.challenge, signature } });
         if (!current()) return;
-        if (!res.ok || !res.user) { finish("error", "Face unlock is unavailable. Sign in with email."); return; }
+        if (!res.ok || !res.user) { finish("error", res.error || "Face unlock is unavailable. Sign in with email."); return; }
         const user = res.user;
         saveAttempts({ failures: 0, until: 0 });
         setPhase("success");
