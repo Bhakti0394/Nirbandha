@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { averageEmbedding, evaluateCapture, captureComplete, matchesCapture, passiveEvidence, readAttempts, recordFailure, LOCKOUT_MS, captureProgress, verificationBudgetExpired, VERIFICATION_REFINEMENT_MS, VERIFICATION_REFINEMENT_FRAMES, withFaceTimeout, type CaptureSample } from "../src/lib/face/face-capture";
 
-const samples = (embedding: number[], count = 8, real?: number): CaptureSample[] =>
-  Array.from({ length: count }, () => ({ embedding, blinking: false, real }));
+const samples = (embedding: number[], count = 8, real?: number, live = 0.80): CaptureSample[] =>
+  Array.from({ length: count }, () => ({ embedding, blinking: false, real, live }));
 
 describe("face capture rules", () => {
   it("requires eight samples and two seconds, with no required blink or head turn", () => {
@@ -32,6 +32,18 @@ describe("face capture rules", () => {
     const negative = [...samples([1, 0], 7, 0.8), ...samples([1, 0], 1, 0.2)];
     expect(passiveEvidence(negative).positive).toBe(false);
     expect(passiveEvidence(samples([1, 0]).map(sample => ({ ...sample, blinking: true }))).positive).toBe(false);
+  });
+  it("uses the camera-liveness model for ambiguous real-face scores only with strong supporting evidence", () => {
+    const ambiguous = samples([1, 0], 16, 0.469, 0.95).map((sample, i) => ({ ...sample, capturedAt: i * 230 }));
+    expect(passiveEvidence(ambiguous).route).toBe("strong-live");
+    expect(evaluateCapture(ambiguous, [1, 0])).toBe("ready");
+    expect(evaluateCapture(ambiguous, [0, 1])).toBe("identity");
+    expect(evaluateCapture(ambiguous.map(sample => ({ ...sample, live: 0.52 })), [1, 0])).toBe("liveness");
+    expect(evaluateCapture(ambiguous.map(sample => ({ ...sample, live: undefined })), [1, 0])).toBe("liveness");
+    expect(evaluateCapture(ambiguous.map(sample => ({ ...sample, real: 0.2 })), [1, 0])).toBe("liveness");
+    expect(passiveEvidence(samples([1, 0], 8, 0.95, 0.25)).positive).toBe(false);
+    const missingPairs = ambiguous.map((sample, i) => i < 8 ? { ...sample, live: undefined } : { ...sample, real: undefined });
+    expect(passiveEvidence(missingPairs).positive).toBe(false);
   });
   it("waits for a complete consistent live capture instead of rejecting a single poor frame", () => {
     const window = samples([1, 0], 12, 0.8).map((sample, i) => ({ ...sample, capturedAt: i * 230 }));

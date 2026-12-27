@@ -17,7 +17,7 @@ export type FaceScanDone =
   | { mode: "enroll"; userId: string | number };
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-const emptyDebug = { similarity: null as number | null, face: false, real: null as number | null, realAverage: null as number | null, realMin: null as number | null, realMax: null as number | null, realCount: 0, frames: 0, quality: 0, elapsedMs: 0, inferenceMs: 0 };
+const emptyDebug = { similarity: null as number | null, face: false, real: null as number | null, realAverage: null as number | null, realMin: null as number | null, realMax: null as number | null, realCount: 0, live: null as number | null, liveAverage: null as number | null, liveCount: 0, pairedCount: 0, livenessRoute: "not-verified" as "not-verified" | "both" | "strong-live", frames: 0, quality: 0, elapsedMs: 0, inferenceMs: 0 };
 
 function frameIssue(frame: FaceFrame) {
   if ((frame.faces ?? 0) > 1) return "Only one person in the camera, please.";
@@ -246,7 +246,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
             setPhase("positioning");
           } else if (frame.embedding && Date.now() - lastSampleAt >= CAPTURE_INTERVAL_MS) {
             lastSampleAt = Date.now();
-            samples.push({ embedding: frame.embedding, blinking: frame.blinking, real: frame.real, capturedAt: lastSampleAt });
+            samples.push({ embedding: frame.embedding, blinking: frame.blinking, real: frame.real, live: frame.live, capturedAt: lastSampleAt });
             if (samples.length > CAPTURE_WINDOW_LIMIT) samples.shift();
             const evaluation = evaluateCapture(samples, expected);
             const evidence = passiveEvidence(samples);
@@ -254,7 +254,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
             setPhase(evaluation === "collecting" ? "capturing" : "checking");
             const progress = captureProgress(samples.length, elapsed);
             setDebug({ face: true, frames: samples.length, quality: progress, elapsedMs: elapsed, inferenceMs: lastSampleAt - lastInferenceAt,
-              real: frame.real ?? null, realAverage: evidence.antispoof, realMin: evidence.min, realMax: evidence.max, realCount: evidence.scoreCount, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
+              real: frame.real ?? null, realAverage: evidence.antispoof, realMin: evidence.min, realMax: evidence.max, realCount: evidence.scoreCount, live: frame.live ?? null, liveAverage: evidence.liveness, liveCount: evidence.liveCount, pairedCount: evidence.pairedCount, livenessRoute: evidence.route, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
             if (evaluation === "ready") { refining.current = false; return samples; }
             if (evaluation !== "collecting") {
               refining.current = true;
@@ -262,9 +262,9 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
               else verificationFrames += 1;
             }
             if (evaluation === "liveness") {
-              issue = samples.some(sample => typeof sample.real === "number")
-                ? "We couldn’t confirm a live face. Try facing a light source, then scan again or use email."
-                : "The live-face model did not return a score. Try again or use email.";
+              issue = !evidence.liveCount || !evidence.scoreCount
+                ? "The scanner did not receive both verification signals. Refresh and try again, or use email."
+                : "We couldn’t confirm a live face. Try again in even lighting, or use email.";
               setMessage("Capture complete. Verifying a live face…");
             } else if (evaluation === "identity" || evaluation === "quality") {
               issue = "We couldn't collect a consistent scan. Adjust the camera position and try again.";

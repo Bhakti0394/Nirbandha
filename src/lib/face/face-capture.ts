@@ -4,8 +4,12 @@ export const CAPTURE_FRAMES = 8;
 export const CAPTURE_MS = 2_000;
 export const CAPTURE_INTERVAL_MS = 220;
 export const CAPTURE_WINDOW_LIMIT = 16;
-/** Human\'s example uses 0.60 for real-face confidence; provisional, not a validated PAD operating point. */
+/** Provisional demo operating points: not calibrated or independently validated PAD. */
 export const MIN_REAL_CONFIDENCE = 0.60;
+export const MIN_LIVE_CONFIDENCE = 0.60;
+export const STRONG_LIVE_CONFIDENCE = 0.85;
+export const MIN_AMBIGUOUS_REAL_CONFIDENCE = 0.40;
+export const MIN_SPOOF_FLOOR = 0.35;
 export const STEP_TIMEOUT_MS = 25_000;
 /** A complete capture gets a short, bounded opportunity to replace weak frames. */
 export const VERIFICATION_REFINEMENT_MS = 4_500;
@@ -36,6 +40,7 @@ export const LOCKOUT_MS = 10 * 60_000;
 export type CaptureSample = {
   embedding: number[];
   real?: number | undefined;
+  live?: number | undefined;
   blinking: boolean;
   center?: { x: number; y: number } | undefined;
   capturedAt?: number | undefined;
@@ -56,17 +61,46 @@ export function captureComplete(samples: readonly CaptureSample[], elapsed: numb
   return samples.length >= CAPTURE_FRAMES && elapsed >= CAPTURE_MS;
 }
 
-/** Passive signals only. No specific movement or blink is requested. A clearly
- * negative anti-spoof result is not overridden by similarity alone. */
+/** Both model outputs must be present on enough of the same fresh frames.
+ * Human's real score assesses a realistic face; live assesses camera presentation
+ * artifacts. An uncertain real result never passes without strong live evidence.
+ * This is a provisional prototype policy, not a certified anti-spoof operating point. */
+const validScore = (value: number | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+const meanScore = (scores: readonly number[]) =>
+  scores.length ? scores.reduce((sum, value) => sum + value, 0) / scores.length : null;
+const supported = (scores: readonly number[], minimum: number, floor: number) => {
+  const average = meanScore(scores);
+  return average !== null && average >= minimum &&
+    scores.filter(value => value >= minimum).length >= Math.ceil(scores.length * 0.75) &&
+    scores.every(value => value >= floor);
+};
 export function passiveEvidence(samples: readonly CaptureSample[]) {
-  const scores = samples.map((sample) => sample.real).filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1);
-  const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
-  // Missing scores fail closed; movement or blinking is never a substitute for the ML model.
-  const adequate = scores.length >= CAPTURE_FRAMES && scores.length >= Math.ceil(samples.length * 0.8);
-  const positive = adequate && avg !== null && avg >= MIN_REAL_CONFIDENCE &&
-    scores.filter((v) => v >= MIN_REAL_CONFIDENCE).length >= Math.ceil(scores.length * 0.75) &&
-    scores.every((v) => v >= 0.35);
-  return { positive, suspicious: scores.some((v) => v < 0.35) || (avg !== null && avg < 0.5), antispoof: avg, scoreCount: scores.length, min: scores.length ? Math.min(...scores) : null, max: scores.length ? Math.max(...scores) : null };
+  const realScores = samples.map(sample => sample.real).filter(validScore);
+  const liveScores = samples.map(sample => sample.live).filter(validScore);
+  const pairs = samples.flatMap(sample =>
+    validScore(sample.real) && validScore(sample.live) ? [{ real: sample.real, live: sample.live }] : []);
+  const pairedReal = pairs.map(pair => pair.real);
+  const pairedLive = pairs.map(pair => pair.live);
+  const avg = meanScore(realScores);
+  const liveAvg = meanScore(liveScores);
+  const adequate = pairs.length >= CAPTURE_FRAMES && pairs.length >= Math.ceil(samples.length * 0.8);
+  const suspicious = realScores.some(value => value < MIN_SPOOF_FLOOR) ||
+    liveScores.some(value => value < MIN_SPOOF_FLOOR) ||
+    (avg !== null && avg < MIN_AMBIGUOUS_REAL_CONFIDENCE) ||
+    (liveAvg !== null && liveAvg < 0.50);
+  const bothStrong = supported(pairedReal, MIN_REAL_CONFIDENCE, MIN_SPOOF_FLOOR) &&
+    supported(pairedLive, MIN_LIVE_CONFIDENCE, MIN_SPOOF_FLOOR);
+  const strongLive = supported(pairedReal, MIN_AMBIGUOUS_REAL_CONFIDENCE, MIN_SPOOF_FLOOR) &&
+    supported(pairedLive, STRONG_LIVE_CONFIDENCE, 0.50);
+  const positive = adequate && !suspicious && (bothStrong || strongLive);
+  return {
+    positive, suspicious, antispoof: avg, scoreCount: realScores.length,
+    min: realScores.length ? Math.min(...realScores) : null,
+    max: realScores.length ? Math.max(...realScores) : null,
+    liveness: liveAvg, liveCount: liveScores.length, pairedCount: pairs.length,
+    route: !positive ? "not-verified" as const : bothStrong ? "both" as const : "strong-live" as const,
+  };
 }
 
 export function matchesCapture(samples: readonly CaptureSample[], template: readonly number[], threshold = FACE_MATCH_THRESHOLD) {

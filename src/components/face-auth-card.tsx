@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useFaceScan } from "@/lib/face/use-face-scan";
 import { FACE_MATCH_THRESHOLD } from "@/lib/face/face-match";
-import { MIN_REAL_CONFIDENCE } from "@/lib/face/face-capture";
+import { MIN_REAL_CONFIDENCE, MIN_LIVE_CONFIDENCE, STRONG_LIVE_CONFIDENCE } from "@/lib/face/face-capture";
 import "./face-unlock.css";
 
 function VoiceNameButton({
@@ -221,7 +221,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
       {(showDebug || scan.phase === "error") && <details open={showDebug || undefined} className="face-diagnostic"><summary className="min-h-11 cursor-pointer text-sm">Scan diagnostics</summary><div className="face-debug" data-face-debug="true">
         <span data-face-debug-similarity="true">similarity: {scan.debug.similarity?.toFixed(3) ?? "n/a"}</span>
         <span>frames: {scan.debug.frames}</span><span>capture progress: {scan.debug.quality.toFixed(0)}%</span><span>capture time: {(scan.debug.elapsedMs / 1000).toFixed(1)}s</span><span>last inference: {scan.debug.inferenceMs}ms</span>
-        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>average: {scan.debug.realAverage?.toFixed(3) ?? "n/a"}</span><span>range: {scan.debug.realMin?.toFixed(3) ?? "n/a"}–{scan.debug.realMax?.toFixed(3) ?? "n/a"}</span><span>score samples: {scan.debug.realCount}</span><span>live threshold: {MIN_REAL_CONFIDENCE.toFixed(2)}</span><span>match threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
+        <span>anti-spoof: {scan.debug.real?.toFixed(3) ?? "n/a"}</span><span>average: {scan.debug.realAverage?.toFixed(3) ?? "n/a"}</span><span>range: {scan.debug.realMin?.toFixed(3) ?? "n/a"}–{scan.debug.realMax?.toFixed(3) ?? "n/a"}</span><span>score samples: {scan.debug.realCount}</span><span>camera-liveness: {scan.debug.live?.toFixed(3) ?? "n/a"}</span><span>live average: {scan.debug.liveAverage?.toFixed(3) ?? "n/a"}</span><span>paired samples: {scan.debug.pairedCount}</span><span>verification: {scan.debug.livenessRoute}</span><span>real strong: {MIN_REAL_CONFIDENCE.toFixed(2)}</span><span>live threshold: {MIN_LIVE_CONFIDENCE.toFixed(2)} / {STRONG_LIVE_CONFIDENCE.toFixed(2)}</span><span>match threshold: {FACE_MATCH_THRESHOLD.toFixed(2)}</span>
       </div></details>}
     </section>
   );

@@ -58,6 +58,7 @@ async function prepareContext(context) {
             embedding: cfg.embedding || match,
             blinking: cfg.blink === true,
             real: typeof cfg.real === "number" ? cfg.real : 0.92,
+            live: typeof cfg.live === "number" ? cfg.live : 0.92,
           };
         },
       };
@@ -349,7 +350,7 @@ async function main() {
     await page.waitForTimeout(1200);
     // A perfect identity match with weak liveness must stop promptly, never sign in.
     await page.evaluate((match) => {
-      window.__FACE_TEST_CFG__ = { embedding: match, face: true, real: 0.52 };
+      window.__FACE_TEST_CFG__ = { embedding: match, face: true, real: 0.52, live: 0.30 };
     }, MATCH_EMBEDDING);
     const weakStarted = Date.now();
     await page.locator(".face-scan-btn").click();
@@ -404,7 +405,7 @@ async function main() {
     await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(1200);
     await page.evaluate((match) => {
-      window.__FACE_TEST_CFG__ = { embedding: match, face: true, blink: false };
+      window.__FACE_TEST_CFG__ = { embedding: match, face: true, blink: false, real: 0.469, live: 0.95 };
     }, MATCH_EMBEDDING);
     await page.locator(".face-scan-btn").click();
     let debugText = "";
@@ -445,7 +446,7 @@ async function main() {
       MATCH_EMBEDDING,
     );
     check(
-      "face sign-in with a high-confidence match and no blink continues",
+      "face sign-in with a high-confidence identity and independent strong liveness continues without a blink",
       signedIn && afterSignIn.path !== "/login" && afterSignIn.calls > 0,
       JSON.stringify(afterSignIn),
     );

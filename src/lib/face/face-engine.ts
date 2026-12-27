@@ -80,7 +80,8 @@ async function createEngine(): Promise<FaceEngine> {
       gear: { enabled: false },
       // Built-in anti-spoof model (antispoof.json/bin, 861,811 bytes).
       antispoof: { enabled: true, skipFrames: 0, skipTime: 0 },
-      liveness: { enabled: false },
+      // Independent camera-presentation model, bundled locally with its license.
+      liveness: { enabled: true, modelPath: "liveness.json", skipFrames: 0, skipTime: 0 },
     },
     // Passive liveness uses the classifier, not blink/gesture recognition.
     gesture: { enabled: false },
