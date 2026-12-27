@@ -65,11 +65,6 @@ export function AuthStage({
         <Link to="/" className="auth-stage-brand" aria-label="Nirbandha home">
           <span className="auth-stage-brand-mark" aria-hidden="true">&#8745;</span> Nirbandha
         </Link>
-        <nav className="auth-stage-nav" aria-label="Main navigation">
-          <Link to="/" aria-current="page">Home</Link>
-          <Link to="/jobs">Jobs</Link>
-          <Link to="/resume-builder">Resume Builder</Link>
-        </nav>
         <div className="auth-stage-actions">
           <button
             type="button"

@@ -136,11 +136,12 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
   const failure = ["error", "not-enrolled", "exhausted", "upgrade-required", "already-enrolled"].includes(scan.phase);
   const retryAllowed = scan.phase === "idle" || scan.phase === "error";
   const success = scan.phase === "success";
+  const canStart = !scan.busy && !success && retryAllowed;
   const cameraPending = scan.phase === "starting";
   const cameraOn = scan.active || cameraPending;
   const checking = scan.phase === "saving";
   const status = scan.message || (mode === "login"
-    ? "Sign in with Face unlock on a device you have already set up."
+    ? "Use Face unlock on a device you have already set up."
     : "Your face is processed on this device. Add email and password later for recovery.");
   return (
     <section className="face-card face-unlock-panel" aria-labelledby="face-card-heading" data-face-card={mode} data-face-phase={scan.phase}>
@@ -175,10 +176,17 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         </div>
       )}
 
-      {!scan.busy && !success && retryAllowed ? (
-        <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy">
-          {failure ? "Try Face unlock again" : mode === "login" ? "Start Face unlock" : "Create account with Face unlock"}
-        </button>
+      {canStart ? (
+        <div className="face-entry-actions" data-entry-paired={intro && onUseEmail && mode === "login" ? "true" : "false"}>
+          <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn face-scan-btn" onClick={() => void scan.start()} aria-describedby="face-status face-privacy">
+            <ScanFace size={20} aria-hidden="true" />
+            {failure ? "Try Face unlock again" : mode === "login" ? "Start Face unlock" : "Create account with Face unlock"}
+          </button>
+          {intro && onUseEmail ? <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button> : null}
+        </div>
+      ) : null}
+      {intro && onUseEmail && !canStart && !success && (!failure || scan.phase === "already-enrolled") ? (
+        <button type="button" className="auth-secondary-btn face-email-btn" onClick={onUseEmail}>Use email</button>
       ) : null}
       {cameraOn ? (
         <div className="face-scan-actions">

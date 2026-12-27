@@ -371,7 +371,7 @@ function LoginPage() {
         ? "Reset your password."
         : mode === "verify_email"
           ? "Verify your email."
-          : "Welcome back.";
+          : "Welcome back!";
   const errorId = error ? "auth-error" : undefined;
   const switchMode = (next: "login" | "register") => {
     setFaceNotice("");
@@ -618,7 +618,7 @@ function LoginPage() {
         <FaceAuthCard
           key={mode + ":" + role}
           mode={mode === "register" ? "register" : "login"}
-          intro={<><h2 id="auth-heading" className="auth-title">{heading}</h2>{roleTabs}{methodTabs}</>}
+          intro={<><h2 id="auth-heading" className="auth-title">{heading}</h2>{roleTabs}</>}
           onUseEmail={() => setMethod("email")}
           onCreateAccount={() => {
             setRole("candidate");
