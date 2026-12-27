@@ -120,7 +120,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
     scanBtnRef.current?.focus();
   }, []);
   useEffect(() => {
-    if (["error", "not-enrolled", "already-enrolled", "upgrade-required"].includes(scan.phase)) scanBtnRef.current?.focus();
+    if (["error", "not-enrolled", "already-enrolled", "upgrade-required", "exhausted"].includes(scan.phase)) scanBtnRef.current?.focus();
   }, [scan.phase]);
   useEffect(() => {
     if (!readSteps || !scan.message || !window.speechSynthesis) return;
@@ -188,7 +188,7 @@ export function FaceAuthCard({ mode, onExhausted, onCreateAccount, onUseEmail, o
         <button type="button" ref={scanBtnRef} className="auth-submit auth-primary-btn" onClick={onCreateAccount}>Create an account</button>
       ) : null}
       {mode === "register" && scan.phase === "already-enrolled" ? <button type="button" ref={scan.phase === "already-enrolled" ? scanBtnRef : undefined} className={scan.phase === "already-enrolled" ? "auth-submit auth-primary-btn" : "auth-secondary-btn"} onClick={onSignIn}>Sign in instead</button> : null}
-      {failure && scan.phase !== "already-enrolled" && scan.phase !== "error" ? <button type="button" ref={scan.phase === "upgrade-required" ? scanBtnRef : undefined} className={scan.phase === "upgrade-required" ? "auth-submit auth-primary-btn" : "auth-secondary-btn face-fallback-btn"} onClick={onUseEmail}>{scan.phase === "upgrade-required" ? "Sign in with email to upgrade" : "Use email instead"}</button> : null}
+      {failure && scan.phase !== "already-enrolled" && scan.phase !== "error" ? <button type="button" ref={scan.phase === "upgrade-required" || scan.phase === "exhausted" ? scanBtnRef : undefined} className={scan.phase === "upgrade-required" ? "auth-submit auth-primary-btn" : "auth-secondary-btn face-fallback-btn"} onClick={onUseEmail}>{scan.phase === "upgrade-required" ? "Sign in with email to upgrade" : "Use email instead"}</button> : null}
       <label className="face-read-steps">
         <input type="checkbox" checked={readSteps} onChange={(event) => {
           const enabled = event.target.checked;

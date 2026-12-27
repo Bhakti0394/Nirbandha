@@ -9,6 +9,8 @@ import {
   type AuthUser,
 } from "./auth.functions";
 
+import { clearFaceAttemptsForAccount } from "./face/face-attempts";
+
 type Credentials = {
   email: string;
   password: string;
@@ -84,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           };
         }
         if (!res.user) return { ok: false, error: res.error };
+        await clearFaceAttemptsForAccount(res.user.id);
         setUser(res.user);
         return { ok: true, user: res.user };
       },

@@ -340,7 +340,7 @@ async function main() {
     );
 
     /* ------------------------------------------------------------------ */
-    /* 3. Three failed face tries fall back to the email form              */
+    /* 3. Three failed face tries show a local cooldown                    */
     /* ------------------------------------------------------------------ */
     await ctx.clearCookies();
     await gotoReady(page, `${BASE_URL}/login`);
@@ -355,20 +355,20 @@ async function main() {
       if (attempt < 2) await page.waitForSelector('[data-face-phase="error"]', { timeout: 15000 });
     }
     let exhausted = true;
-    try { await page.waitForSelector("#email", { timeout: 15000 }); } catch { exhausted = false; }
+    try { await page.waitForSelector('[data-face-phase="exhausted"]', { timeout: 15000 }); } catch { exhausted = false; }
     await page.waitForTimeout(300);
     const failState = await page.evaluate(() => ({
-      message: document.querySelector(".auth-helper[role=status]")?.textContent?.trim(),
-      activeId: document.activeElement?.id,
+      message: document.querySelector("[data-face-message]")?.textContent?.trim(),
+      activeText: document.activeElement?.textContent?.trim(),
       videoActive: document.querySelector(".face-preview-video")?.dataset.faceActive,
       srcObject: Boolean(document.querySelector(".face-preview-video")?.srcObject),
     }));
     check(
-      "after 3 failed face tries the page shows a message in words and focuses email and password",
+      "after 3 failed face tries the page shows a timed pause and offers email",
       exhausted &&
         /paused/i.test(failState.message || "") &&
-        failState.activeId === "email" &&
-        !failState.videoActive &&
+        /email/i.test(failState.activeText || "") &&
+        failState.videoActive !== "true" &&
         failState.srcObject === false,
       JSON.stringify(failState),
     );
@@ -378,7 +378,7 @@ async function main() {
     /* ------------------------------------------------------------------ */
     // Debug overlay shows the live similarity and blink state during the scan.
     // Separate successful sign-in scenario: reset test-only lockout state.
-    await page.evaluate(() => localStorage.removeItem("nirbandha:face-attempts"));
+    await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("nirbandha:face-attempts")).forEach(key => localStorage.removeItem(key)));
     await gotoReady(page, `${BASE_URL}/login?debug=face`);
     await page.waitForSelector(".face-scan-btn");
     await page.waitForTimeout(1200);

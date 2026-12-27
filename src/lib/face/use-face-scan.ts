@@ -2,8 +2,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { closeCamera, loadFaceEngine, openCamera, type FaceFrame } from "./face-engine";
 import { cosineSimilarity, FACE_MATCH_THRESHOLD } from "./face-match";
-import { getFaceStore } from "./face-store";
-import { averageEmbedding, evaluateCapture, matchesCapture, readAttempts, recordFailure, CAPTURE_INTERVAL_MS, CAPTURE_WINDOW_LIMIT, CAPTURE_FRAMES, CAPTURE_MS, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
+import { getFaceStore, type FaceTemplate } from "./face-store";
+import { readDeviceAttempts, writeDeviceAttempts, lockoutMessage } from "./face-attempts";
+import { averageEmbedding, evaluateCapture, matchesCapture, recordFailure, CAPTURE_INTERVAL_MS, CAPTURE_WINDOW_LIMIT, CAPTURE_FRAMES, CAPTURE_MS, STEP_TIMEOUT_MS, type CaptureSample, type AttemptState } from "./face-capture";
 import { faceChallenge, faceEnrollDevice, faceRegister, faceSignIn } from "@/lib/face-auth.functions";
 import { createDeviceProofKey, signDeviceChallenge } from "./device-proof";
 import type { AuthUser } from "@/lib/auth.functions";
@@ -15,7 +16,6 @@ export type FaceScanDone =
   | { mode: "sign-up"; user: AuthUser }
   | { mode: "enroll"; userId: string | number };
 
-const LOCKOUT_KEY = "nirbandha:face-attempts";
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 const emptyDebug = { similarity: null as number | null, face: false, real: null as number | null, frames: 0, quality: 0 };
 
@@ -47,6 +47,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
   const deadline = useRef(0);
   const timer = useRef<number | null>(null);
   const attempts = useRef<AttemptState>({ failures: 0, until: 0 });
+  const attemptTemplate = useRef<FaceTemplate | null>(null);
   const onDoneRef = useRef(onDone);
   const onExhaustedRef = useRef(onExhausted);
   onDoneRef.current = onDone;
@@ -54,6 +55,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
   const [phase, setPhase] = useState<FaceScanPhase>("idle");
   const [message, setMessage] = useState("");
   const [failures, setFailures] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState(0);
   const [active, setActive] = useState(false);
   const [landmarks, setLandmarks] = useState<{ x: number; y: number }[]>([]);
   const [debug, setDebug] = useState(emptyDebug);
@@ -98,8 +100,23 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
   const saveAttempts = useCallback((next: AttemptState) => {
     attempts.current = next;
     setFailures(next.failures);
-    try { localStorage.setItem(LOCKOUT_KEY, JSON.stringify(next)); } catch { /* memory fallback */ }
+    setLockoutUntil(next.until);
+    try { if (attemptTemplate.current) writeDeviceAttempts(localStorage, attemptTemplate.current, next); } catch { /* memory fallback */ }
   }, []);
+
+  useEffect(() => {
+    if (phase !== "exhausted" || !lockoutUntil) return;
+    const tick = () => {
+      if (Date.now() >= lockoutUntil) {
+        saveAttempts({ failures: 0, until: 0 });
+        setPhase("idle");
+        setMessage("Face unlock is ready. You can scan again.");
+      } else setMessage(lockoutMessage(lockoutUntil, Date.now()));
+    };
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [phase, lockoutUntil, saveAttempts]);
 
   const moreTime = useCallback(() => {
     if (!running.current) return;
@@ -137,7 +154,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       const next = recordFailure(attempts.current, Date.now());
       saveAttempts(next);
       if (next.until > Date.now()) {
-        finish("exhausted", "Face unlock is paused for 10 minutes after three unsuccessful attempts. Use email instead.");
+        finish("exhausted", lockoutMessage(next.until, Date.now()));
         onExhaustedRef.current?.();
       } else finish("error", "This face did not match. Try again or use email.");
     };
@@ -149,15 +166,17 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       const template = await store.get();
       if (!current()) return;
       if (mode === "sign-in") {
-        try { attempts.current = readAttempts(localStorage.getItem(LOCKOUT_KEY), Date.now()); } catch { /* memory fallback */ }
-        setFailures(attempts.current.failures);
-        if (attempts.current.until > Date.now()) {
-          finish("exhausted", "Face unlock is paused. Use email instead.");
-          onExhaustedRef.current?.();
-          return;
-        }
         if (!template?.deviceKey || !template.embedding.length) {
           finish("not-enrolled", "No Face unlock is saved on this device yet.");
+          return;
+        }
+        attemptTemplate.current = template;
+        try { attempts.current = readDeviceAttempts(localStorage, template, Date.now()); } catch { /* memory fallback */ }
+        setFailures(attempts.current.failures);
+        setLockoutUntil(attempts.current.until);
+        if (attempts.current.until > Date.now()) {
+          finish("exhausted", lockoutMessage(attempts.current.until, Date.now()));
+          onExhaustedRef.current?.();
           return;
         }
       }
@@ -248,7 +267,14 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       if (!embedding) { mismatch(); return; }
       setPhase("checking");
       if (mode === "sign-in") {
-        if (!matchesCapture(first, template!.embedding)) { mismatch(); return; }
+        if (!matchesCapture(first, template!.embedding)) {
+          if (cosineSimilarity(embedding, template!.embedding) < FACE_MATCH_THRESHOLD - 0.08) { mismatch(); return; }
+          // A second independent, live window can resolve an inconsistent first scan.
+          // The matching threshold is unchanged and a complete mismatch still counts once.
+          const retry = await capture("Checking your face again. Stay comfortable.");
+          if (!retry || !current()) return;
+          if (!matchesCapture(retry, template!.embedding)) { mismatch(); return; }
+        }
       } else {
         if (mode === "sign-up" && template?.deviceKey) {
           const existing = cosineSimilarity(embedding, template.embedding) >= FACE_MATCH_THRESHOLD;
@@ -293,7 +319,10 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
         const res = await registerFn({ data: { fullName: fullName?.trim() || "Nirbandha member", publicKey: proof.publicKey } });
         if (!current()) return;
         if (!res.ok || !res.user || !res.deviceKey) { finish("error", "Could not create your account. Use email."); return; }
-        await store.set({ embedding, userId: res.user.id, deviceKey: res.deviceKey, privateKey: proof.privateKey, createdAt: new Date().toISOString() });
+        const enrollment = { embedding, userId: res.user.id, deviceKey: res.deviceKey, privateKey: proof.privateKey, createdAt: new Date().toISOString() };
+        await store.set(enrollment);
+        attemptTemplate.current = enrollment;
+        saveAttempts({ failures: 0, until: 0 });
         if (!current()) return;
         finish("success", "Your account is ready. Add email and password in your profile to recover it.");
         onDoneRef.current({ mode: "sign-up", user: res.user });
@@ -302,7 +331,10 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
       const res = await enrollFn({ data: { publicKey: proof.publicKey } });
       if (!current()) return;
       if (!res.ok || !res.deviceKey || res.userId === undefined) { finish("error", "Could not turn on Face unlock. Try again."); return; }
-      await store.set({ embedding, userId: res.userId, deviceKey: res.deviceKey, privateKey: proof.privateKey, createdAt: new Date().toISOString() });
+      const enrollment = { embedding, userId: res.userId, deviceKey: res.deviceKey, privateKey: proof.privateKey, createdAt: new Date().toISOString() };
+      await store.set(enrollment);
+      attemptTemplate.current = enrollment;
+      saveAttempts({ failures: 0, until: 0 });
       if (!current()) return;
       finish("success", "Face unlock is on for this device.");
       onDoneRef.current({ mode: "enroll", userId: res.userId });

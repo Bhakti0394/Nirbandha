@@ -616,10 +616,6 @@ function LoginPage() {
         <FaceAuthCard
           key={mode + ":" + role}
           mode={mode === "register" ? "register" : "login"}
-          onExhausted={() => {
-            setFaceNotice("Face unlock is paused. Continue with email.");
-            setMethod("email");
-          }}
           onUseEmail={() => setMethod("email")}
           onCreateAccount={() => {
             setRole("candidate");
