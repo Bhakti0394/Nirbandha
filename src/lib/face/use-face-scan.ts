@@ -17,7 +17,7 @@ export type FaceScanDone =
   | { mode: "enroll"; userId: string | number };
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-const emptyDebug = { similarity: null as number | null, meanSimilarity: null as number | null, brightness: null as number | null, sharpness: null as number | null, face: false, real: null as number | null, realAverage: null as number | null, realMin: null as number | null, realMax: null as number | null, realCount: 0, live: null as number | null, liveAverage: null as number | null, liveCount: 0, pairedCount: 0, livenessRoute: "not-verified" as "not-verified" | "both" | "strong-live", frames: 0, quality: 0, elapsedMs: 0, inferenceMs: 0 };
+const emptyDebug = { similarity: null as number | null, meanSimilarity: null as number | null, brightness: null as number | null, sharpness: null as number | null, face: false, live: null as number | null, liveAverage: null as number | null, liveCount: 0, liveMin: null as number | null, liveMax: null as number | null, livenessRoute: "not-verified" as "not-verified" | "minifasnet", frames: 0, quality: 0, elapsedMs: 0, inferenceMs: 0 };
 
 function frameIssue(frame: FaceFrame) {
   if ((frame.faces ?? 0) > 1) return "Only one person in the camera, please.";
@@ -252,7 +252,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
             setPhase("positioning");
           } else if (frame.embedding && Date.now() - lastSampleAt >= CAPTURE_INTERVAL_MS) {
             lastSampleAt = Date.now();
-            samples.push({ embedding: frame.embedding, blinking: frame.blinking, real: frame.real, live: frame.live, capturedAt: lastSampleAt });
+            samples.push({ embedding: frame.embedding, blinking: frame.blinking, live: frame.live, capturedAt: lastSampleAt });
             if (samples.length > CAPTURE_WINDOW_LIMIT) samples.shift();
             const evaluation = evaluateCapture(samples, expected);
             lastEvaluation = evaluation;
@@ -263,7 +263,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
             const mean = averageEmbedding(samples);
             const reference = expected ?? template?.embedding;
             setDebug({ face: true, brightness: frame.brightness ?? null, sharpness: frame.sharpness ?? null, meanSimilarity: mean && reference ? cosineSimilarity(mean, reference) : null, frames: samples.length, quality: progress, elapsedMs: elapsed, inferenceMs: lastSampleAt - lastInferenceAt,
-              real: frame.real ?? null, realAverage: evidence.antispoof, realMin: evidence.min, realMax: evidence.max, realCount: evidence.scoreCount, live: frame.live ?? null, liveAverage: evidence.liveness, liveCount: evidence.liveCount, pairedCount: evidence.pairedCount, livenessRoute: evidence.route, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
+              live: frame.live ?? null, liveAverage: evidence.liveness, liveCount: evidence.liveCount, liveMin: evidence.min, liveMax: evidence.max, livenessRoute: evidence.route, similarity: expected ? cosineSimilarity(frame.embedding, expected) : template ? cosineSimilarity(frame.embedding, template.embedding) : null });
             if (evaluation === "ready") { refining.current = false; return samples; }
             if (evaluation !== "collecting") {
               refining.current = true;
@@ -271,10 +271,10 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
               else verificationFrames += 1;
             }
             if (evaluation === "liveness") {
-              issue = !evidence.liveCount || !evidence.scoreCount
-                ? "The scanner did not receive both verification signals. Refresh and try again, or use email."
+              issue = evidence.liveCount !== samples.length
+                ? "The scanner did not receive a complete live-face result. Refresh and try again, or use email."
                 : "Live face verification was inconclusive. Adjust the camera or use email to sign in.";
-              setMessage("Capture complete. Verifying a live face…");
+              setMessage("Capture complete. Checking live-face evidence…");
             } else if (evaluation === "identity") {
               issue = "This face did not match your saved enrollment.";
               setMessage("Live face verified. Checking your saved face…");
@@ -378,7 +378,7 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
           ? "Camera access is blocked. Allow camera access in your browser or use email."
           : "No camera is available. Connect a camera or use email."
         : stage === "storage" ? "Local face storage is unavailable. Use email instead."
-          : stage === "model" ? "The face scanner could not load. Try again or use email."
+          : stage === "model" ? (import.meta.env.DEV ? "The face scanner could not load. Run npm run setup:face-pad, then restart the server." : "The face scanner could not load its local models. Try again or use email.")
             : "Face unlock could not finish. Try again or use email.");
     }
   }, [accountId, challengeFn, closeResources, enrollFn, fullName, mode, registerFn, saveAttempts, signInFn]);
@@ -386,3 +386,4 @@ export function useFaceScan({ mode, fullName, accountId, onDone, onExhausted }: 
   return { videoRef, phase, message, failures, active, landmarks, debug, start, stop, moreTime,
     busy: ["starting", "positioning", "capturing", "checking", "saving", "success"].includes(phase) && running.current };
 }
+

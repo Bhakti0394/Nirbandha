@@ -36,3 +36,7 @@ data/
 *.njsproj
 *.sln
 *.sw?
+
+
+# Downloaded, pinned local face PAD runtime and model
+/public/models/minifasnet/

@@ -5,11 +5,8 @@ export const CAPTURE_MS = 2_000;
 export const CAPTURE_INTERVAL_MS = 220;
 export const CAPTURE_WINDOW_LIMIT = 16;
 /** Provisional demo operating points: not calibrated or independently validated PAD. */
-export const MIN_REAL_CONFIDENCE = 0.60;
-export const MIN_LIVE_CONFIDENCE = 0.60;
-export const STRONG_LIVE_CONFIDENCE = 0.85;
-export const MIN_AMBIGUOUS_REAL_CONFIDENCE = 0.40;
-export const MIN_SPOOF_FLOOR = 0.35;
+export const MIN_LIVE_CONFIDENCE = 0.80;
+export const MIN_SPOOF_FLOOR = 0.50;
 export const STEP_TIMEOUT_MS = 25_000;
 /** A complete capture gets a short, bounded opportunity to replace weak frames. */
 export const VERIFICATION_REFINEMENT_MS = 4_500;
@@ -61,45 +58,25 @@ export function captureComplete(samples: readonly CaptureSample[], elapsed: numb
   return samples.length >= CAPTURE_FRAMES && elapsed >= CAPTURE_MS;
 }
 
-/** Both model outputs must be present on enough of the same fresh frames.
- * Human's real score assesses a realistic face; live assesses camera presentation
- * artifacts. An uncertain real result never passes without strong live evidence.
- * This is a provisional prototype policy, not a certified anti-spoof operating point. */
+/** A single dedicated presentation-attack model on multiple fresh frames.
+ * Provisional operating point; independently calibrate before production deployment.
+ * Identity, blink, gestures and device ownership cannot substitute for PAD.
+ */
 const validScore = (value: number | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
-const meanScore = (scores: readonly number[]) =>
-  scores.length ? scores.reduce((sum, value) => sum + value, 0) / scores.length : null;
-const supported = (scores: readonly number[], minimum: number, floor: number) => {
-  const average = meanScore(scores);
-  return average !== null && average >= minimum &&
-    scores.filter(value => value >= minimum).length >= Math.ceil(scores.length * 0.75) &&
-    scores.every(value => value >= floor);
-};
 export function passiveEvidence(samples: readonly CaptureSample[]) {
-  const realScores = samples.map(sample => sample.real).filter(validScore);
   const liveScores = samples.map(sample => sample.live).filter(validScore);
-  const pairs = samples.flatMap(sample =>
-    validScore(sample.real) && validScore(sample.live) ? [{ real: sample.real, live: sample.live }] : []);
-  const pairedReal = pairs.map(pair => pair.real);
-  const pairedLive = pairs.map(pair => pair.live);
-  const avg = meanScore(realScores);
-  const liveAvg = meanScore(liveScores);
-  const adequate = pairs.length >= CAPTURE_FRAMES && pairs.length >= Math.ceil(samples.length * 0.8);
-  const suspicious = realScores.some(value => value < MIN_SPOOF_FLOOR) ||
-    liveScores.some(value => value < MIN_SPOOF_FLOOR) ||
-    (avg !== null && avg < MIN_AMBIGUOUS_REAL_CONFIDENCE) ||
-    (liveAvg !== null && liveAvg < 0.50);
-  const bothStrong = supported(pairedReal, MIN_REAL_CONFIDENCE, MIN_SPOOF_FLOOR) &&
-    supported(pairedLive, MIN_LIVE_CONFIDENCE, MIN_SPOOF_FLOOR);
-  const strongLive = supported(pairedReal, MIN_AMBIGUOUS_REAL_CONFIDENCE, MIN_SPOOF_FLOOR) &&
-    supported(pairedLive, STRONG_LIVE_CONFIDENCE, 0.50);
-  const positive = adequate && !suspicious && (bothStrong || strongLive);
+  const average = liveScores.length ? liveScores.reduce((sum, value) => sum + value, 0) / liveScores.length : null;
+  // Require evidence on every retained identity frame: missing PAD never passes.
+  const adequate = liveScores.length >= CAPTURE_FRAMES && liveScores.length === samples.length;
+  const suspicious = liveScores.some(value => value < MIN_SPOOF_FLOOR);
+  const positive = adequate && !suspicious && average !== null && average + 1e-12 >= MIN_LIVE_CONFIDENCE &&
+    liveScores.filter(value => value >= MIN_LIVE_CONFIDENCE).length >= Math.ceil(liveScores.length * 0.75);
   return {
-    positive, suspicious, antispoof: avg, scoreCount: realScores.length,
-    min: realScores.length ? Math.min(...realScores) : null,
-    max: realScores.length ? Math.max(...realScores) : null,
-    liveness: liveAvg, liveCount: liveScores.length, pairedCount: pairs.length,
-    route: !positive ? "not-verified" as const : bothStrong ? "both" as const : "strong-live" as const,
+    positive, suspicious, liveness: average, liveCount: liveScores.length,
+    min: liveScores.length ? Math.min(...liveScores) : null,
+    max: liveScores.length ? Math.max(...liveScores) : null,
+    route: positive ? "minifasnet" as const : "not-verified" as const,
   };
 }
 
@@ -148,3 +125,4 @@ export function readAttempts(raw: string | null, now: number): AttemptState {
     return { failures: value.failures!, until: value.until };
   } catch { return { failures: 0, until: 0 }; }
 }
+
